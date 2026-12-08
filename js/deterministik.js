@@ -1,7 +1,3 @@
-// State jarak antar karakter: rentang -10 (paling dekat) sampai +5 (paling jauh)
-const CharSpacingState = {
-    spacing: 0 // nilai valid: -10 s.d. 5
-};
 
 /**
  * =========================================================================
