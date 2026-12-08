@@ -9275,9 +9275,13 @@ const CollageElephant = {
                     hasBalloon = false,
                     balloonColor = '#FF4757'
                 } = pose;
+                    const charScale = (typeof CharScaleState !== 'undefined' && CharScaleState.scale)
+                ? CharScaleState.scale
+                : 1.0;
 
                 ctx.save();
                 ctx.translate(x, y);
+                ctx.scale(charScale, charScale);
                 ctx.rotate(rotation);
                 ctx.scale(scaleX, scaleY);
 
