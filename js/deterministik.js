@@ -82,12 +82,19 @@ function stateAt(t) {
     const hasWideDigits = digits.some(d => typeof d === 'number' && d >= 10);
     const baseCharWidth = (hasWideDigits ? 170 : 140) * charScale;
 
-    // Saat clampedSpacing = -10 -> jarak antar pusat karakter = baseCharWidth - 10 (saling berdempetan rapat)
-    // Saat clampedSpacing = +5  -> jarak antar pusat karakter = baseCharWidth + 50 (lebih renggang)
-    // Jarak ini seragam untuk semua karakter dan tidak berubah saat ada aksi
-    const minCenterGap = Math.max(20, baseCharWidth - 10);
-    const maxCenterGap = baseCharWidth + 50 + (count > 5 ? 20 : 0);
-    const uniformGap = minCenterGap + spacingNorm * (maxCenterGap - minCenterGap);
+    // === BARU (multiplier terhadap lebar badan) ===
+// spacing = -10  -> gap = 0.05 x lebar badan  (hampir menempel / tumpang tindih)
+// spacing =   0  -> gap = 1.00 x lebar badan  (default, seperti sekarang)
+// spacing =  +5  -> gap = 3.00 x lebar badan  (sangat renggang)
+let gapMultiplier;
+if (clampedSpacing <= 0) {
+    // -10 .. 0  ->  0.05 .. 1.00
+    gapMultiplier = MathUtil.lerp(0.05, 1.0, (clampedSpacing + 10) / 10);
+} else {
+    // 0 .. +5  ->  1.00 .. 3.00
+    gapMultiplier = MathUtil.lerp(1.0, 3.0, clampedSpacing / 5);
+}
+const uniformGap = baseCharWidth * gapMultiplier;
 
     const clapEffects = [];
     const poses = {};
