@@ -278,7 +278,7 @@
                         leftArmAngle = -Math.sin(safeT * Math.PI * 4) * 0.45;
                         rightArmAngle = Math.sin(safeT * Math.PI * 4) * 0.45;
                     } else if (actName === 'run') {
-                        x = 320 + ((elapsed * 360 + idx * 220) % 1350);
+                        x = baseX + ((elapsed * 360 + idx * 220) % 1350);
                         y -= Math.abs(Math.sin(safeT * Math.PI * 6)) * 45;
                         rotation = 0.12;
                         leftLegAngle = Math.sin(safeT * Math.PI * 6) * 0.85;
@@ -286,7 +286,7 @@
                         leftArmAngle = -Math.sin(safeT * Math.PI * 6) * 0.75;
                         rightArmAngle = Math.sin(safeT * Math.PI * 6) * 0.75;
                     } else if (actName === 'bike_in') {
-                        x = 460 + ((elapsed * 220 + idx * 320) % 1020);
+                        x = baseX + ((elapsed * 220 + idx * 320) % 1020);
                         y = 665 - bounceOnBeat * 8;
                         isSitting = true;
                         leftLegAngle = Math.sin(safeT * Math.PI * 5) * 0.6;
@@ -297,7 +297,7 @@
                         const tilt = Math.sin(safeT * Math.PI * 2) * 0.28;
                         const side = idx % 2 === 0 ? -1 : 1;
                         const dist = 215;
-                        x = CANVAS_W / 2 + side * Math.cos(tilt) * dist;
+                        x = baseX + side * Math.cos(tilt) * dist;
                         y = 705 + side * Math.sin(tilt) * dist - 85;
                         isSitting = true;
                         const isUp = (side * tilt) < 0;
@@ -308,7 +308,7 @@
                         const slideProg = (elapsed * 0.5 + idx * 0.35) % 1;
                         if (slideProg < 0.7) {
                             const sp = MathUtil.easeInOutCubic(slideProg / 0.7);
-                            x = 740 + sp * 440;
+                            x = baseX + sp * 440;
                             y = 390 + sp * 305;
                             rotation = 0.28 * (1 - sp);
                             isSitting = true;
@@ -317,7 +317,7 @@
                             eyeFloatOffset += 18;
                         } else {
                             const lp = (slideProg - 0.7) / 0.3;
-                            x = 1180 + lp * 140;
+                            x = baseX + lp * 140;
                             y = 700 - Math.sin(lp * Math.PI) * 90;
                             leftArmAngle = -2.0;
                             rightArmAngle = 2.0;
