@@ -81,6 +81,44 @@
             applyCharScaleUI(saved, { persist: false });
         })();
 
+        // === State jarak antar karakter (spacing) ===
+        const CharSpacingState = {
+            spacing: 0.0
+        };
+        
+        const charSpacingSlider = document.getElementById('charSpacingSlider');
+        const charSpacingValue  = document.getElementById('charSpacingValue');
+        
+        const STORAGE_KEY_CHAR_SPACING = 'counting_numbers_char_spacing_v1';
+        
+        function applyCharSpacingUI(val, opts = {}) {
+            const v = MathUtil.clamp(parseFloat(val) || 0, -0.5, 3);
+            CharSpacingState.spacing = v;
+            if (charSpacingSlider) charSpacingSlider.value = v.toFixed(2);
+            if (charSpacingValue)  charSpacingValue.textContent = v.toFixed(2) + 'x';
+            if (opts.persist !== false) {
+                try { localStorage.setItem(STORAGE_KEY_CHAR_SPACING, String(v)); } catch (e) {}
+            }
+        }
+        
+        (function restoreCharSpacing() {
+            let saved = 0.0;
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_CHAR_SPACING);
+                if (raw !== null) saved = parseFloat(raw);
+            } catch (e) {}
+            applyCharSpacingUI(saved, { persist: false });
+        })();
+        
+        if (charSpacingSlider) {
+            charSpacingSlider.addEventListener('input', (e) => {
+                applyCharSpacingUI(e.target.value);
+                if (typeof renderSceneAtTime === 'function') {
+                    renderSceneAtTime(getMasterTime());
+                }
+            });
+        }
+
 
         btnCheckAllDigits.addEventListener('click', () => {
             document.querySelectorAll('.digit-chk').forEach(cb => cb.checked = true);
@@ -535,6 +573,7 @@
                 bpm: TransportState.bpm,
                 fps: TransportState.fps,
                 charScale: CharScaleState.scale,
+                charSpacing: CharSpacingState.spacing,
                 beats,
                 events: eventMap
             };
@@ -565,6 +604,9 @@
                         if (parsed && parsed.charScale !== undefined) {
                             applyCharScaleUI(parsed.charScale);
                         }
+                        if (parsed && parsed.charSpacing !== undefined) {
+                            applyCharSpacingUI(parsed.charSpacing);
+                        }
                     syncEditorsFromData();
                     renderSceneAtTime(getMasterTime());
                     audioStatusLabel.textContent = `✅ Project "${file.name}" dimuat & disimpan!`;
@@ -579,6 +621,7 @@
             pushEventHistory();
             eventMap = JSON.parse(JSON.stringify(DEFAULT_EVENT_MAP));
                 applyCharScaleUI(1.0);
+                applyCharSpacingUI(0.0);
             syncEditorsFromData();
             renderSceneAtTime(getMasterTime());
         });
