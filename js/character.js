@@ -1234,295 +1234,1503 @@ const CollageTiger = {
                     ctx.restore(); // kepala
                     ctx.restore(); // cicak
 
+                 } else if (id === 'domba') {
+                    // Domba Lucu Berbulu Awan Sesuai Referensi Gambar
+                    const bob = Math.sin(t * 4.5) * 3;
+                    const earWag = Math.sin(t * 5.2) * 0.08;
+                    const blink = (t * 0.85) % 1 > 0.94;
 
-                } else if (id === 'domba') {
-    // Domba Awan Empuk Paper-Cut Collage (versi lucu)
-    const shape = (fill, fn) => {
-        ctx.fillStyle = fill;
-        ctx.beginPath();
-        fn();
-        ctx.fill();
-        ctx.stroke();
-    };
-    const blink = (Date.now() % 3200) > 3050;
-    const ear = Math.sin(Date.now() / 450) * 0.12;
+                    const outline = '#4A2C1D';
+                    const woolFill = '#FFFFFF';
+                    const woolShade = '#E8EEF5';
+                    const faceFill = '#F9DEC0';
+                    const cheekFill = '#FF9EBB';
+                    const hoofFill = '#4A2C1D';
 
-    // Kaki
-    [[-28, 36], [-12, 38], [18, 38], [34, 36]].forEach(([lx, ly]) => {
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(lx - 6, ly - 18, 12, 34);
-        ctx.strokeRect(lx - 6, ly - 18, 12, 34);
-    });
+                    // Helper gumpalan awan: garis tebal dulu, lalu isi menutupi garis bagian dalam
+                    const drawCloud = (puffs) => {
+                        const trace = ([x, y, r]) => {
+                            ctx.beginPath();
+                            ctx.arc(x, y, r, 0, Math.PI * 2);
+                        };
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 8;
+                        puffs.forEach(p => { trace(p); ctx.stroke(); });
+                        ctx.fillStyle = woolFill;
+                        puffs.forEach(p => { trace(p); ctx.fill(); });
+                    };
 
-    // Ekor
-    shape('#FFFBEB', () => ctx.arc(-44, 4, 9, 0, Math.PI * 2));
-
-    // Bulu awan
-    [[0, 0, 38], [-28, 4, 26], [28, 4, 26], [-18, -22, 24], [18, -22, 24], [0, 18, 26]].forEach(([bx, by, r]) => {
-        shape('#FFFBEB', () => ctx.arc(bx, by, r, 0, Math.PI * 2));
-    });
-
-    // Telinga (bergoyang pelan)
-    ctx.save();
-    ctx.translate(36, -20);
-    ctx.rotate(-0.6 + ear);
-    shape('#64748B', () => ctx.ellipse(-8, 0, 12, 6, 0, 0, Math.PI * 2));
-    ctx.restore();
-    ctx.save();
-    ctx.translate(58, -20);
-    ctx.rotate(0.55 - ear);
-    shape('#64748B', () => ctx.ellipse(8, 0, 12, 6, 0, 0, Math.PI * 2));
-    ctx.restore();
-
-    // Kepala
-    shape('#475569', () => ctx.ellipse(46, -6, 22, 18, 0.15, 0, Math.PI * 2));
-
-    // Jambul bulu
-    [[40, -22, 8], [48, -24, 9], [56, -20, 7]].forEach(([jx, jy, r]) => {
-        shape('#FFFBEB', () => ctx.arc(jx, jy, r, 0, Math.PI * 2));
-    });
-
-    // Mata (berkedip)
-    [[38, -9], [54, -9]].forEach(([ex, ey]) => {
-        if (blink) {
-            ctx.beginPath();
-            ctx.moveTo(ex - 5, ey);
-            ctx.lineTo(ex + 5, ey);
-            ctx.stroke();
-        } else {
-            shape('#FFFFFF', () => ctx.arc(ex, ey, 6, 0, Math.PI * 2));
-            ctx.fillStyle = '#0F172A';
-            ctx.beginPath();
-            ctx.arc(ex + 1, ey + 1, 3.2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.arc(ex + 2.5, ey - 0.5, 1.2, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    });
-
-    // Pipi merona
-    ctx.fillStyle = 'rgba(251,146,160,0.85)';
-    [[32, 1], [60, 1]].forEach(([cx, cy]) => {
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, 5, 3, 0, 0, Math.PI * 2);
-        ctx.fill();
-    });
-
-    // Hidung & senyum
-    shape('#FBA5B3', () => ctx.ellipse(46, 0, 3.5, 2.5, 0, 0, Math.PI * 2));
-    ctx.beginPath();
-    ctx.moveTo(40, 5);
-    ctx.quadraticCurveTo(46, 11, 52, 5);
-    ctx.stroke();
-
-                } else if (id === 'elang') {
-                    // Elang Perkasa Paper-Cut Collage
-                    const flap = Math.sin(t * 10) * 0.45;
                     ctx.save();
-                    ctx.rotate(-flap);
-                    ctx.fillStyle = '#92400E';
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Kaki belakang & depan (4 kaki + kuku cokelat tua)
+                    const drawSheepLeg = (lx, ly, legTilt, hoofColor = hoofFill) => {
+                        ctx.save();
+                        ctx.translate(lx, ly);
+                        ctx.rotate(legTilt);
+
+                        ctx.fillStyle = woolFill;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.roundRect(-11, -6, 22, 34, 8);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Kuku bawah
+                        ctx.fillStyle = hoofColor;
+                        ctx.beginPath();
+                        ctx.roundRect(-12, 22, 24, 14, [3, 3, 8, 8]);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.restore();
+                    };
+
+                    const stepA = Math.sin(t * 5.5) * 0.06;
+                    const stepB = -stepA;
+
+                    // Kaki belakang (kiri & kanan belakang)
+                    drawSheepLeg(-34, 34, stepA, '#3A2116');
+                    drawSheepLeg(-10, 36, stepB, hoofFill);
+
+                    // Kaki depan (kiri & kanan depan)
+                    drawSheepLeg(24, 36, stepB, '#3A2116');
+                    drawSheepLeg(46, 35, stepA, hoofFill);
+
+                    ctx.translate(0, bob); // hanya badan & kepala yang naik-turun, kaki tetap menapak
+
+                    // 2. Badan bulu domba
+                    const bodyPuffs = [
+                        [-38, 12, 22], [-22, 22, 22], [-2, 24, 23], [18, 22, 22], [36, 14, 21],
+                        [-44, -6, 20], [-26, -14, 22], [-6, -16, 23], [16, -14, 22], [36, -6, 20],
+                        [-10, 4, 34], [12, 4, 32]
+                    ];
+                    drawCloud(bodyPuffs);
+
+                    // Aksen ikal wol kecil
+                    ctx.strokeStyle = '#CBD5E1';
+                    ctx.lineWidth = 2.2;
+                    [[-24, 2], [4, -4], [24, 4], [-10, 14]].forEach(([wx, wy]) => {
+                        ctx.beginPath();
+                        ctx.arc(wx, wy, 7, 0.2 * Math.PI, 1.1 * Math.PI);
+                        ctx.stroke();
+                    });
+
+                    // 3. Telinga kiri & kanan menyembul
+                    // Telinga kiri
+                    ctx.save();
+                    ctx.translate(-12, -24);
+                    ctx.rotate(-0.28 + earWag);
+                    ctx.fillStyle = faceFill;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.8;
                     ctx.beginPath();
-                    ctx.moveTo(-10, -8);
-                    ctx.quadraticCurveTo(-55, -68, -95, -26);
-                    ctx.quadraticCurveTo(-48, -6, -10, 8);
+                    ctx.ellipse(-16, 0, 18, 9.5, -0.15, 0, Math.PI * 2);
                     ctx.fill();
                     ctx.stroke();
+
+                    ctx.fillStyle = cheekFill;
+                    ctx.beginPath();
+                    ctx.ellipse(-16, 0.5, 11, 4.5, -0.15, 0, Math.PI * 2);
+                    ctx.fill();
                     ctx.restore();
 
-                    ctx.fillStyle = '#78350F';
+                    // Telinga kanan
+                    ctx.save();
+                    ctx.translate(46, -24);
+                    ctx.rotate(0.28 - earWag);
+                    ctx.fillStyle = faceFill;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.8;
                     ctx.beginPath();
-                    ctx.ellipse(0, 0, 48, 26, -0.15, 0, Math.PI * 2);
+                    ctx.ellipse(16, 0, 18, 9.5, 0.15, 0, Math.PI * 2);
                     ctx.fill();
                     ctx.stroke();
 
-                    // Kepala putih & paruh kuning melengkung
-                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillStyle = cheekFill;
                     ctx.beginPath();
-                    ctx.arc(44, -14, 22, 0, Math.PI * 2);
+                    ctx.ellipse(16, 0.5, 11, 4.5, 0.15, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+
+                    // 4. Kepala domba (wajah krem + mahkota bulu keriting)
+                    const headX = 17;
+                    const headY = -28;
+
+                    // Mahkota bulu di atas dan sekitar kepala
+                    const crownPuffs = [
+                        [headX - 24, headY - 8, 13],
+                        [headX - 22, headY - 22, 14],
+                        [headX - 10, headY - 32, 15],
+                        [headX + 6,  headY - 34, 15],
+                        [headX + 22, headY - 28, 14],
+                        [headX + 28, headY - 12, 12],
+                        [headX - 18, headY + 14, 10],
+                        [headX - 6,  headY + 19, 10],
+                        [headX + 8,  headY + 19, 10],
+                        [headX + 20, headY + 15, 10]
+                    ];
+                    drawCloud(crownPuffs);
+
+                    // Wajah krem bulat
+                    ctx.fillStyle = faceFill;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.roundRect(headX - 22, headY - 22, 46, 40, 18);
                     ctx.fill();
                     ctx.stroke();
 
-                    ctx.fillStyle = '#FACC15';
+                    // Poni wol di dahi
+                    drawCloud([
+                        [headX - 13, headY - 21, 9],
+                        [headX + 1,  headY - 25, 11],
+                        [headX + 15, headY - 21, 9]
+                    ]);
+
+                    // Pipi merona pink
+                    ctx.fillStyle = cheekFill;
                     ctx.beginPath();
-                    ctx.moveTo(62, -16);
-                    ctx.quadraticCurveTo(84, -14, 76, 2);
-                    ctx.lineTo(60, -4);
+                    ctx.arc(headX - 12, headY + 6, 6, 0, Math.PI * 2);
+                    ctx.arc(headX + 18, headY + 6, 5.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Mata kiri & kanan
+                    const drawSheepEye = (ex, ey, r) => {
+                        if (blink) {
+                            ctx.strokeStyle = outline;
+                            ctx.lineWidth = 3;
+                            ctx.beginPath();
+                            ctx.moveTo(ex - r * 0.75, ey);
+                            ctx.lineTo(ex + r * 0.75, ey);
+                            ctx.stroke();
+                            return;
+                        }
+                        ctx.fillStyle = outline;
+                        ctx.beginPath();
+                        ctx.arc(ex, ey, r, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Highlight besar & kecil
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.beginPath();
+                        ctx.arc(ex - r * 0.3, ey - r * 0.3, r * 0.34, 0, Math.PI * 2);
+                        ctx.arc(ex + r * 0.28, ey + r * 0.3, r * 0.15, 0, Math.PI * 2);
+                        ctx.fill();
+                    };
+
+                    drawSheepEye(headX - 5, headY - 3, 7.2);
+                    drawSheepEye(headX + 14, headY - 3, 6.6);
+
+                    // Hidung mungil & senyum manis
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.6;
+                    ctx.beginPath();
+                    ctx.moveTo(headX + 2, headY + 2);
+                    ctx.lineTo(headX + 5, headY + 5);
+                    ctx.lineTo(headX + 8, headY + 2);
+                    ctx.moveTo(headX + 5, headY + 5);
+                    ctx.lineTo(headX + 5, headY + 8);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(headX + 5, headY + 6, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                 } else if (id === 'elang') {
+                    // Elang Perkasa Mengepak Sesuai Referensi Gambar
+                    const flap = Math.sin(t * 6.5) * 0.14;
+                    const bodyBob = Math.sin(t * 6.5) * 4;
+                    const blink = (t * 0.85) % 1 > 0.94;
+
+                    const outline = '#241B16';
+                    const featherDark = '#4A2812';
+                    const featherMid = '#63381B';
+                    const featherLight = '#7C4724';
+                    const headWhite = '#EFECE6';
+                    const headShade = '#D8D2C7';
+                    const talonYellow = '#FACC15';
+                    const talonShade = '#EAB308';
+
+                    ctx.save();
+                    ctx.translate(0, bodyBob);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4;
+
+                    // Helper menggambar satu helai bulu sayap runcing
+                    const drawWingFeather = (baseX, baseY, angle, length, width, fillCol, shadeCol) => {
+                        ctx.save();
+                        ctx.translate(baseX, baseY);
+                        ctx.rotate(angle);
+
+                        ctx.fillStyle = fillCol;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.6;
+                        ctx.beginPath();
+                        ctx.moveTo(-width * 0.55, 4);
+                        ctx.quadraticCurveTo(-width * 0.75, -length * 0.55, 0, -length);
+                        ctx.quadraticCurveTo(width * 0.75, -length * 0.55, width * 0.55, 4);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Aksen bayangan sisi dalam bulu
+                        ctx.fillStyle = shadeCol;
+                        ctx.beginPath();
+                        ctx.moveTo(-width * 0.25, 0);
+                        ctx.quadraticCurveTo(-width * 0.35, -length * 0.45, -1, -length * 0.82);
+                        ctx.lineTo(width * 0.18, 0);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.restore();
+                    };
+
+                    // 1. Dua sayap (di belakang badan), bulu menempel di sepanjang lengan sayap
+                    const drawWing = (x, y, mirror, size) => {
+                        ctx.save();
+                        ctx.translate(x, y);
+                        ctx.scale(mirror * size, size);
+                        ctx.rotate(-flap * 1.3); // nilai sama untuk kiri & kanan karena sudah dicerminkan
+
+                        // Bulu terbang: dari ujung (atas) ke pangkal (samping)
+                        const lengths = [46, 56, 66, 74, 80, 82, 76, 62];
+                        for (let i = lengths.length - 1; i >= 0; i--) {
+                            const k = i / (lengths.length - 1);
+                            drawWingFeather(10 + 20 * k, 2 - 48 * k, 1.75 - 1.4 * k, lengths[i], 19,
+                                i % 2 ? featherMid : featherDark, featherDark);
+                        }
+
+                        // Lengan sayap menutupi pangkal bulu
+                        ctx.fillStyle = featherLight;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.moveTo(-14, 0);
+                        ctx.quadraticCurveTo(0, -40, 28, -58);
+                        ctx.quadraticCurveTo(46, -52, 36, -32);
+                        ctx.quadraticCurveTo(30, -2, 6, 18);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.strokeStyle = '#9A5B32';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.moveTo(0, -4);
+                        ctx.quadraticCurveTo(10, -32, 30, -48);
+                        ctx.stroke();
+                        ctx.restore();
+                    };
+
+                    drawWing(-18, -8, -1, 0.9); // kiri
+                    drawWing(14, -8, 1, 1);     // kanan
+
+                    // 2. Ekor putih krem di bagian belakang-bawah
+                    ctx.save();
+                    ctx.translate(22, 22);
+                    ctx.rotate(Math.sin(t * 6.5) * 0.05);
+
+                    const tailFeathers = [
+                        { a: -1.20, l: 44, w: 17 },
+                        { a: -0.98, l: 52, w: 18 },
+                        { a: -0.76, l: 52, w: 18 },
+                        { a: -0.54, l: 44, w: 16 }
+                    ];
+                    tailFeathers.forEach(tf => {
+                        ctx.save();
+                        ctx.rotate(tf.a);
+                        ctx.fillStyle = headShade;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.5;
+                        ctx.beginPath();
+                        ctx.roundRect(-tf.w * 0.5, 0, tf.w, tf.l, [4, 4, 10, 10]);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+                    });
+                    ctx.restore();
+
+                    // 3. Cakar & kaki kuning cerah
+                    const drawEagleTalon = (tx, ty, strideAngle) => {
+                        ctx.save();
+                        ctx.translate(tx, ty);
+                        ctx.rotate(strideAngle);
+
+                        // Paha / tungkai berbulu cokelat
+                        ctx.fillStyle = featherDark;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.8;
+                        ctx.beginPath();
+                        ctx.ellipse(0, -6, 16, 14, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Batang kaki kuning
+                        ctx.fillStyle = talonYellow;
+                        ctx.beginPath();
+                        ctx.roundRect(-7, 2, 14, 22, 6);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Tiga jari menyebar: semua garis luar dulu, lalu warna kuning, lalu kuku
+                        const toes = [[-11, 26], [0, 29], [11, 26]];
+                        [[outline, 13], [talonYellow, 6]].forEach(([color, width]) => {
+                            ctx.strokeStyle = color;
+                            ctx.lineWidth = width;
+                            toes.forEach(([fx, fy]) => {
+                                ctx.beginPath();
+                                ctx.moveTo(0, 21);
+                                ctx.lineTo(fx, fy);
+                                ctx.stroke();
+                            });
+                        });
+                        ctx.fillStyle = outline;
+                        toes.forEach(([fx, fy]) => {
+                            ctx.beginPath();
+                            ctx.moveTo(fx - 4, fy + 3);
+                            ctx.quadraticCurveTo(fx - 1, fy + 12, fx - 7, fy + 13);
+                            ctx.quadraticCurveTo(fx + 5, fy + 15, fx + 4, fy + 3);
+                            ctx.fill();
+                        });
+
+                        ctx.restore();
+                    };
+
+                    const legSwing = Math.sin(t * 6.5) * 0.08;
+                    drawEagleTalon(-17, 34, -legSwing);
+                    drawEagleTalon(17, 35, legSwing);
+
+                    // 4. Badan cokelat tua
+                    ctx.fillStyle = featherMid;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(-36, -8);
+                    ctx.bezierCurveTo(-42, 18, -22, 42, 12, 38);
+                    ctx.bezierCurveTo(36, 34, 44, 10, 28, -14);
+                    ctx.bezierCurveTo(14, -30, -22, -26, -36, -8);
                     ctx.closePath();
                     ctx.fill();
                     ctx.stroke();
 
-                    ctx.fillStyle = '#0F172A';
+                    // Bayangan sisi kanan-bawah badan & tekstur bulu tipis
+                    ctx.fillStyle = featherDark;
                     ctx.beginPath();
-                    ctx.arc(48, -18, 4, 0, Math.PI * 2);
+                    ctx.moveTo(14, -18);
+                    ctx.bezierCurveTo(38, -2, 36, 26, 12, 36);
+                    ctx.quadraticCurveTo(22, 12, 14, -18);
+                    ctx.closePath();
                     ctx.fill();
 
-                } else if (id === 'bingkai_foto') {
-                    // Bingkai Foto Collage Warna-Warni
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.moveTo(-6, 16); ctx.lineTo(0, 21); ctx.lineTo(6, 16);
+                    ctx.moveTo(8, 22);  ctx.lineTo(14, 27); ctx.lineTo(20, 22);
+                    ctx.stroke();
+
+                    // 5. Kepala & leher putih krem berbulu meruncing
+                    ctx.save();
+                    ctx.translate(-28, -14);
+                    ctx.rotate(Math.sin(t * 6.5) * 0.04);
+
+                    // Bulu leher bagian belakang & bawah (gerigi runcing khas gambar)
+                    ctx.fillStyle = headWhite;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(-24, -14);
+                    ctx.bezierCurveTo(-24, -36, 4, -42, 22, -26);
+                    ctx.lineTo(36, -28);
+                    ctx.lineTo(28, -18);
+                    ctx.lineTo(40, -14);
+                    ctx.lineTo(28, -4);
+                    ctx.lineTo(36, 6);
+                    ctx.lineTo(22, 10);
+                    ctx.lineTo(26, 22);
+                    ctx.lineTo(12, 22);
+                    ctx.lineTo(10, 34);
+                    ctx.lineTo(-4, 26);
+                    ctx.quadraticCurveTo(-24, 14, -24, -14);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Bayangan lembut di leher bawah
+                    ctx.fillStyle = headShade;
+                    ctx.beginPath();
+                    ctx.moveTo(-16, 12);
+                    ctx.quadraticCurveTo(2, 24, 18, 18);
+                    ctx.lineTo(10, 32);
+                    ctx.quadraticCurveTo(-8, 24, -16, 12);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Paruh kuning melengkung tajam + mulut terbuka
+                    // Rahang bawah & lidah
+                    ctx.fillStyle = '#E15B64';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.2;
+                    ctx.beginPath();
+                    ctx.moveTo(-22, 4);
+                    ctx.quadraticCurveTo(-14, 16, -6, 6);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = talonShade;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.6;
+                    ctx.beginPath();
+                    ctx.moveTo(-22, 2);
+                    ctx.quadraticCurveTo(-34, 12, -44, 10);
+                    ctx.quadraticCurveTo(-26, 18, -14, 8);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Paruh atas kuning cerah besar
+                    ctx.fillStyle = talonYellow;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(-16, -14);
+                    ctx.bezierCurveTo(-34, -18, -48, -8, -48, 4);
+                    ctx.quadraticCurveTo(-48, 12, -42, 12);
+                    ctx.quadraticCurveTo(-42, 2, -32, 0);
+                    ctx.quadraticCurveTo(-22, -2, -16, 4);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Lubang hidung pada pangkal paruh
+                    ctx.fillStyle = outline;
+                    ctx.beginPath();
+                    ctx.ellipse(-28, -8, 2.6, 1.8, -0.35, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Alis tebal tegas & mata berkarakter
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4.6;
+                    ctx.beginPath();
+                    ctx.moveTo(-17, -24);
+                    ctx.quadraticCurveTo(-6, -27, 3, -19);
+                    ctx.stroke();
+
+                    if (blink) {
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.2;
+                        ctx.beginPath();
+                        ctx.moveTo(-11, -13);
+                        ctx.lineTo(-1, -13);
+                        ctx.stroke();
+                    } else {
+                        ctx.fillStyle = outline;
+                        ctx.beginPath();
+                        ctx.arc(-6, -13, 6.8, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.beginPath();
+                        ctx.arc(-8, -15, 2.4, 0, Math.PI * 2);
+                        ctx.arc(-3.5, -10.5, 1.1, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    ctx.restore(); // kepala
+                    ctx.restore(); // elang
+                 } else if (id === 'bingkai_foto') {
+                    // Bingkai Foto Collage Lengkap dengan Foto Pemandangan di Dalamnya
+                    const shine = 0.25 + Math.sin(t * 3.5) * 0.12;
+                    const frameW = 148;
+                    const frameH = 124;
+                    const fx = -frameW / 2;
+                    const fy = -frameH / 2;
+
+                    const px = -54;
+                    const py = -42;
+                    const pw = 108;
+                    const ph = 84;
+
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // Bayangan bingkai foto
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+                    ctx.beginPath();
+                    ctx.roundRect(fx + 6, fy + 8, frameW, frameH, 16);
+                    ctx.fill();
+
+                    // Gantungan kecil di bagian atas bingkai
+                    ctx.strokeStyle = '#64748B';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(-18, fy);
+                    ctx.lineTo(0, fy - 18);
+                    ctx.lineTo(18, fy);
+                    ctx.stroke();
+
                     ctx.fillStyle = '#F59E0B';
-                    ctx.beginPath();
-                    ctx.roundRect(-62, -52, 124, 104, 12);
-                    ctx.fill();
-                    ctx.stroke();
-
-                    ctx.fillStyle = '#BAE6FD';
-                    ctx.fillRect(-46, -36, 92, 72);
-                    ctx.strokeRect(-46, -36, 92, 72);
-
-                    // Gunung & matahari mini di dalam foto
-                    ctx.fillStyle = '#FACC15';
-                    ctx.beginPath();
-                    ctx.arc(-22, -16, 10, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.fillStyle = '#22C55E';
-                    ctx.beginPath();
-                    ctx.moveTo(-46, 36);
-                    ctx.lineTo(-10, -2);
-                    ctx.lineTo(20, 36);
-                    ctx.moveTo(0, 36);
-                    ctx.lineTo(26, 4);
-                    ctx.lineTo(46, 36);
-                    ctx.fill();
-
-                } else if (id === 'ikan') {
-                    // Ikan Tropis Collage
-                    const tailWag = Math.sin(t * 9) * 0.25;
-                    ctx.save();
-                    ctx.translate(-42, 0);
-                    ctx.rotate(tailWag);
-                    ctx.fillStyle = '#F43F5E';
-                    ctx.beginPath();
-                    ctx.moveTo(0, 0);
-                    ctx.lineTo(-28, -24);
-                    ctx.lineTo(-28, 24);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.stroke();
-                    ctx.restore();
-
-                    ctx.fillStyle = '#38BDF8';
-                    ctx.beginPath();
-                    ctx.ellipse(0, 0, 44, 28, 0, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-
-                    ctx.fillStyle = '#FACC15';
-                    ctx.beginPath();
-                    ctx.arc(-4, 0, 16, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.beginPath();
-                    ctx.arc(24, -6, 8, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-                    ctx.fillStyle = '#0F172A';
-                    ctx.beginPath();
-                    ctx.arc(26, -6, 4, 0, Math.PI * 2);
-                    ctx.fill();
-
-                } else if (id === 'jeruk') {
-                    // Jeruk Segar Collage
-                    ctx.fillStyle = '#FB923C';
-                    ctx.beginPath();
-                    ctx.arc(0, 4, 44, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-
-                    ctx.fillStyle = '#FDBA74';
-                    ctx.beginPath();
-                    ctx.arc(-14, -10, 14, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    ctx.fillStyle = '#16A34A';
-                    ctx.beginPath();
-                    ctx.ellipse(10, -44, 18, 9, -0.35, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-
-                } else if (id === 'kucing') {
-                    // Kucing Lucu Paper-Cut Collage
-                    ctx.strokeStyle = '#F97316';
-                    ctx.lineWidth = 10;
-                    ctx.beginPath();
-                    ctx.moveTo(-34, 18);
-                    ctx.quadraticCurveTo(-68, -10, -48, -36);
-                    ctx.stroke();
-
                     ctx.strokeStyle = '#1E293B';
                     ctx.lineWidth = 4;
-                    ctx.fillStyle = '#FB923C';
                     ctx.beginPath();
-                    ctx.ellipse(-6, 14, 34, 28, 0, 0, Math.PI * 2);
+                    ctx.arc(0, fy - 18, 6, 0, Math.PI * 2);
                     ctx.fill();
                     ctx.stroke();
 
-                    // Kepala & telinga segitiga
-                    ctx.fillStyle = '#FDBA74';
+                    // Badan bingkai kayu/collage warna-warni
+                    const frameGrad = ctx.createLinearGradient(0, fy, 0, fy + frameH);
+                    frameGrad.addColorStop(0, '#FBBF24');
+                    frameGrad.addColorStop(0.5, '#F59E0B');
+                    frameGrad.addColorStop(1, '#D97706');
+
+                    ctx.fillStyle = frameGrad;
+                    ctx.strokeStyle = '#1E293B';
+                    ctx.lineWidth = 4.5;
                     ctx.beginPath();
-                    ctx.arc(26, -16, 26, 0, Math.PI * 2);
+                    ctx.roundRect(fx, fy, frameW, frameH, 16);
                     ctx.fill();
                     ctx.stroke();
 
-                    [[10, -34, 16, -56, 26, -38], [28, -38, 38, -56, 44, -34]].forEach(([x1, y1, x2, y2, x3, y3]) => {
-                        ctx.fillStyle = '#FB923C';
+                    // Motif titik & aksen sudut pada bingkai luar
+                    ctx.fillStyle = '#FEF3C7';
+                    [
+                        [fx + 14, fy + 14], [fx + frameW - 14, fy + 14],
+                        [fx + 14, fy + frameH - 14], [fx + frameW - 14, fy + frameH - 14]
+                    ].forEach(([dx, dy]) => {
                         ctx.beginPath();
-                        ctx.moveTo(x1, y1);
-                        ctx.lineTo(x2, y2);
-                        ctx.lineTo(x3, y3);
+                        ctx.arc(dx, dy, 4.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    // Mat board / tepi dalam foto
+                    ctx.fillStyle = '#FFFBEB';
+                    ctx.strokeStyle = '#1E293B';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.roundRect(px - 6, py - 6, pw + 12, ph + 12, 8);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Area foto bergambar di dalam bingkai (di-clip agar rapi)
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(px, py, pw, ph);
+                    ctx.clip();
+
+                    // Langit gradasi pada foto
+                    const skyGrad = ctx.createLinearGradient(0, py, 0, py + ph);
+                    skyGrad.addColorStop(0, '#38BDF8');
+                    skyGrad.addColorStop(0.68, '#E0F2FE');
+                    skyGrad.addColorStop(0.68, '#86EFAC');
+                    skyGrad.addColorStop(1, '#22C55E');
+                    ctx.fillStyle = skyGrad;
+                    ctx.fillRect(px, py, pw, ph);
+
+                    // Matahari cerah dalam foto
+                    ctx.fillStyle = '#FACC15';
+                    ctx.strokeStyle = '#1E293B';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(px + 24, py + 22, 11, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Awan kecil dalam foto
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath();
+                    ctx.arc(px + 72, py + 20, 8, 0, Math.PI * 2);
+                    ctx.arc(px + 80, py + 18, 10, 0, Math.PI * 2);
+                    ctx.arc(px + 89, py + 21, 7.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Gunung belakang (biru-hijau)
+                    ctx.fillStyle = '#34D399';
+                    ctx.strokeStyle = '#1E293B';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(px + 26, py + ph);
+                    ctx.lineTo(px + 62, py + 34);
+                    ctx.lineTo(px + 98, py + ph);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Gunung depan (hijau cerah)
+                    ctx.fillStyle = '#16A34A';
+                    ctx.beginPath();
+                    ctx.moveTo(px - 8, py + ph);
+                    ctx.lineTo(px + 28, py + 42);
+                    ctx.lineTo(px + 68, py + ph);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Bunga merah muda kecil di padang foto
+                    ctx.fillStyle = '#FB7185';
+                    ctx.beginPath();
+                    ctx.arc(px + 82, py + ph - 12, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#FDE047';
+                    ctx.beginPath();
+                    ctx.arc(px + 82, py + ph - 12, 2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Kilau kaca foto yang melintas halus
+                    ctx.fillStyle = `rgba(255, 255, 255, ${shine})`;
+                    ctx.beginPath();
+                    ctx.moveTo(px - 10, py + ph);
+                    ctx.lineTo(px + 24, py - 10);
+                    ctx.lineTo(px + 44, py - 10);
+                    ctx.lineTo(px + 10, py + ph);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.restore();
+
+                    // Border tegas di sekeliling foto
+                    ctx.strokeStyle = '#1E293B';
+                    ctx.lineWidth = 3.2;
+                    ctx.strokeRect(px, py, pw, ph);
+
+                    // 4 sudut penahan foto (photo corners) khas album/bingkai
+                    ctx.fillStyle = '#F43F5E';
+                    ctx.strokeStyle = '#1E293B';
+                    ctx.lineWidth = 2.5;
+                    [
+                        [px, py, 1, 1],
+                        [px + pw, py, -1, 1],
+                        [px, py + ph, 1, -1],
+                        [px + pw, py + ph, -1, -1]
+                    ].forEach(([cx, cy, sxCorner, syCorner]) => {
+                        ctx.beginPath();
+                        ctx.moveTo(cx, cy);
+                        ctx.lineTo(cx + sxCorner * 14, cy);
+                        ctx.lineTo(cx, cy + syCorner * 14);
                         ctx.closePath();
                         ctx.fill();
                         ctx.stroke();
                     });
 
-                    ctx.fillStyle = '#0F172A';
-                    ctx.beginPath();
-                    ctx.arc(20, -18, 3.5, 0, Math.PI * 2);
-                    ctx.arc(36, -18, 3.5, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.restore();
+                 } else if (id === 'ikan') {
+                    // Ikan Oranye & Krem: bentuk lebih nyata, wajah tetap lucu
+                    const swimBob = Math.sin(t * 3.2) * 4;
+                    const tailWag = Math.sin(t * 6) * 0.14;
+                    const finWave = Math.sin(t * 7) * 0.12;
+                    const blink = (t * 0.85) % 1 > 0.94;
 
-                } else if (id === 'lampu') {
-                    // Lampu Bohlam dengan Efek Menyala
-                    const isLit = tr.activeMotion === 'glow' || motion === 'glow' || !motion || motion === 'auto';
-                    if (isLit) {
-                        const glowAlpha = 0.45 + Math.sin(t * 6) * 0.2;
-                        const rad = ctx.createRadialGradient(0, -10, 10, 0, -10, 115);
-                        rad.addColorStop(0, `rgba(254, 240, 138, ${glowAlpha + 0.35})`);
-                        rad.addColorStop(1, 'rgba(254, 240, 138, 0)');
-                        ctx.fillStyle = rad;
+                    const outline = '#5A230C';
+                    const finCol = '#FF8A2A';
+                    const finEdge = '#FFC46B';
+
+                    ctx.save();
+                    ctx.translate(0, swimBob);
+                    ctx.rotate(Math.sin(t * 3.2 + 1) * 0.03);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // Helper sirip: bentuk + jari-jari halus yang memancar dari pangkal
+                    const drawFin = (shape, root, tips) => {
+                        const grad = ctx.createRadialGradient(root[0], root[1], 4, root[0], root[1], 48);
+                        grad.addColorStop(0, '#E8590C');
+                        grad.addColorStop(0.65, finCol);
+                        grad.addColorStop(1, finEdge);
+
                         ctx.beginPath();
-                        ctx.arc(0, -10, 115, 0, Math.PI * 2);
+                        shape();
+                        ctx.closePath();
+                        ctx.fillStyle = grad;
                         ctx.fill();
 
-                        // Sinar garis di sekeliling lampu
-                        ctx.strokeStyle = '#FACC15';
-                        ctx.lineWidth = 4;
-                        for (let r = 0; r < 8; r++) {
-                            const a = (r / 8) * Math.PI * 2 + t * 0.8;
+                        ctx.strokeStyle = 'rgba(120, 45, 10, 0.55)';
+                        ctx.lineWidth = 1.4;
+                        tips.forEach(([x, y]) => {
                             ctx.beginPath();
-                            ctx.moveTo(Math.cos(a) * 52, -12 + Math.sin(a) * 52);
-                            ctx.lineTo(Math.cos(a) * 72, -12 + Math.sin(a) * 72);
+                            ctx.moveTo(root[0], root[1]);
+                            ctx.quadraticCurveTo((root[0] + x) / 2 - 3, (root[1] + y) / 2, x, y);
+                            ctx.stroke();
+                        });
+
+                        ctx.beginPath();
+                        shape();
+                        ctx.closePath();
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 2.8;
+                        ctx.stroke();
+                    };
+
+                    // 1. Ekor (mengibas dari pangkal ekor)
+                    ctx.save();
+                    ctx.translate(-42, 2);
+                    ctx.rotate(tailWag);
+                    drawFin(() => {
+                        ctx.moveTo(4, -9);
+                        ctx.bezierCurveTo(-14, -14, -24, -36, -46, -36);
+                        ctx.bezierCurveTo(-36, -18, -30, -8, -29, 0);
+                        ctx.bezierCurveTo(-30, 8, -36, 18, -46, 36);
+                        ctx.bezierCurveTo(-24, 36, -14, 14, 4, 9);
+                    }, [8, 0], [[-39, -32], [-32, -23], [-28, -12], [-26, 0], [-28, 12], [-32, 23], [-39, 32]]);
+                    ctx.restore();
+
+                    // 2. Sirip punggung, sirip perut & sirip anal
+                    drawFin(() => {
+                        ctx.moveTo(-28, -20);
+                        ctx.bezierCurveTo(-26, -42, -6, -58 + finWave * 12, 20, -52 + finWave * 12);
+                        ctx.quadraticCurveTo(14, -40, 26, -26);
+                    }, [0, -22], [[-22, -37], [-11, -47], [2, -51], [14, -50]]);
+
+                    drawFin(() => {
+                        ctx.moveTo(8, 28);
+                        ctx.quadraticCurveTo(8, 48, -8 + finWave * 14, 52);
+                        ctx.quadraticCurveTo(-8, 40, -6, 28);
+                    }, [4, 28], [[-4, 48], [-6, 42]]);
+
+                    drawFin(() => {
+                        ctx.moveTo(-14, 25);
+                        ctx.quadraticCurveTo(-20, 40, -36 + finWave * 10, 40);
+                        ctx.quadraticCurveTo(-30, 28, -34, 14);
+                    }, [-22, 20], [[-24, 37], [-31, 38], [-31, 29]]);
+
+                    // 3. Badan ramping: moncong di kanan, mengecil ke pangkal ekor
+                    const bodyPath = () => {
+                        ctx.beginPath();
+                        ctx.moveTo(-44, -8);
+                        ctx.bezierCurveTo(-24, -14, -8, -34, 20, -32);
+                        ctx.bezierCurveTo(44, -30, 60, -12, 66, 3);
+                        ctx.quadraticCurveTo(69, 9, 63, 13);
+                        ctx.bezierCurveTo(52, 28, 36, 35, 14, 34);
+                        ctx.bezierCurveTo(-12, 33, -24, 16, -44, 12); // tanpa closePath: sisi ekor menyatu
+                    };
+
+                    ctx.save();
+                    bodyPath();
+                    ctx.clip();
+
+                    // Warna punggung gelap -> perut terang
+                    const skin = ctx.createLinearGradient(0, -33, 0, 35);
+                    skin.addColorStop(0, '#C93F06');
+                    skin.addColorStop(0.35, '#F45D14');
+                    skin.addColorStop(0.68, '#FF9A3C');
+                    skin.addColorStop(1, '#FFF0C7');
+                    ctx.fillStyle = skin;
+                    ctx.fillRect(-48, -40, 120, 80);
+
+                    // Sisik
+                    ctx.strokeStyle = 'rgba(122, 40, 4, 0.35)';
+                    ctx.lineWidth = 1.3;
+                    for (let col = 0; col < 8; col++) {
+                        for (let row = -3; row <= 3; row++) {
+                            const x = -38 + col * 8;
+                            const y = row * 9 + (col % 2) * 4.5;
+                            ctx.beginPath();
+                            ctx.arc(x, y, 5.5, Math.PI * 0.6, Math.PI * 1.4);
                             ctx.stroke();
                         }
                     }
 
-                    ctx.strokeStyle = '#1E293B';
-                    ctx.lineWidth = 4;
-                    ctx.fillStyle = isLit ? '#FEF08A' : '#CBD5E1';
+                    // Kepala krem, dibatasi tutup insang
+                    const gill = () => {
+                        ctx.moveTo(26, -36);
+                        ctx.bezierCurveTo(14, -16, 14, 18, 28, 38);
+                    };
+                    const headSkin = ctx.createLinearGradient(0, -32, 0, 34);
+                    headSkin.addColorStop(0, '#F2B66B');
+                    headSkin.addColorStop(0.4, '#FBE3AE');
+                    headSkin.addColorStop(1, '#FFF8E4');
+                    ctx.fillStyle = headSkin;
                     ctx.beginPath();
-                    ctx.arc(0, -14, 36, Math.PI * 0.78, Math.PI * 0.22, false);
-                    ctx.lineTo(16, 26);
-                    ctx.lineTo(-16, 26);
+                    gill();
+                    ctx.lineTo(74, 38);
+                    ctx.lineTo(74, -36);
                     ctx.closePath();
+                    ctx.fill();
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    gill();
+                    ctx.stroke();
+
+                    // Kilap punggung
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(-20, -14);
+                    ctx.quadraticCurveTo(8, -33, 42, -20);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.2;
+                    bodyPath();
+                    ctx.stroke();
+
+                    // 4. Sirip dada di belakang insang
+                    ctx.save();
+                    ctx.translate(18, 13);
+                    ctx.rotate(finWave * 1.6);
+                    drawFin(() => {
+                        ctx.moveTo(0, -4);
+                        ctx.bezierCurveTo(-12, -10, -28, -4, -27, 8);
+                        ctx.bezierCurveTo(-22, 17, -8, 12, 0, 4);
+                    }, [0, 0], [[-23, -1], [-24, 6], [-19, 11], [-11, 11]]);
+                    ctx.restore();
+
+                    // 5. Mata besar & mengilap
+                    if (blink) {
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.moveTo(34, -6);
+                        ctx.quadraticCurveTo(43, 1, 52, -6);
+                        ctx.stroke();
+                    } else {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 2.6;
+                        ctx.beginPath();
+                        ctx.arc(43, -7, 11.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#1E1B18';
+                        ctx.beginPath();
+                        ctx.arc(45, -6.5, 7.8, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.beginPath();
+                        ctx.arc(42, -10, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(48, -3.5, 1.3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Pipi, lubang hidung & senyum
+                    ctx.fillStyle = 'rgba(255, 110, 110, 0.4)';
+                    ctx.beginPath();
+                    ctx.ellipse(42, 14, 7, 4.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = outline;
+                    ctx.beginPath();
+                    ctx.arc(59, -1, 1.4, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    ctx.moveTo(66, 9);
+                    ctx.quadraticCurveTo(58, 18, 50, 13);
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                 } else if (id === 'jeruk') {
+                    // Jeruk Utuh & Irisan Segar: tekstur nyata, wajah lucu
+                    const sway = Math.sin(t * 3.4) * 0.04;
+                    const leafFlutter = Math.sin(t * 5.2) * 0.07;
+                    const blink = (t * 0.85) % 1 > 0.94;
+
+                    const outline = '#6B2A08';
+                    const TAU = Math.PI * 2;
+
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    const dot = (x, y, r, fill) => {
+                        ctx.fillStyle = fill;
+                        ctx.beginPath();
+                        ctx.arc(x, y, r, 0, TAU);
+                        ctx.fill();
+                    };
+
+                    // Bayangan lembut di lantai
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+                    ctx.beginPath();
+                    ctx.ellipse(8, 59, 66, 9, 0, 0, TAU);
+                    ctx.fill();
+
+                    // 1. Buah jeruk utuh (bergoyang bertumpu di bagian bawah)
+                    ctx.save();
+                    ctx.translate(-20, 56);
+                    ctx.rotate(sway);
+                    ctx.translate(0, -50);
+
+                    const fruitPath = () => {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -44);
+                        ctx.bezierCurveTo(10, -52, 50, -42, 50, 2);
+                        ctx.bezierCurveTo(50, 34, 26, 50, 0, 50);
+                        ctx.bezierCurveTo(-26, 50, -50, 34, -50, 2);
+                        ctx.bezierCurveTo(-50, -42, -10, -52, 0, -44);
+                        ctx.closePath();
+                    };
+
+                    const skin = ctx.createRadialGradient(-18, -20, 4, 0, 2, 60);
+                    skin.addColorStop(0, '#FFD07A');
+                    skin.addColorStop(0.35, '#FF9A1F');
+                    skin.addColorStop(0.75, '#F57208');
+                    skin.addColorStop(1, '#C74A05');
+                    ctx.fillStyle = skin;
+                    fruitPath();
+                    ctx.fill();
+
+                    // Pori-pori kulit: tersebar merata, mengecil & merapat di tepi
+                    ctx.save();
+                    fruitPath();
+                    ctx.clip();
+                    for (let i = 1; i < 190; i++) {
+                        const d = Math.sqrt(i / 190);
+                        const a = i * 2.39996; // sudut emas
+                        const x = Math.cos(a) * d * 48;
+                        const y = Math.sin(a) * d * 47 + 2;
+                        const r = 1.25 - d * 0.5;
+                        dot(x, y, r, 'rgba(150, 55, 0, 0.3)');
+                        dot(x + 0.8, y + 0.9, r * 0.7, 'rgba(255, 220, 160, 0.35)');
+                    }
+                    // Kilap lembut
+                    const shine = ctx.createRadialGradient(-22, -22, 0, -22, -22, 18);
+                    shine.addColorStop(0, 'rgba(255, 255, 255, 0.7)');
+                    shine.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = shine;
+                    ctx.fillRect(-44, -44, 44, 44);
+                    ctx.restore();
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3;
+                    fruitPath();
+                    ctx.stroke();
+
+                    // Daun
+                    ctx.save();
+                    ctx.translate(1, -48);
+                    ctx.rotate(-0.3 + leafFlutter);
+                    const leaf = ctx.createLinearGradient(0, -16, 12, 14);
+                    leaf.addColorStop(0, '#7ED957');
+                    leaf.addColorStop(0.5, '#2FA33A');
+                    leaf.addColorStop(1, '#17692A');
+                    ctx.fillStyle = leaf;
+                    ctx.strokeStyle = '#14451C';
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(10, -20, 34, -22, 52, -8);
+                    ctx.bezierCurveTo(38, 12, 16, 16, 0, 0);
                     ctx.fill();
                     ctx.stroke();
 
-                    ctx.fillStyle = '#64748B';
-                    ctx.fillRect(-15, 26, 30, 18);
-                    ctx.strokeRect(-15, 26, 30, 18);
+                    ctx.strokeStyle = 'rgba(220, 252, 200, 0.8)';
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    ctx.moveTo(2, 0);
+                    ctx.quadraticCurveTo(24, -3, 47, -8);
+                    [[12, -1], [22, -3], [32, -5]].forEach(([x, y]) => {
+                        ctx.moveTo(x, y);
+                        ctx.quadraticCurveTo(x + 5, y - 5, x + 10, y - 8);
+                        ctx.moveTo(x, y);
+                        ctx.quadraticCurveTo(x + 5, y + 3, x + 9, y + 7);
+                    });
+                    ctx.stroke();
+                    ctx.restore();
 
-                } else if (id === 'mobil') {
+                    // Tangkai & kelopak kecil
+                    ctx.strokeStyle = '#3F2A0E';
+                    ctx.lineWidth = 7;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -43);
+                    ctx.quadraticCurveTo(0, -53, -6, -60);
+                    ctx.stroke();
+                    ctx.strokeStyle = '#8A6526';
+                    ctx.lineWidth = 3.5;
+                    ctx.stroke();
+                    ctx.fillStyle = '#4F7A24';
+                    ctx.beginPath();
+                    ctx.ellipse(0, -43, 8, 3.5, 0, 0, TAU);
+                    ctx.fill();
+
+                    // Wajah lucu
+                    [-20, 10].forEach(x => {
+                        if (blink) {
+                            ctx.strokeStyle = '#2A1405';
+                            ctx.lineWidth = 3;
+                            ctx.beginPath();
+                            ctx.moveTo(x - 6, -2);
+                            ctx.quadraticCurveTo(x, 4, x + 6, -2);
+                            ctx.stroke();
+                        } else {
+                            dot(x, -2, 7, '#2A1405');
+                            dot(x - 2.2, -4.5, 2.6, '#FFFFFF');
+                            dot(x + 2.4, 0.8, 1.2, '#FFFFFF');
+                        }
+                    });
+                    ctx.fillStyle = 'rgba(230, 40, 40, 0.3)';
+                    [-31, 20].forEach(x => {
+                        ctx.beginPath();
+                        ctx.ellipse(x, 10, 7, 4.5, 0, 0, TAU);
+                        ctx.fill();
+                    });
+                    ctx.strokeStyle = '#2A1405';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(-12, 9);
+                    ctx.quadraticCurveTo(-5, 18, 2, 9);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // 2. Irisan jeruk setengah lingkaran di depan kanan
+                    ctx.save();
+                    ctx.translate(35, 23);
+                    ctx.rotate(-0.1);
+
+                    const half = (r) => {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, r, 0, Math.PI);
+                        ctx.closePath();
+                    };
+
+                    // Kulit oranye, lapisan putih (pith), lalu dasar daging
+                    ctx.fillStyle = '#F7780A';
+                    half(37);
+                    ctx.fill();
+                    ctx.fillStyle = '#FFF3D6';
+                    half(32.5);
+                    ctx.fill();
+
+                    const pulp = ctx.createRadialGradient(0, 0, 3, 0, 0, 29);
+                    pulp.addColorStop(0, '#FFD45C');
+                    pulp.addColorStop(0.6, '#FFAA1D');
+                    pulp.addColorStop(1, '#F58207');
+
+                    // Juring daging, dipisahkan selaput putih
+                    const seg = Math.PI / 5;
+                    for (let i = 0; i < 5; i++) {
+                        const a1 = i * seg + 0.06;
+                        const a2 = (i + 1) * seg - 0.06;
+                        const mid = (a1 + a2) / 2;
+
+                        ctx.fillStyle = pulp;
+                        ctx.beginPath();
+                        ctx.moveTo(Math.cos(mid) * 5, Math.sin(mid) * 5 + 0.5);
+                        ctx.lineTo(Math.cos(a1) * 24, Math.sin(a1) * 24 + 1);
+                        ctx.quadraticCurveTo(Math.cos(a1) * 30, Math.sin(a1) * 30 + 1,
+                            Math.cos(mid) * 29.5, Math.sin(mid) * 29.5);
+                        ctx.quadraticCurveTo(Math.cos(a2) * 30, Math.sin(a2) * 30 + 1,
+                            Math.cos(a2) * 24, Math.sin(a2) * 24 + 1);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Bulir-bulir air memanjang
+                        ctx.strokeStyle = 'rgba(255, 245, 200, 0.75)';
+                        ctx.lineWidth = 1.8;
+                        [[-0.12, 12, 18], [0.1, 15, 23], [-0.02, 21, 26]].forEach(([da, r1, r2]) => {
+                            ctx.beginPath();
+                            ctx.moveTo(Math.cos(mid + da) * r1, Math.sin(mid + da) * r1);
+                            ctx.lineTo(Math.cos(mid + da * 1.3) * r2, Math.sin(mid + da * 1.3) * r2);
+                            ctx.stroke();
+                        });
+                    }
+
+                    // Kilau air di permukaan potongan
+                    dot(-17, 9, 2.2, 'rgba(255, 255, 255, 0.85)');
+                    dot(9, 19, 1.5, 'rgba(255, 255, 255, 0.85)');
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3;
+                    half(37);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    ctx.restore();
+
+                 } else if (id === 'kucing') {
+                    // Anak Kucing Oranye: berjalan 4 kaki, lalu melompat (berulang)
+
+                    // ===== Pengaturan =====
+                    const JELAJAH = 30;     // jarak mondar-mandir kiri/kanan (0 = jalan di tempat)
+                    const TINGGI = 46;      // tinggi lompatan
+                    const T_JALAN = 3.4;    // detik berjalan
+                    const T_SIKLUS = 5.0;   // detik satu putaran (jalan + lompat)
+                    const GROUND = 58;
+                    const TAU = Math.PI * 2;
+
+                    const outline = '#43200F';
+                    const coat = '#F7942E';
+                    const coatFar = '#D9731A';
+                    const stripe = '#D4650F';
+                    const cream = '#FDEBD3';
+                    const dark = '#241008';
+
+                    // ===== Waktu & gerak =====
+                    const cyc = t % T_SIKLUS;
+                    const smooth = (a, b, x) => {
+                        const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+                        return u * u * (3 - 2 * u);
+                    };
+                    const walking = smooth(0, 0.25, cyc) * (1 - smooth(T_JALAN - 0.25, T_JALAN, cyc));
+
+                    // fase lompat: ancang-ancang -> melayang -> mendarat
+                    const j = cyc - T_JALAN;
+                    const air = (j > 0.35 && j < 1.15) ? (j - 0.35) / 0.8 : 0; // 0..1 saat di udara
+                    const flying = Math.sin(air * Math.PI);                     // 0..1..0
+                    const crouch = smooth(0, 0.25, j) * (1 - smooth(0.28, 0.4, j))
+                                 + smooth(1.1, 1.2, j) * (1 - smooth(1.25, 1.55, j));
+                    const lift = flying * TINGGI;
+
+                    // posisi mondar-mandir (hanya maju saat berjalan)
+                    const walked = Math.floor(t / T_SIKLUS) * T_JALAN + Math.min(cyc, T_JALAN);
+                    let posX = 0;
+                    let facing = 1; // 1 = menghadap kiri, -1 = menghadap kanan
+                    if (JELAJAH > 0) {
+                        const p = (walked * 20) % (JELAJAH * 4);
+                        if (p < JELAJAH) posX = -p;
+                        else if (p < JELAJAH * 3) { posX = p - JELAJAH * 2; facing = -1; }
+                        else posX = JELAJAH * 4 - p;
+                    }
+
+                    const step = (walked * 1.5) % 1;
+                    const bodyY = Math.sin(step * TAU * 2) * 1.6 * walking + crouch * 9 - lift;
+                    const tilt = air ? Math.cos(air * Math.PI) * 0.2 : 0; // moncong naik lalu turun
+                    const blink = (t * 0.6) % 1 > 0.95;
+
+                    // titik badan -> posisi setelah badan naik/turun/miring
+                    const toWorld = ([x, y]) => {
+                        const c = Math.cos(tilt), s = Math.sin(tilt);
+                        return [x * c - (y - 22) * s, x * s + (y - 22) * c + 22 + bodyY];
+                    };
+
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.translate(posX, 0);
+
+                    // Bayangan mengecil saat melompat
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+                    ctx.beginPath();
+                    ctx.ellipse(4, GROUND + 2, 56 - lift * 0.45, 7 - lift * 0.05, 0, 0, TAU);
+                    ctx.fill();
+
+                    ctx.scale(facing, 1);
+
+                    const oval = (x, y, rx, ry, fill, rot = 0) => {
+                        ctx.fillStyle = fill;
+                        ctx.beginPath();
+                        ctx.ellipse(x, y, rx, ry, rot, 0, TAU);
+                        ctx.fill();
+                    };
+                    const paint = (fill, width = 2.8) => {
+                        ctx.fillStyle = fill;
+                        ctx.fill();
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = width;
+                        ctx.stroke();
+                    };
+                    const tabby = (x1, y1, cx, cy, x2, y2) => {
+                        ctx.fillStyle = stripe;
+                        ctx.beginPath();
+                        ctx.moveTo(x1, y1);
+                        ctx.quadraticCurveTo(cx, cy, x2, y2);
+                        ctx.quadraticCurveTo(cx - 5, cy + 6, x1 - 3, y1 + 7);
+                        ctx.fill();
+                    };
+
+                    // ===== Kaki =====
+                    // offset: urutan langkah, back: kaki belakang, far: kaki sisi jauh
+                    const drawLeg = (hipX, footX, offset, back, far) => {
+                        const hip = toWorld([hipX, 22]);
+                        const u = (step + offset) % 1;
+                        // 65% menapak (geser ke belakang), 35% diangkat ke depan
+                        const swing = u < 0.65 ? 0 : (u - 0.65) / 0.35;
+                        const dx = u < 0.65 ? -10 + 20 * (u / 0.65) : 10 - 20 * smooth(0, 1, swing);
+                        let fx = footX + dx * walking;
+                        let fy = GROUND - 5 - Math.sin(swing * Math.PI) * 9 * walking;
+
+                        // saat melayang: kaki depan menjulur ke depan, belakang ke belakang
+                        if (air) {
+                            const stretch = Math.cos(air * Math.PI); // awal: dorong, akhir: siap mendarat
+                            const ax = back ? hipX + 24 + 10 * Math.max(0, stretch)
+                                            : hipX - 28 - 8 * Math.max(0, stretch);
+                            const ay = back ? 45 : 38 + 12 * Math.max(0, -stretch);
+                            const target = toWorld([ax, ay]);
+                            const k = Math.min(1, flying * 1.8);
+                            fx += (target[0] - fx) * k;
+                            fy += (target[1] - fy) * k;
+                        }
+
+                        const kneeX = (hip[0] + fx) / 2 + (back ? 9 : -2) + crouch * (back ? 6 : -5);
+                        const kneeY = (hip[1] + fy) / 2 + 1;
+
+                        [[outline, 5.4], [far ? coatFar : coat, 0]].forEach(([color, extra]) => {
+                            ctx.strokeStyle = color;
+                            ctx.lineWidth = (back ? 16 : 13) + extra;
+                            ctx.beginPath();
+                            ctx.moveTo(hip[0], hip[1]);
+                            ctx.quadraticCurveTo(hip[0], hip[1] + 4, kneeX, kneeY);
+                            ctx.stroke();
+                            ctx.lineWidth = 11.5 + extra;
+                            ctx.beginPath();
+                            ctx.moveTo(kneeX, kneeY);
+                            ctx.lineTo(fx, fy);
+                            ctx.stroke();
+                        });
+
+                        // Telapak putih krem + garis jari
+                        ctx.beginPath();
+                        ctx.ellipse(fx - 3, fy + 1, 10, 6.2, 0, 0, TAU);
+                        paint(far ? '#EBCFAE' : cream, 2.6);
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        [-8, -3].forEach(x => {
+                            ctx.moveTo(fx + x, fy + 2);
+                            ctx.lineTo(fx + x, fy + 6);
+                        });
+                        ctx.stroke();
+                    };
+
+                    // Kaki sisi jauh (di belakang badan)
+                    drawLeg(-4, -8, 0.75, false, true);
+                    drawLeg(40, 44, 0.25, true, true);
+
+                    // ===== Ekor & badan =====
+                    ctx.save();
+                    ctx.translate(0, bodyY);
+                    ctx.translate(0, 22);
+                    ctx.rotate(tilt);
+                    ctx.translate(0, -22);
+
+                    ctx.save();
+                    ctx.translate(40, 14);
+                    ctx.rotate(Math.sin(t * 4) * 0.12 - flying * 0.2);
+                    const tail = () => {
+                        ctx.beginPath();
+                        ctx.moveTo(0, 2);
+                        ctx.bezierCurveTo(32, 8, 34, -12, 24, -26);
+                        ctx.bezierCurveTo(14, -40, 22, -56, 42, -48);
+                    };
+                    [[outline, 17], [coat, 11.5]].forEach(([c, w]) => {
+                        ctx.strokeStyle = c;
+                        ctx.lineWidth = w;
+                        tail();
+                        ctx.stroke();
+                    });
+                    ctx.strokeStyle = stripe;
+                    ctx.lineCap = 'butt';
+                    ctx.setLineDash([6, 10]);
+                    tail();
+                    ctx.stroke();
+                    // ujung ekor krem
+                    ctx.strokeStyle = cream;
+                    ctx.lineCap = 'round';
+                    ctx.setLineDash([]);
+                    ctx.beginPath();
+                    ctx.moveTo(27, -49);
+                    ctx.quadraticCurveTo(34, -52, 42, -48);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    const body = () => {
+                        ctx.beginPath();
+                        ctx.moveTo(-34, 0);
+                        ctx.bezierCurveTo(-14, -2, 4, 8, 24, 5);
+                        ctx.bezierCurveTo(48, 2, 56, 18, 48, 32);
+                        ctx.bezierCurveTo(40, 44, 20, 38, 4, 38);
+                        ctx.bezierCurveTo(-16, 44, -36, 36, -38, 20);
+                        ctx.closePath();
+                    };
+                    body();
+                    ctx.fillStyle = coat;
+                    ctx.fill();
+                    ctx.save();
+                    ctx.clip();
+                    oval(6, 42, 44, 10, '#E57E1C');
+                    tabby(14, 3, 14, 14, 10, 22);
+                    tabby(28, 3, 29, 13, 25, 21);
+                    tabby(42, 7, 41, 15, 37, 20);
+                    ctx.restore();
+                    body();
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.8;
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Kaki sisi dekat (di depan badan)
+                    drawLeg(-22, -28, 0.25, false, false);
+                    drawLeg(28, 27, 0.75, true, false);
+
+                    // ===== Dada berbulu & kepala =====
+                    ctx.save();
+                    ctx.translate(0, bodyY);
+                    ctx.translate(0, 22);
+                    ctx.rotate(tilt);
+                    ctx.translate(0, -22);
+
+                    // Jumbai dada krem
+                    ctx.beginPath();
+                    ctx.moveTo(-46, -2);
+                    ctx.quadraticCurveTo(-42, 14, -39, 18);
+                    ctx.lineTo(-34, 17);
+                    ctx.quadraticCurveTo(-34, 26, -26, 31);
+                    ctx.lineTo(-24, 24);
+                    ctx.quadraticCurveTo(-19, 29, -13, 29);
+                    ctx.quadraticCurveTo(-15, 24, -13, 20);
+                    ctx.quadraticCurveTo(-4, 14, -4, -2);
+                    paint(cream);
+
+                    ctx.translate(-24, -22);
+                    ctx.rotate(Math.sin(step * TAU * 2) * 0.025 * walking);
+
+                    // Telinga
+                    [-1, 1].forEach(s => {
+                        ctx.save();
+                        ctx.scale(s, 1);
+                        ctx.beginPath();
+                        ctx.moveTo(12, -26);
+                        ctx.quadraticCurveTo(26, -44, 40, -48);
+                        ctx.quadraticCurveTo(44, -28, 36, -6);
+                        paint(coat);
+                        ctx.fillStyle = '#F9879A';
+                        ctx.beginPath();
+                        ctx.moveTo(19, -26);
+                        ctx.quadraticCurveTo(28, -39, 36, -42);
+                        ctx.quadraticCurveTo(38, -28, 33, -15);
+                        ctx.fill();
+                        ctx.fillStyle = cream;
+                        ctx.beginPath();
+                        ctx.moveTo(33, -14);
+                        ctx.lineTo(27, -27);
+                        ctx.lineTo(30, -22);
+                        ctx.lineTo(20, -25);
+                        ctx.lineTo(28, -15);
+                        ctx.fill();
+                        ctx.restore();
+                    });
+
+                    // Bentuk kepala: lebar, dengan jumbai pipi
+                    const head = () => {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -32);
+                        ctx.bezierCurveTo(26, -32, 38, -16, 38, 0);
+                        ctx.quadraticCurveTo(40, 9, 48, 13);
+                        ctx.lineTo(39, 15);
+                        ctx.quadraticCurveTo(40, 18, 43, 21);
+                        ctx.quadraticCurveTo(24, 31, 0, 31);
+                        ctx.quadraticCurveTo(-24, 31, -43, 21);
+                        ctx.quadraticCurveTo(-40, 18, -39, 15);
+                        ctx.lineTo(-48, 13);
+                        ctx.quadraticCurveTo(-40, 9, -38, 0);
+                        ctx.bezierCurveTo(-38, -16, -26, -32, 0, -32);
+                        ctx.closePath();
+                    };
+                    head();
+                    ctx.fillStyle = coat;
+                    ctx.fill();
+
+                    ctx.save();
+                    ctx.clip();
+                    // Loreng dahi & samping
+                    [[-14, -3], [0, 0], [14, 3]].forEach(([x, lean]) => {
+                        ctx.fillStyle = stripe;
+                        ctx.beginPath();
+                        ctx.moveTo(x + lean - 4.5, -34);
+                        ctx.lineTo(x + lean + 4.5, -34);
+                        ctx.quadraticCurveTo(x + 2, -24, x, -17);
+                        ctx.quadraticCurveTo(x - 2, -24, x + lean - 4.5, -34);
+                        ctx.fill();
+                    });
+                    [-1, 1].forEach(s => {
+                        ctx.save();
+                        ctx.scale(s, 1);
+                        tabby(42, -4, 34, -2, 28, 3);
+                        ctx.restore();
+                    });
+                    // Moncong & dagu krem
+                    ctx.fillStyle = cream;
+                    ctx.beginPath();
+                    ctx.moveTo(-46, 14);
+                    ctx.quadraticCurveTo(-18, 18, -8, 9);
+                    ctx.quadraticCurveTo(0, 4, 8, 9);
+                    ctx.quadraticCurveTo(18, 18, 46, 14);
+                    ctx.lineTo(46, 36);
+                    ctx.lineTo(-46, 36);
+                    ctx.fill();
+                    ctx.restore();
+
+                    head();
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.8;
+                    ctx.stroke();
+
+                    // Alis titik
+                    oval(-15, -17, 3.6, 2, '#C4570A', -0.35);
+                    oval(15, -17, 3.6, 2, '#C4570A', 0.35);
+
+                    // Mata hijau besar
+                    [-17, 17].forEach(ex => {
+                        if (blink) {
+                            ctx.strokeStyle = dark;
+                            ctx.lineWidth = 3;
+                            ctx.beginPath();
+                            ctx.moveTo(ex - 10, -1);
+                            ctx.quadraticCurveTo(ex, 6, ex + 10, -1);
+                            ctx.stroke();
+                            return;
+                        }
+                        ctx.beginPath();
+                        ctx.ellipse(ex, -1, 12, 12, 0, 0, TAU);
+                        paint('#FFFFFF', 3);
+                        const iris = ctx.createLinearGradient(ex, -11, ex, 9);
+                        iris.addColorStop(0, '#1F6B22');
+                        iris.addColorStop(0.55, '#4CB031');
+                        iris.addColorStop(1, '#B9E86A');
+                        oval(ex, -0.5, 10, 10.5, iris);
+                        oval(ex, -1, 5.5, 6.5, dark);
+                        oval(ex + 3.5, -5, 3.2, 3.2, '#FFFFFF');
+                        oval(ex - 3.5, 4, 1.4, 1.4, '#FFFFFF');
+                    });
+
+                    // Hidung & mulut
+                    ctx.beginPath();
+                    ctx.moveTo(-5.5, 10);
+                    ctx.quadraticCurveTo(0, 7, 5.5, 10);
+                    ctx.quadraticCurveTo(4, 15, 0, 16.5);
+                    ctx.quadraticCurveTo(-4, 15, -5.5, 10);
+                    paint('#C0392B', 2);
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 16.5);
+                    ctx.lineTo(0, 19);
+                    ctx.moveTo(-8, 19);
+                    ctx.quadraticCurveTo(-4, 24, 0, 19);
+                    ctx.quadraticCurveTo(4, 24, 8, 19);
+                    ctx.stroke();
+
+                    // Kumis
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    [-1, 1].forEach(s => {
+                        ctx.moveTo(s * 22, 13);
+                        ctx.quadraticCurveTo(s * 38, 9, s * 54, 7);
+                        ctx.moveTo(s * 22, 18);
+                        ctx.quadraticCurveTo(s * 38, 18, s * 53, 21);
+                    });
+                    ctx.stroke();
+
+                    ctx.restore(); // kepala
+                    ctx.restore(); // kucing
+
+                 } else if (id === 'mobil') {
                     // Mobil Ceria Collage
                     ctx.fillStyle = '#EF4444';
                     ctx.beginPath();
@@ -1552,541 +2760,4116 @@ const CollageTiger = {
                         ctx.fill();
                     });
 
-                } else if (id === 'nanas') {
-                    // Nanas Tropis Collage
-                    ctx.fillStyle = '#16A34A';
-                    [[-14, -44, -0.4], [0, -52, 0], [14, -44, 0.4]].forEach(([lx, ly, rotL]) => {
-                        ctx.save();
-                        ctx.translate(lx, ly);
-                        ctx.rotate(rotL);
-                        ctx.beginPath();
-                        ctx.ellipse(0, -16, 10, 26, 0, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.stroke();
-                        ctx.restore();
-                    });
+                 pse(2, 48, 72, 13, -0.05, 0, Math.PI * 2);
+                    ctx.fill();
 
-                    ctx.fillStyle = '#FACC15';
+                    // Terapkan getaran mesin halus pada badan mobil
+                    ctx.save();
+                    ctx.translate(0, engineBounce + driveBob);
+
+                    // 2. Roda depan-kiri (terlihat sebagian di bawah bumper kiri)
+                    ctx.fillStyle = '#1F2937';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4;
                     ctx.beginPath();
-                    ctx.ellipse(0, 8, 36, 48, 0, 0, Math.PI * 2);
+                    ctx.ellipse(-44, 34, 15, 11, 0.15, 0, Math.PI * 2);
                     ctx.fill();
                     ctx.stroke();
 
-                    // Garis silang nanas
-                    ctx.strokeStyle = '#B45309';
+                    // 3. Spion kiri (di belakang pilar kaca depan)
+                    ctx.fillStyle = tireDark;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.ellipse(-42, -14, 7.5, 9.5, -0.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // 4. Bodi utama mobil (atap melengkung + kap depan + buritan)
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(-64, 22);
+                    ctx.bezierCurveTo(-68, 4, -56, -8, -40, -14);
+                    ctx.bezierCurveTo(-32, -38, -18, -50, 8, -50);
+                    ctx.bezierCurveTo(38, -50, 54, -34, 60, -8);
+                    ctx.bezierCurveTo(72, -2, 74, 14, 68, 26);
+                    ctx.bezierCurveTo(46, 36, -12, 42, -64, 22);
+                    ctx.closePath();
+
+                    const bodyGrad = ctx.createLinearGradient(-30, -50, 40, 38);
+                    bodyGrad.addColorStop(0, bodyHighlight);
+                    bodyGrad.addColorStop(0.45, bodyMain);
+                    bodyGrad.addColorStop(1, bodyShade);
+                    ctx.fillStyle = bodyGrad;
+                    ctx.fill();
+                    ctx.clip();
+
+                    // Highlight kilau pada atap & kap mesin
+                    ctx.fillStyle = 'rgba(255, 237, 213, 0.36)';
+                    ctx.beginPath();
+                    ctx.ellipse(4, -44, 26, 4.5, 0.04, 0, Math.PI * 2);
+                    ctx.ellipse(-26, -7, 16, 4.5, -0.15, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Bayangan sisi kanan & bawah bodi
+                    ctx.fillStyle = 'rgba(124, 45, 18, 0.25)';
+                    ctx.beginPath();
+                    ctx.moveTo(14, -48);
+                    ctx.bezierCurveTo(48, -42, 66, -16, 70, 26);
+                    ctx.lineTo(14, 38);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.restore();
+
+                    // Garis luar bodi utama mobil
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4.2;
+                    ctx.beginPath();
+                    ctx.moveTo(-64, 22);
+                    ctx.bezierCurveTo(-68, 4, -56, -8, -40, -14);
+                    ctx.bezierCurveTo(-32, -38, -18, -50, 8, -50);
+                    ctx.bezierCurveTo(38, -50, 54, -34, 60, -8);
+                    ctx.bezierCurveTo(72, -2, 74, 14, 68, 26);
+                    ctx.bezierCurveTo(46, 36, -12, 42, -64, 22);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // 5. Kaca depan & setir kemudi di dalamnya
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(-34, -12);
+                    ctx.bezierCurveTo(-28, -32, -18, -40, 2, -40);
+                    ctx.bezierCurveTo(18, -40, 22, -34, 18, -10);
+                    ctx.quadraticCurveTo(-8, -8, -34, -12);
+                    ctx.closePath();
+                    ctx.fillStyle = glassFill;
+                    ctx.fill();
+                    ctx.clip();
+
+                    // Pantulan cahaya diagonal kaca depan
+                    ctx.fillStyle = glassLight;
+                    ctx.beginPath();
+                    ctx.moveTo(-32, -10);
+                    ctx.lineTo(-10, -42);
+                    ctx.lineTo(4, -42);
+                    ctx.lineTo(-18, -10);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Lingkar setir kemudi terlihat di balik kaca depan
+                    ctx.strokeStyle = '#3B6E73';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(4, -6, 11, Math.PI, 0, false);
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.8;
+                    ctx.beginPath();
+                    ctx.moveTo(-34, -12);
+                    ctx.bezierCurveTo(-28, -32, -18, -40, 2, -40);
+                    ctx.bezierCurveTo(18, -40, 22, -34, 18, -10);
+                    ctx.quadraticCurveTo(-8, -8, -34, -12);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // 6. Jendela samping kanan (terbagi pilar tengah)
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(25, -10);
+                    ctx.bezierCurveTo(27, -30, 32, -38, 42, -37);
+                    ctx.bezierCurveTo(51, -35, 55, -22, 56, -8);
+                    ctx.quadraticCurveTo(40, -6, 25, -10);
+                    ctx.closePath();
+                    ctx.fillStyle = glassFill;
+                    ctx.fill();
+                    ctx.clip();
+
+                    // Pantulan cahaya jendela samping
+                    ctx.fillStyle = glassLight;
+                    ctx.fillRect(25, -38, 12, 32);
+
+                    // Pilar pembagi jendela
+                    ctx.fillStyle = '#374151';
+                    ctx.strokeStyle = outline;
                     ctx.lineWidth = 3;
                     ctx.beginPath();
-                    ctx.moveTo(-22, -16); ctx.lineTo(22, 28);
-                    ctx.moveTo(-26, 6); ctx.lineTo(14, 44);
-                    ctx.moveTo(22, -16); ctx.lineTo(-22, 28);
-                    ctx.moveTo(26, 6); ctx.lineTo(-14, 44);
-                    ctx.stroke();
-
-                } else if (id === 'ombak_laut') {
-                    // Ombak Laut Collage Berlapis
-                    ctx.fillStyle = '#0284C7';
-                    ctx.beginPath();
-                    ctx.moveTo(-130, 35);
-                    for (let wx = -130; wx <= 130; wx += 26) {
-                        ctx.lineTo(wx, -10 + Math.sin(wx * 0.05 + t * 5) * 14);
-                    }
-                    ctx.lineTo(130, 35);
+                    ctx.moveTo(39, -39);
+                    ctx.lineTo(44, -39);
+                    ctx.lineTo(47, -6);
+                    ctx.lineTo(42, -6);
                     ctx.closePath();
                     ctx.fill();
                     ctx.stroke();
 
-                    ctx.fillStyle = '#38BDF8';
-                    ctx.beginPath();
-                    ctx.moveTo(-130, 35);
-                    for (let wx = -130; wx <= 130; wx += 26) {
-                        ctx.lineTo(wx, 6 + Math.cos(wx * 0.05 + t * 6) * 12);
-                    }
-                    ctx.lineTo(130, 35);
-                    ctx.closePath();
-                    ctx.fill();
+                    ctx.restore();
 
-                } else if (id === 'pelangi') {
-                    // Pelangi Collage 6 Warna + Awan di Ujung
-                    const rbCols = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#38BDF8', '#A855F7'];
-                    rbCols.forEach((col, i) => {
-                        ctx.strokeStyle = col;
-                        ctx.lineWidth = 11;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.8;
+                    ctx.beginPath();
+                    ctx.moveTo(25, -10);
+                    ctx.bezierCurveTo(27, -30, 32, -38, 42, -37);
+                    ctx.bezierCurveTo(51, -35, 55, -22, 56, -8);
+                    ctx.quadraticCurveTo(40, -6, 25, -10);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // Garis pintu & gagang pintu samping
+                    ctx.strokeStyle = bodyShade;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.moveTo(24, -6);
+                    ctx.quadraticCurveTo(22, 12, 26, 28);
+                    ctx.moveTo(46, -5);
+                    ctx.quadraticCurveTo(48, 8, 46, 22);
+                    ctx.stroke();
+
+                    ctx.fillStyle = tireDark;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.roundRect(35, -1, 9, 4, 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // 7. Spion kanan (di depan pilar jendela samping)
+                    ctx.fillStyle = tireDark;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.ellipse(30, -9, 9.5, 8.5, 0.15, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // 8. Sepasang lampu depan bulat seperti mata lucu + senyum di kap depan
+                    const drawHeadlightEye = (ex, ey, rx, ry) => {
+                        ctx.save();
+                        ctx.translate(ex, ey);
+
+                        // Bingkai lampu krem
+                        ctx.fillStyle = '#FEF3C7';
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.8;
                         ctx.beginPath();
-                        ctx.arc(0, 32, 118 - i * 11, Math.PI, 0);
-                        ctx.stroke();
-                    });
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.strokeStyle = '#1E293B';
-                    ctx.lineWidth = 3.5;
-                    [-105, 105].forEach((cx) => {
-                        ctx.beginPath();
-                        ctx.arc(cx - 14, 34, 18, 0, Math.PI * 2);
-                        ctx.arc(cx + 14, 34, 18, 0, Math.PI * 2);
-                        ctx.arc(cx, 22, 22, 0, Math.PI * 2);
+                        ctx.ellipse(0, 0, rx, ry, -0.06, 0, Math.PI * 2);
                         ctx.fill();
                         ctx.stroke();
-                    });
 
-                } else if (id === 'alquran') {
-                    // Mushaf Al-Quran Terbuka di Atas Rehal Kayu
-                    ctx.strokeStyle = '#78350F';
-                    ctx.lineWidth = 8;
+                        if (blink) {
+                            ctx.strokeStyle = outline;
+                            ctx.lineWidth = 3.4;
+                            ctx.beginPath();
+                            ctx.moveTo(-rx * 0.55, 0);
+                            ctx.lineTo(rx * 0.55, 0);
+                            ctx.stroke();
+                        } else {
+                            // Pupil bulat hitam
+                            ctx.fillStyle = outline;
+                            ctx.beginPath();
+                            ctx.ellipse(1, 0.5, rx * 0.62, ry * 0.66, -0.06, 0, Math.PI * 2);
+                            ctx.fill();
+
+                            // Kilau mata putih
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.beginPath();
+                            ctx.arc(-rx * 0.18, -ry * 0.24, rx * 0.24, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        ctx.restore();
+                    };
+
+                    drawHeadlightEye(-52, 8, 11.5, 13.5);
+                    drawHeadlightEye(-11, 13, 13, 15);
+
+                    // Senyum mungil di antara kedua lampu depan
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.6;
                     ctx.beginPath();
-                    ctx.moveTo(-42, 46); ctx.lineTo(36, 4);
-                    ctx.moveTo(42, 46); ctx.lineTo(-36, 4);
+                    ctx.arc(-33, 15, 8.5, 0.15 * Math.PI, 0.85 * Math.PI);
                     ctx.stroke();
 
-                    // Sampul hijau zamrud & halaman krem
-                    ctx.strokeStyle = '#1E293B';
+                    // 9. Bumper depan abu-abu metalik + lampu sein oranye
+                    ctx.fillStyle = bumperGray;
+                    ctx.strokeStyle = outline;
                     ctx.lineWidth = 4;
-                    ctx.fillStyle = '#047857';
                     ctx.beginPath();
-                    ctx.roundRect(-56, -28, 112, 44, 6);
+                    ctx.moveTo(-66, 20);
+                    ctx.quadraticCurveTo(-34, 29, -4, 28);
+                    ctx.quadraticCurveTo(2, 34, -4, 39);
+                    ctx.quadraticCurveTo(-36, 40, -66, 29);
+                    ctx.quadraticCurveTo(-70, 24, -66, 20);
+                    ctx.closePath();
                     ctx.fill();
                     ctx.stroke();
 
-                    ctx.fillStyle = '#FEFCE8';
+                    // Lampu sein oranye kecil di bumper kanan
+                    ctx.fillStyle = '#F59E0B';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.6;
                     ctx.beginPath();
-                    ctx.moveTo(0, -24);
-                    ctx.quadraticCurveTo(-26, -36, -50, -24);
-                    ctx.lineTo(-50, 10);
-                    ctx.quadraticCurveTo(-26, -2, 0, 10);
-                    ctx.quadraticCurveTo(26, -2, 50, 10);
-                    ctx.lineTo(50, -24);
-                    ctx.quadraticCurveTo(26, -36, 0, -24);
+                    ctx.ellipse(-11, 33.5, 4.5, 3, 0, 0, Math.PI * 2);
                     ctx.fill();
                     ctx.stroke();
 
-                    // Garis kaligrafi dekoratif
-                    ctx.strokeStyle = '#D97706';
-                    ctx.lineWidth = 2.5;
-                    [-16, -8, 0].forEach((ly) => {
+                    ctx.restore(); // tutup getaran bodi agar roda tetap menapak di tanah
+
+                    // 10. Roda depan-kanan & roda belakang-kanan (perspektif 3/4 berputar)
+                    const drawPerspectiveWheel = (wx, wy, rx, ry) => {
+                        ctx.save();
+                        ctx.translate(wx, wy);
+
+                        // Lengkungan spakbor hitam di atas roda
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 5;
                         ctx.beginPath();
-                        ctx.moveTo(-40, ly); ctx.lineTo(-10, ly);
-                        ctx.moveTo(10, ly); ctx.lineTo(40, ly);
+                        ctx.ellipse(0, -1, rx + 2.5, ry + 2.5, 0.18, Math.PI * 0.95, Math.PI * 2.02);
                         ctx.stroke();
-                    });
 
-                } else if (id === 'rusa') {
-                    // Rusa Cokelat Bercak + Tanduk Bercabang
-                    [[-24, 34], [24, 34]].forEach(([lx]) => {
-                        ctx.fillStyle = '#92400E';
-                        ctx.fillRect(lx - 6, 10, 12, 38);
-                        ctx.strokeRect(lx - 6, 10, 12, 38);
-                    });
-                    ctx.fillStyle = '#B45309';
-                    ctx.beginPath();
-                    ctx.ellipse(-4, 4, 38, 24, 0, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
+                        // Ban luar gelap
+                        ctx.fillStyle = tireDark;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, rx, ry, 0.18, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
 
-                    ctx.fillStyle = '#FEF3C7';
-                    ctx.beginPath();
-                    ctx.arc(-14, 0, 5, 0, Math.PI * 2);
-                    ctx.arc(4, -4, 5, 0, Math.PI * 2);
-                    ctx.fill();
+                        // Velg abu-abu perak
+                        ctx.fillStyle = rimSilver;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.ellipse(1.5, 0.5, rx * 0.56, ry * 0.58, 0.18, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
 
-                    // Leher & Kepala
-                    ctx.fillStyle = '#D97706';
-                    ctx.beginPath();
-                    ctx.arc(34, -26, 20, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
+                        // Baut/jeruji velg berputar
+                        ctx.fillStyle = outline;
+                        for (let s = 0; s < 3; s++) {
+                            const ang = wheelSpin + (s * Math.PI * 2) / 3;
+                            const bx = 1.5 + Math.cos(ang) * (rx * 0.28);
+                            const by = 0.5 + Math.sin(ang) * (ry * 0.3);
+                            ctx.beginPath();
+                            ctx.arc(bx, by, 1.6, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
 
-                    // Tanduk rusa
-                    ctx.strokeStyle = '#78350F';
-                    ctx.lineWidth = 4.5;
-                    ctx.beginPath();
-                    ctx.moveTo(28, -44); ctx.lineTo(20, -68);
-                    ctx.moveTo(24, -56); ctx.lineTo(12, -62);
-                    ctx.moveTo(38, -44); ctx.lineTo(46, -68);
-                    ctx.moveTo(42, -56); ctx.lineTo(54, -62);
-                    ctx.stroke();
+                        // Dop tengah velg
+                        ctx.fillStyle = tireDark;
+                        ctx.beginPath();
+                        ctx.ellipse(2, 0.5, rx * 0.2, ry * 0.22, 0.18, 0, Math.PI * 2);
+                        ctx.fill();
 
-                } else if (id === 'sapi') {
-                    // Sapi Perah Putih-Hitam Collage
-                    [[-28, 34], [28, 34]].forEach(([lx]) => {
-                        ctx.fillStyle = '#1E293B';
-                        ctx.fillRect(lx - 7, 10, 14, 38);
-                    });
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.beginPath();
-                    ctx.ellipse(-4, 4, 44, 28, 0, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
+                        ctx.restore();
+                    };
 
-                    ctx.fillStyle = '#1E293B';
-                    ctx.beginPath();
-                    ctx.arc(-14, -2, 13, 0, Math.PI * 2);
-                    ctx.arc(10, 10, 10, 0, Math.PI * 2);
-                    ctx.fill();
+                    drawPerspectiveWheel(12, 32, 16.5, 20.5);
+                    drawPerspectiveWheel(56, 22, 13.5, 17);
 
-                    // Kepala & Moncong Pink
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.beginPath();
-                    ctx.arc(40, -14, 22, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-                    ctx.fillStyle = '#FBCFE8';
-                    ctx.beginPath();
-                    ctx.ellipse(46, -6, 14, 10, 0, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
+                    ctx.restore();
 
-                } else if (id === 'topi') {
-                    // Topi Sulap / Pesta Collage
-                    ctx.fillStyle = '#7C3AED';
-                    ctx.beginPath();
-                    ctx.ellipse(0, 22, 54, 14, 0, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
+                    } else if (id === 'mobil') {
+                    // Mobil Klasik Samping Biru Muda (Di-Flip Menghadap ke Kiri)
+                    const flipX = -1; // ubah ke 1 jika ingin menghadap ke kanan lagi
+                    const moveDir = (tr && typeof tr.vx === 'number' && Math.abs(tr.vx) > 0.01)
+                        ? Math.sign(tr.vx)
+                        : flipX; // default maju sesuai arah hadap mobil (-1 = kiri)
 
-                    ctx.fillStyle = '#8B5CF6';
-                    ctx.beginPath();
-                    ctx.roundRect(-32, -32, 64, 54, 8);
-                    ctx.fill();
-                    ctx.stroke();
+                    const driveBob = Math.sin(t * 7.5) * 2;
+                    const wheelSpin = t * 7.5 * moveDir;
+                    const roadScroll = ((t * 58 * moveDir) % 36 + 36) % 36;
 
-                    ctx.fillStyle = '#FACC15';
-                    ctx.fillRect(-32, 4, 64, 12);
-                    ctx.strokeRect(-32, 4, 64, 12);
-
-                } else if (id === 'ular') {
-                    // Ular Lucu Bergaya Seni Kolase Tambal Sulam (Cute Collage Snake)
-                    const wave = Math.sin(t * 5.2) * 8;
-                    const wave2 = Math.cos(t * 5.2) * 6;
-                    const blinkCycle = (t * 0.7) % 1;
-                    const isBlinking = blinkCycle > 0.93;
-                    const tongueOut = Math.max(0, Math.sin(t * 4.5));
+                    const outline = '#111827';
+                    const carBlue = '#5AC4EC';
+                    const windowCyan = '#CFFAFE';
+                    const bumperGray = '#7D868E';
+                    const tireBlack = '#18181B';
+                    const wheelWhite = '#FFFFFF';
 
                     ctx.save();
                     ctx.lineCap = 'round';
                     ctx.lineJoin = 'round';
 
-                    // 1. Bayangan lembut di bawah ular
-                    ctx.fillStyle = 'rgba(30, 41, 59, 0.14)';
+                    // 1. Garis jalan terputus-putus di bawah ban (bergerak berlawanan arah maju)
+                    const roadY = 42;
+                    ctx.save();
                     ctx.beginPath();
-                    ctx.ellipse(-6, 32, 62, 10, 0, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.rect(-82, roadY - 6, 164, 12);
+                    ctx.clip();
 
-                    // 2. Jalur kurva tubuh ular berbentuk S yang meliuk dinamis
-                    const drawSnakeCurve = () => {
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4.5;
+                    for (let x = -110 - roadScroll; x <= 110; x += 36) {
                         ctx.beginPath();
-                        ctx.moveTo(-66, 16 + wave2 * 0.4);
-                        ctx.bezierCurveTo(
-                            -44, -22 + wave,
-                            -14, 34 - wave,
-                            14, 2 + wave * 0.8
-                        );
-                        ctx.quadraticCurveTo(26, -8 + wave, 36, -2 + wave);
+                        ctx.moveTo(x, roadY);
+                        ctx.lineTo(x + 20, roadY);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+
+                    // Terapkan flip horizontal pada keseluruhan mobil
+                    ctx.save();
+                    ctx.scale(flipX, 1);
+
+                    // Terapkan getaran melaju halus pada bodi mobil
+                    ctx.save();
+                    ctx.translate(0, driveBob);
+
+                    // 2. Bumper depan & bumper belakang
+                    const drawBumper = (bx, by) => {
+                        ctx.fillStyle = bumperGray;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.roundRect(bx - 13, by - 7, 26, 14, 7);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 2.4;
+                        ctx.beginPath();
+                        ctx.moveTo(bx - 10, by);
+                        ctx.lineTo(bx + 10, by);
+                        ctx.stroke();
                     };
 
-                    // Lapisan dasar tubuh ular (Hijau Sage Kolase)
-                    drawSnakeCurve();
-                    ctx.strokeStyle = '#4E9A6E';
-                    ctx.lineWidth = 22;
-                    ctx.stroke();
+                    drawBumper(-66, 16);
+                    drawBumper(68, 22);
 
-                    // Segmen motif kolase tambal sulam (Patchwork) di sepanjang badan
-                    const patches = [
-                        { x: -50, y: 2 + wave * 0.45, r: 9.5, col: '#8CC665', rot: 0.3 },
-                        { x: -32, y: -4 + wave * 0.65, r: 10.5, col: '#F7C948', rot: -0.4 },
-                        { x: -16, y: 12 - wave * 0.45, r: 10.5, col: '#3B9AB2', rot: 0.5 },
-                        { x: 2,   y: 13 - wave * 0.25, r: 10,   col: '#74C69D', rot: -0.2 },
-                        { x: 18,  y: 1 + wave * 0.75,  r: 9.5,  col: '#E9C46A', rot: 0.4 }
-                    ];
-
-                    patches.forEach((p, idx) => {
-                        ctx.save();
-                        ctx.translate(p.x, p.y);
-                        ctx.rotate(p.rot);
-                        ctx.fillStyle = p.col;
-                        ctx.beginPath();
-                        ctx.ellipse(0, 0, p.r, p.r * 0.78, 0, 0, Math.PI * 2);
-                        ctx.fill();
-
-                        // Tekstur garis jahitan/arsir kertas kolase halus
-                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-                        ctx.lineWidth = 1.6;
-                        ctx.beginPath();
-                        if (idx % 2 === 0) {
-                            ctx.moveTo(-4, -3); ctx.lineTo(4, 3);
-                            ctx.moveTo(-4, 3);  ctx.lineTo(4, -3);
-                        } else {
-                            ctx.arc(0, 0, p.r * 0.45, 0, Math.PI * 1.4);
-                        }
-                        ctx.stroke();
-                        ctx.restore();
-                    });
-
-                    // Garis tepi (outline) halus menyatukan lekukan badan
-                    drawSnakeCurve();
-                    ctx.strokeStyle = '#1E293B';
-                    ctx.lineWidth = 3.2;
-                    ctx.stroke();
-
-                    // 3. Kepala Ular Lucu (Ekspresif & Menggemaskan)
-                    const headX = 38;
-                    const headY = -3 + wave;
-                    ctx.save();
-                    ctx.translate(headX, headY);
-                    ctx.rotate(Math.cos(t * 5.2) * 0.12);
-
-                    // Bentuk kepala membulat
-                    ctx.fillStyle = '#52B788';
-                    ctx.strokeStyle = '#1E293B';
-                    ctx.lineWidth = 3.5;
+                    // 3. Bodi utama mobil klasik melengkung
+                    ctx.fillStyle = carBlue;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4.2;
                     ctx.beginPath();
-                    ctx.ellipse(2, 0, 21, 15.5, -0.08, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-
-                    // Potongan kolase kuning-toska di bagian atas kepala
-                    ctx.fillStyle = '#95D5B2';
-                    ctx.beginPath();
-                    ctx.ellipse(0, -5, 14, 7, -0.1, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // Pipi merona merah muda lembut
-                    ctx.fillStyle = '#FF9AA2';
-                    ctx.beginPath();
-                    ctx.ellipse(6, 6, 4.5, 3, 0, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // Mata bulat besar yang bisa berkedip
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.strokeStyle = '#1E293B';
-                    ctx.lineWidth = 2.8;
-                    ctx.beginPath();
-                    ctx.ellipse(7, -4, 6.2, isBlinking ? 1 : 6.2, 0, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-
-                    if (!isBlinking) {
-                        ctx.fillStyle = '#1E293B';
-                        ctx.beginPath();
-                        ctx.arc(8.5, -4, 3.2, 0, Math.PI * 2);
-                        ctx.fill();
-
-                        // Kilauan mata putih
-                        ctx.fillStyle = '#FFFFFF';
-                        ctx.beginPath();
-                        ctx.arc(7.2, -5.5, 1.4, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-
-                    // Senyum mungil & lubang hidung
-                    ctx.strokeStyle = '#1E293B';
-                    ctx.lineWidth = 2.4;
-                    ctx.beginPath();
-                    ctx.arc(13, 3, 5.5, 0.25, Math.PI * 0.85);
-                    ctx.stroke();
-
-                    ctx.fillStyle = '#1E293B';
-                    ctx.beginPath();
-                    ctx.arc(17, -2, 1.5, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // 4. Lidah merah bercabang yang menjulur lincah
-                    if (tongueOut > 0.15) {
-                        const len = 10 + tongueOut * 9;
-                        ctx.strokeStyle = '#EF4444';
-                        ctx.lineWidth = 2.8;
-                        ctx.beginPath();
-                        ctx.moveTo(21, 3);
-                        ctx.lineTo(21 + len, 3);
-                        ctx.moveTo(21 + len, 3);
-                        ctx.lineTo(21 + len + 5, -1.5);
-                        ctx.moveTo(21 + len, 3);
-                        ctx.lineTo(21 + len + 5, 7.5);
-                        ctx.stroke();
-                    }
-
-                    ctx.restore();
-                    ctx.restore();
-
-                } else if (id === 'vas') {
-                    // Vas Keramik Collage + Bunga
-                    ctx.strokeStyle = '#15803D';
-                    ctx.lineWidth = 5;
-                    ctx.beginPath();
-                    ctx.moveTo(0, -18); ctx.lineTo(-14, -54);
-                    ctx.moveTo(0, -18); ctx.lineTo(14, -54);
-                    ctx.stroke();
-
-                    ctx.strokeStyle = '#1E293B';
-                    ctx.lineWidth = 4;
-                    [[-14, -56, '#F43F5E'], [14, -56, '#FACC15']].forEach(([fx, fy, col]) => {
-                        ctx.fillStyle = col;
-                        ctx.beginPath();
-                        ctx.arc(fx, fy, 12, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.stroke();
-                    });
-
-                    ctx.fillStyle = '#0EA5E9';
-                    ctx.beginPath();
-                    ctx.moveTo(-20, -24);
-                    ctx.bezierCurveTo(-42, 4, -34, 42, -18, 46);
-                    ctx.lineTo(18, 46);
-                    ctx.bezierCurveTo(34, 42, 42, 4, 20, -24);
+                    ctx.moveTo(-64, 16);
+                    ctx.bezierCurveTo(-60, -4, -36, -12, -22, -10);
+                    ctx.bezierCurveTo(-16, -34, -2, -46, 16, -46);
+                    ctx.bezierCurveTo(44, -46, 62, -26, 72, 16);
+                    ctx.lineTo(54, 22);
+                    ctx.lineTo(-42, 22);
+                    ctx.lineTo(-64, 16);
                     ctx.closePath();
                     ctx.fill();
                     ctx.stroke();
 
-                } else if (id === 'wortel') {
-    // Wortel Oranye Segar Collage (versi lucu)
-    const now = Date.now();
-    const blink = (now % 3400) > 3250;
+                    // Garis kap depan melengkung & pilar tengah pintu
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.6;
+                    ctx.beginPath();
+                    ctx.moveTo(-54, 6);
+                    ctx.quadraticCurveTo(-34, -4, -18, -8);
+                    ctx.stroke();
 
-    // Daun hijau (bergoyang pelan)
-    [[-10, -42, -0.35], [0, -48, 0], [10, -42, 0.35]].forEach(([lx, ly, rL], i) => {
-        ctx.save();
-        ctx.translate(lx, ly);
-        ctx.rotate(rL + Math.sin(now / 500 + i * 1.3) * 0.08);
-        ctx.fillStyle = '#22C55E';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(14, -46);
+                    ctx.lineTo(14, 22);
+                    ctx.stroke();
+
+                    // Garis horizontal bodi & gagang pintu
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(-22, -2);
+                    ctx.lineTo(44, -2);
+                    ctx.stroke();
+
+                    ctx.fillStyle = bumperGray;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    ctx.roundRect(4, -5, 11, 5, 2.5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Aksen titik/garis kecil di sisi bodi
+                    ctx.fillStyle = '#BAE6FD';
+                    ctx.fillRect(-34, -5, 14, 2.5);
+                    ctx.fillRect(20, -5, 11, 2.5);
+
+                    // Kisi ventilasi belakang
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.6;
+                    [[-6, -4], [-2, 0], [2, 4], [6, 8]].forEach(([dx, dy]) => {
+                        ctx.beginPath();
+                        ctx.moveTo(54 + dx, -4 + dy);
+                        ctx.lineTo(59 + dx, 2 + dy);
+                        ctx.stroke();
+                    });
+
+                    // 4. Dua jendela samping melengkung + kilau diagonal
+                    const drawSideWindow = (wx, wy, ww, wh, isRear) => {
+                        ctx.save();
+                        ctx.translate(wx, wy);
+                        ctx.fillStyle = windowCyan;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.8;
+
+                        ctx.beginPath();
+                        if (!isRear) {
+                            ctx.moveTo(-ww * 0.45, wh * 0.42);
+                            ctx.quadraticCurveTo(-ww * 0.35, -wh * 0.48, ww * 0.38, -wh * 0.48);
+                            ctx.quadraticCurveTo(ww * 0.48, -wh * 0.45, ww * 0.48, wh * 0.36);
+                            ctx.quadraticCurveTo(ww * 0.45, wh * 0.48, -ww * 0.38, wh * 0.48);
+                            ctx.quadraticCurveTo(-ww * 0.5, wh * 0.48, -ww * 0.45, wh * 0.42);
+                        } else {
+                            ctx.moveTo(-ww * 0.46, -wh * 0.42);
+                            ctx.quadraticCurveTo(ww * 0.25, -wh * 0.5, ww * 0.46, 0);
+                            ctx.quadraticCurveTo(ww * 0.48, wh * 0.45, ww * 0.2, wh * 0.48);
+                            ctx.lineTo(-ww * 0.44, wh * 0.48);
+                            ctx.quadraticCurveTo(-ww * 0.5, wh * 0.45, -ww * 0.46, -wh * 0.42);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Kilau diagonal tipis pada kaca
+                        ctx.strokeStyle = '#7DD3FC';
+                        ctx.lineWidth = 2.2;
+                        ctx.beginPath();
+                        ctx.moveTo(-ww * 0.16, wh * 0.24);
+                        ctx.lineTo(ww * 0.14, -wh * 0.18);
+                        ctx.moveTo(-ww * 0.04, wh * 0.28);
+                        ctx.lineTo(ww * 0.22, -wh * 0.08);
+                        ctx.stroke();
+
+                        ctx.restore();
+                    };
+
+                    drawSideWindow(-4, -24, 28, 22, false);
+                    drawSideWindow(31, -24, 28, 22, true);
+
+                    ctx.restore(); // tutup getaran bodi agar ban tetap menapak di garis jalan
+
+                    // 5. Dua roda besar berputar
+                    const drawClassicWheel = (wx, wy) => {
+                        ctx.save();
+                        ctx.translate(wx, wy);
+
+                        // Lengkungan spakbor bodi di atas roda
+                        ctx.fillStyle = carBlue;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 25, Math.PI * 1.02, Math.PI * 1.98, false);
+                        ctx.lineTo(22, 4);
+                        ctx.arc(0, 0, 19.5, 0, Math.PI, true);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Ban hitam luar
+                        ctx.fillStyle = tireBlack;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 19.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Ring velg putih besar
+                        ctx.fillStyle = wheelWhite;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 11.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Penanda putaran roda
+                        ctx.save();
+                        ctx.rotate(wheelSpin * flipX);
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 2.2;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 7.5, -0.3, 0.9);
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(7.5, 0);
+                        ctx.stroke();
+                        ctx.restore();
+
+                        // Dop tengah kecil
+                        ctx.fillStyle = wheelWhite;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 2.2;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.restore();
+                    };
+
+                    drawClassicWheel(-42, 22);
+                    drawClassicWheel(44, 22);
+
+                    ctx.restore(); // tutup ctx.scale(flipX, 1)
+                    ctx.restore();
+
+                 } else if (id === 'nanas') {
+                    // Nanas: kulit & daun lebih nyata, wajah lucu
+                    const sway = Math.sin(t * 3.2) * 0.035;
+                    const leafSway = Math.sin(t * 3.2 - 0.8) * 0.05;
+                    const blink = (t * 0.85) % 1 > 0.94;
+
+                    const outline = '#5B3208';
+                    const dark = '#2A1405';
+                    const TAU = Math.PI * 2;
+
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // Bayangan di lantai (diam)
+                    ctx.fillStyle = 'rgba(30, 41, 59, 0.2)';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 66, 46, 8, 0, 0, TAU);
+                    ctx.fill();
+
+                    // Bergoyang bertumpu di bagian bawah buah
+                    ctx.translate(0, 65);
+                    ctx.rotate(sway);
+                    ctx.translate(0, -65);
+
+                    // ===== 1. Mahkota daun: panjang, melengkung, berujung runcing =====
+                    // [ujungX, ujungY, lebar, warnaPangkal, warnaUjung]
+                    const leaf = ([tx, ty, w, base, tip]) => {
+                        const cx = tx * 0.2;                 // titik lengkung
+                        const cy = ty * 0.75;
+                        const grad = ctx.createLinearGradient(0, 0, tx, ty);
+                        grad.addColorStop(0, base);
+                        grad.addColorStop(1, tip);
+
+                        ctx.beginPath();
+                        ctx.moveTo(-w, 4);
+                        ctx.quadraticCurveTo(cx - w, cy, tx, ty);
+                        ctx.quadraticCurveTo(cx + w, cy, w, 4);
+                        ctx.closePath();
+                        ctx.fillStyle = grad;
+                        ctx.fill();
+                        ctx.strokeStyle = '#16422A';
+                        ctx.lineWidth = 2.2;
+                        ctx.stroke();
+
+                        // lipatan tengah daun
+                        ctx.strokeStyle = 'rgba(220, 255, 220, 0.45)';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.quadraticCurveTo(cx, cy, tx * 0.85, ty * 0.9);
+                        ctx.stroke();
+                    };
+
+                    ctx.save();
+                    ctx.translate(0, -24);
+                    ctx.rotate(leafSway);
+                    [
+                        // belakang
+                        [-48, -22, 9, '#1F5C3A', '#4E9A62'],
+                        [48, -24, 9, '#1F5C3A', '#4E9A62'],
+                        [-36, -48, 10, '#256B42', '#66B36F'],
+                        [37, -47, 10, '#256B42', '#66B36F'],
+                        [-14, -64, 10, '#2C7A48', '#7CC77A'],
+                        [18, -62, 10, '#2C7A48', '#7CC77A'],
+                        // tengah & depan
+                        [1, -56, 11, '#2F7F45', '#9BD97E'],
+                        [-30, -32, 10, '#2F7F45', '#8FD07A'],
+                        [30, -34, 10, '#2F7F45', '#8FD07A'],
+                        [-40, -4, 8, '#2C7A48', '#7CC77A'],
+                        [40, -6, 8, '#2C7A48', '#7CC77A'],
+                        [-9, -34, 9, '#3C9150', '#B4E58C'],
+                        [12, -30, 9, '#3C9150', '#B4E58C']
+                    ].forEach(leaf);
+                    ctx.restore();
+
+                    // ===== 2. Badan buah berbentuk tong =====
+                    const body = () => {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -30);
+                        ctx.bezierCurveTo(28, -30, 43, -10, 43, 18);
+                        ctx.bezierCurveTo(43, 49, 28, 65, 0, 65);
+                        ctx.bezierCurveTo(-28, 65, -43, 49, -43, 18);
+                        ctx.bezierCurveTo(-43, -10, -28, -30, 0, -30);
+                        ctx.closePath();
+                    };
+
+                    const skin = ctx.createRadialGradient(-14, -2, 4, 0, 18, 56);
+                    skin.addColorStop(0, '#FFE873');
+                    skin.addColorStop(0.45, '#FCC21B');
+                    skin.addColorStop(0.8, '#E8920C');
+                    skin.addColorStop(1, '#B96308');
+                    body();
+                    ctx.fillStyle = skin;
+                    ctx.fill();
+
+                    ctx.save();
+                    body();
+                    ctx.clip();
+
+                    // Titik pada permukaan melengkung (sisik merapat di tepi)
+                    const wrap = (u, v) => [Math.sin(u) * 46, 18 + v + Math.cos(u) * 5 - 3];
+
+                    // Alur sisik menyilang
+                    ctx.strokeStyle = 'rgba(140, 70, 5, 0.7)';
+                    ctx.lineWidth = 2;
+                    [-1, 1].forEach(dir => {
+                        for (let k = -9; k <= 9; k++) {
+                            ctx.beginPath();
+                            for (let i = 0; i <= 24; i++) {
+                                const u = -1.5 + i * 0.125;
+                                ctx.lineTo(...wrap(u, k * 18 + dir * u * 9 / 0.4));
+                            }
+                            ctx.stroke();
+                        }
+                    });
+
+                    // "Mata" sisik: cekungan cokelat dengan duri kecil
+                    for (let a = -4; a <= 4; a++) {
+                        for (let b = -4; b <= 4; b++) {
+                            // pusat tiap wajik di antara dua alur
+                            const u = (b - a) * 0.4;
+                            const v = (a + b + 1) * 9;
+                            if (Math.abs(u) > 1.45 || Math.abs(v) > 54) continue;
+                            const [x, y] = wrap(u, v);
+                            const sx = Math.max(0.45, Math.cos(u)); // pipih di tepi
+
+                            ctx.save();
+                            ctx.translate(x, y);
+                            ctx.scale(sx, 1);
+                            ctx.fillStyle = 'rgba(255, 236, 130, 0.55)';
+                            ctx.beginPath();
+                            ctx.ellipse(0, -2.5, 5.5, 3.5, 0, 0, TAU);
+                            ctx.fill();
+                            ctx.fillStyle = '#9A5510';
+                            ctx.beginPath();
+                            ctx.moveTo(-4.5, 1);
+                            ctx.quadraticCurveTo(-1, 0, 0, -4);
+                            ctx.quadraticCurveTo(1, 0, 4.5, 1);
+                            ctx.quadraticCurveTo(0, 5, -4.5, 1);
+                            ctx.fill();
+                            ctx.restore();
+                        }
+                    }
+
+                    // Bayangan sisi & pangkal agar bervolume
+                    const shade = ctx.createRadialGradient(-12, 4, 22, 0, 18, 56);
+                    shade.addColorStop(0, 'rgba(120, 50, 0, 0)');
+                    shade.addColorStop(1, 'rgba(120, 50, 0, 0.5)');
+                    ctx.fillStyle = shade;
+                    ctx.fillRect(-46, -34, 92, 102);
+
+                    // Area wajah dibuat lembut supaya ekspresi jelas terbaca
+                    const soft = ctx.createRadialGradient(0, 22, 4, 0, 22, 32);
+                    soft.addColorStop(0, 'rgba(255, 205, 50, 0.95)');
+                    soft.addColorStop(0.65, 'rgba(255, 200, 45, 0.7)');
+                    soft.addColorStop(1, 'rgba(255, 200, 45, 0)');
+                    ctx.fillStyle = soft;
+                    ctx.fillRect(-34, -10, 68, 64);
+                    ctx.restore();
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3;
+                    body();
+                    ctx.stroke();
+
+                    // ===== 3. Wajah lucu =====
+                    const dot = (x, y, r, fill) => {
+                        ctx.fillStyle = fill;
+                        ctx.beginPath();
+                        ctx.arc(x, y, r, 0, TAU);
+                        ctx.fill();
+                    };
+                    [-14, 14].forEach(x => {
+                        if (blink) {
+                            ctx.strokeStyle = dark;
+                            ctx.lineWidth = 3;
+                            ctx.beginPath();
+                            ctx.moveTo(x - 6, 17);
+                            ctx.quadraticCurveTo(x, 23, x + 6, 17);
+                            ctx.stroke();
+                        } else {
+                            dot(x, 17, 6.8, dark);
+                            dot(x - 2.2, 14.6, 2.5, '#FFFFFF');
+                            dot(x + 2.4, 19.6, 1.2, '#FFFFFF');
+                        }
+                    });
+                    [-24, 24].forEach(x => {
+                        ctx.fillStyle = 'rgba(235, 60, 40, 0.35)';
+                        ctx.beginPath();
+                        ctx.ellipse(x, 28, 7, 4.5, 0, 0, TAU);
+                        ctx.fill();
+                    });
+                    // mulut terbuka kecil + lidah
+                    const mouth = () => {
+                        ctx.beginPath();
+                        ctx.moveTo(-8, 27);
+                        ctx.quadraticCurveTo(0, 29, 8, 27);
+                        ctx.bezierCurveTo(6, 40, -6, 40, -8, 27);
+                        ctx.closePath();
+                    };
+                    mouth();
+                    ctx.fillStyle = '#7A1F12';
+                    ctx.fill();
+                    ctx.save();
+                    ctx.clip();
+                    dot(0, 39, 6, '#F4707A');
+                    ctx.restore();
+                    mouth(); // digambar ulang karena dot() membuat path baru
+                    ctx.strokeStyle = dark;
+                    ctx.lineWidth = 2.4;
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                 } else if (id === 'ombak') {
+                    // Ombak Laut Menggulung & Memecah di Karang (gaya realistis)
+                    const surge = Math.sin(t * 1.8);          // napas ombak
+                    const TAU = Math.PI * 2;
+                    // angka acak yang tetap sama tiap frame
+                    const rnd = (n) => {
+                        const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+                        return v - Math.floor(v);
+                    };
+
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    const circle = (x, y, r, fill) => {
+                        ctx.fillStyle = fill;
+                        ctx.beginPath();
+                        ctx.arc(x, y, r, 0, TAU);
+                        ctx.fill();
+                    };
+
+                    // titik pada kurva bezier kubik
+                    const bez = (p, u) => {
+                        const v = 1 - u;
+                        return [0, 1].map(i => v * v * v * p[i] + 3 * v * v * u * p[i + 2]
+                            + 3 * v * u * u * p[i + 4] + u * u * u * p[i + 6]);
+                    };
+
+                    // Busa: kumpulan butiran kecil yang bergolak di sepanjang kurva
+                    const foam = (curve, count, spread, seed) => {
+                        for (let i = 0; i < count; i++) {
+                            const k = seed + i;
+                            const [x, y] = bez(curve, rnd(k));
+                            const a = rnd(k + 0.3) * TAU + t * (1.5 + rnd(k + 0.5) * 2);
+                            const d = rnd(k + 0.7) * spread;
+                            const r = 1 + rnd(k + 0.9) * 3.2 * (1 - d / (spread * 1.6));
+                            const px = x + Math.cos(a) * 1.2 + (rnd(k + 0.1) - 0.5) * d * 2;
+                            const py = y + Math.sin(a) * 1.2 + (rnd(k + 0.2) - 0.4) * d;
+                            circle(px, py + r * 0.45, r, 'rgba(150, 205, 225, 0.55)'); // bayangan
+                            circle(px, py, r, rnd(k + 0.4) > 0.35 ? '#FFFFFF' : 'rgba(235, 250, 255, 0.8)');
+                        }
+                    };
+
+                    // ===== 1. Laut jauh di belakang =====
+                    const far = ctx.createLinearGradient(0, -2, 0, 40);
+                    far.addColorStop(0, '#4FA7C4');
+                    far.addColorStop(1, '#0E5C80');
+                    ctx.fillStyle = far;
+                    ctx.beginPath();
+                    ctx.moveTo(-92, 50);
+                    ctx.lineTo(-92, 6);
+                    for (let x = -92; x <= 92; x += 8) {
+                        ctx.lineTo(x, 4 + Math.sin(x * 0.09 + t * 1.6) * 2.5);
+                    }
+                    ctx.lineTo(92, 50);
+                    ctx.fill();
+
+                    // ===== 2. Ombak utama menggulung =====
+                    ctx.save();
+                    ctx.translate(surge * 1.5, 0);
+                    ctx.translate(0, 44);
+                    ctx.scale(1, 1 + surge * 0.025);
+                    ctx.translate(0, -44);
+
+                    const wave = () => {
+                        ctx.beginPath();
+                        ctx.moveTo(-92, 46);
+                        ctx.bezierCurveTo(-78, 14, -58, -50, -12, -60);   // punggung ombak
+                        ctx.bezierCurveTo(22, -68, 52, -42, 46, -6);      // bibir melengkung
+                        ctx.bezierCurveTo(38, -22, 30, -34, 12, -34);     // atap terowongan
+                        ctx.bezierCurveTo(-12, -32, -16, 6, 6, 24);       // dinding cekung
+                        ctx.bezierCurveTo(18, 36, 36, 36, 56, 46);
+                        ctx.closePath();
+                    };
+                    const water = ctx.createLinearGradient(0, -62, 0, 46);
+                    water.addColorStop(0, '#9BE8DC');
+                    water.addColorStop(0.22, '#2FB6BF');
+                    water.addColorStop(0.55, '#0A7396');
+                    water.addColorStop(1, '#063A5C');
+                    wave();
+                    ctx.fillStyle = water;
+                    ctx.fill();
+
+                    ctx.save();
+                    wave();
+                    ctx.clip();
+
+                    // bagian dalam terowongan yang gelap
+                    const barrel = ctx.createRadialGradient(10, -10, 4, 6, -6, 40);
+                    barrel.addColorStop(0, 'rgba(2, 30, 52, 0.85)');
+                    barrel.addColorStop(1, 'rgba(2, 30, 52, 0)');
+                    ctx.fillStyle = barrel;
+                    ctx.fillRect(-40, -50, 90, 90);
+
+                    // cahaya tembus di bibir ombak
+                    const glow = ctx.createRadialGradient(18, -46, 2, 18, -46, 34);
+                    glow.addColorStop(0, 'rgba(190, 255, 220, 0.8)');
+                    glow.addColorStop(1, 'rgba(190, 255, 220, 0)');
+                    ctx.fillStyle = glow;
+                    ctx.fillRect(-20, -70, 80, 60);
+
+                    // serat arus yang mengalir naik mengikuti lengkung ombak
+                    for (let i = 0; i < 15; i++) {
+                        const o = i / 14;
+                        ctx.strokeStyle = i % 3 === 0 ? 'rgba(3, 40, 70, 0.32)' : 'rgba(210, 250, 255, 0.26)';
+                        ctx.lineWidth = 0.8 + rnd(i) * 1.8;
+                        ctx.setLineDash([14 + rnd(i + 20) * 24, 6 + rnd(i + 40) * 12]);
+                        ctx.lineDashOffset = -t * (22 + rnd(i + 60) * 14);
+                        ctx.beginPath();
+                        ctx.moveTo(-84 + o * 88, 46);
+                        ctx.bezierCurveTo(-70 + o * 52, 10 + o * 8, -48 + o * 36, -44 + o * 28,
+                            -6 + o * 14, -56 + o * 22);
+                        ctx.quadraticCurveTo(22 + o * 6, -58 + o * 20, 40, -26 + o * 6);
+                        ctx.stroke();
+                    }
+                    ctx.setLineDash([]);
+
+                    // bercak buih tipis di punggung ombak
+                    for (let i = 0; i < 70; i++) {
+                        circle(-70 + rnd(i + 5) * 62, -20 + rnd(i + 90) * 54 + Math.sin(t * 2 + i) * 1.5,
+                            0.5 + rnd(i + 7), 'rgba(230, 250, 255, 0.45)');
+                    }
+                    ctx.restore();
+
+                    // buih puncak & bibir ombak
+                    foam([-58, -28, -44, -52, -30, -58, -12, -60], 75, 7, 100);
+                    foam([-12, -60, 22, -66, 50, -42, 46, -8], 150, 8, 300);
+
+                    // tirai air yang jatuh dari bibir
+                    for (let i = 0; i < 38; i++) {
+                        const p = (t * (0.9 + rnd(i) * 0.7) + rnd(i + 11)) % 1;
+                        const x = 36 + rnd(i + 22) * 14 + p * 5;
+                        const y = -24 + p * p * 56 + rnd(i + 33) * 8;
+                        ctx.strokeStyle = `rgba(225, 250, 255, ${0.85 - p * 0.45})`;
+                        ctx.lineWidth = 0.8 + rnd(i + 44) * 1.8;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x + 0.8, y + 5 + p * 7);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+
+                    // ===== 3. Batu karang bersisi tajam =====
+                    ctx.save();
+                    ctx.translate(0, -8);
+                    const rock = (points, shadow, light) => {
+                        const poly = (list, fill) => {
+                            ctx.fillStyle = fill;
+                            ctx.beginPath();
+                            list.forEach(([x, y]) => ctx.lineTo(x, y));
+                            ctx.closePath();
+                            ctx.fill();
+                        };
+                        const grad = ctx.createLinearGradient(0, 0, 0, 48);
+                        grad.addColorStop(0, '#7C6A5B');
+                        grad.addColorStop(1, '#2B211C');
+                        poly(points, grad);
+                        poly(light, 'rgba(225, 205, 180, 0.28)'); // sisi kena cahaya
+                        poly(shadow, 'rgba(10, 8, 12, 0.4)');     // sisi gelap
+                    };
+                    rock([[44, 46], [50, 24], [60, 10], [68, 16], [76, 8], [84, 28], [90, 46]],
+                        [[68, 16], [76, 8], [84, 28], [90, 46], [70, 46]],
+                        [[50, 24], [60, 10], [68, 16], [58, 22]]);
+                    rock([[18, 48], [24, 30], [36, 20], [46, 26], [56, 34], [60, 48]],
+                        [[46, 26], [56, 34], [60, 48], [42, 48]],
+                        [[24, 30], [36, 20], [46, 26], [34, 30]]);
+                    rock([[62, 50], [68, 36], [78, 32], [88, 50]],
+                        [[78, 32], [88, 50], [74, 50]],
+                        [[68, 36], [78, 32], [73, 39]]);
+                    ctx.restore();
+
+                    // ===== 4. Ledakan percikan saat ombak menghantam karang =====
+                    for (let i = 0; i < 75; i++) {
+                        const p = (t * (0.7 + rnd(i + 500) * 0.8) + rnd(i + 600)) % 1;
+                        const a = -Math.PI * (0.08 + rnd(i + 700) * 0.84);
+                        const speed = 14 + rnd(i + 800) * 36;
+                        const x = 40 + Math.cos(a) * speed * p;
+                        const y = 18 + Math.sin(a) * speed * p + 30 * p * p;
+                        circle(x, y, (0.5 + rnd(i + 900) * 2) * (1 - p * 0.5),
+                            `rgba(255, 255, 255, ${(1 - p) * 0.95})`);
+                    }
+                    foam([8, 32, 24, 22, 44, 20, 60, 34], 48, 7, 1000);
+
+                    // ===== 5. Air depan yang bergelombang =====
+                    const front = (baseY, amp, speed, color) => {
+                        const surfaceY = (x) => baseY + Math.sin(x * 0.08 + t * speed) * amp
+                            + Math.sin(x * 0.17 - t * speed * 0.7) * amp * 0.5;
+                        ctx.fillStyle = color;
+                        ctx.beginPath();
+                        for (let x = -92; x <= 92; x += 4) ctx.lineTo(x, surfaceY(x));
+                        ctx.bezierCurveTo(84, 66, 40, 66, 0, 66);
+                        ctx.bezierCurveTo(-40, 66, -84, 66, -92, surfaceY(-92));
+                        ctx.fill();
+                        // garis buih di permukaan
+                        for (let i = 0; i < 80; i++) {
+                            const x = -90 + i * 2.28;
+                            if (rnd(i + baseY) < 0.35) continue;
+                            circle(x, surfaceY(x) + rnd(i + 3) * 2.5, 0.7 + rnd(i + baseY + 1) * 2.1,
+                                'rgba(255, 255, 255, 0.88)');
+                        }
+                    };
+                    front(39, 3, 2.4, 'rgba(14, 112, 146, 0.93)');
+                    front(50, 2.5, -2, '#064466');
+
+                    // kilau pantulan cahaya
+                    ctx.strokeStyle = 'rgba(190, 235, 250, 0.4)';
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    for (let i = 0; i < 14; i++) {
+                        const x = -66 + rnd(i + 50) * 128 + Math.sin(t * 1.5 + i) * 4;
+                        const y = 43 + rnd(i + 70) * 17;
+                        if (y > 47 && y < 54) continue;
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x + 4 + rnd(i + 80) * 9, y);
+                    }
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                 } else if (id === 'pelangi') {
+                    // Pelangi Lucu dengan Dua Awan Tersenyum Sesuai Referensi Gambar
+                    const floatBob = Math.sin(t * 3.8) * 3;
+                    const waveBob = Math.sin(t * 4.5) * 1.5;
+                    const blink = (t * 0.85) % 1 > 0.94;
+
+                    const outline = '#1E293B';
+                    const cloudWhite = '#FFFFFF';
+                    const cloudShade = '#E2E8F0';
+                    const cheekPink = '#FB7185';
+
+                    // Pita warna pelangi (luar ke dalam)
+                    const colors = [
+                        { fill: '#EF4444', r: 76, w: 10 }, // Merah
+                        { fill: '#F97316', r: 66, w: 10 }, // Jingga/Oranye
+                        { fill: '#FACC15', r: 56, w: 10 }, // Kuning
+                        { fill: '#38BDF8', r: 46, w: 10 }, // Biru Muda
+                        { fill: '#8B5CF6', r: 36, w: 10 }  // Ungu
+                    ];
+
+                    ctx.save();
+                    ctx.translate(0, floatBob);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Gambar pita warna pelangi melengkung
+                    ctx.save();
+                    // Clip agar pelangi rapi di atas garis horizontal awan
+                    ctx.beginPath();
+                    ctx.rect(-96, -82, 192, 92);
+                    ctx.clip();
+
+                    // Gambar setiap warna dari luar ke dalam
+                    colors.forEach(c => {
+                        ctx.fillStyle = c.fill;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 4;
+
+                        ctx.beginPath();
+                        ctx.arc(0, 10, c.r + c.w * 0.5, Math.PI, 0, false);
+                        ctx.arc(0, 10, c.r - c.w * 0.5, 0, Math.PI, true);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Aksen kilau putih (highlight) pada tiap warna
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+                        ctx.lineWidth = 2.4;
+                        ctx.beginPath();
+                        ctx.arc(0, 10, c.r, Math.PI + 0.28, Math.PI + 0.65, false);
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(0, 10, c.r, Math.PI + 0.8, Math.PI + 1.15, false);
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(0, 10, c.r, Math.PI + 1.35, Math.PI + 1.45, false);
+                        ctx.stroke();
+                    });
+                    ctx.restore();
+
+                    // 2. Helper menggambar awan lucu berwajah
+                    const drawCuteCloud = (cx, cy, bobOffset, flipX) => {
+                        ctx.save();
+                        ctx.translate(cx, cy + bobOffset);
+
+                        ctx.fillStyle = cloudWhite;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 4;
+
+                        // Gumpalan awan (cloud puffs)
+                        ctx.beginPath();
+                        ctx.arc(-26, 0, 16, 0.6 * Math.PI, 1.6 * Math.PI);
+                        ctx.arc(-10, -18, 19, 1.1 * Math.PI, 1.8 * Math.PI);
+                        ctx.arc(14, -16, 18, 1.3 * Math.PI, 2.0 * Math.PI);
+                        ctx.arc(28, 2, 15, 1.7 * Math.PI, 0.5 * Math.PI);
+                        ctx.arc(14, 16, 14, 0.1 * Math.PI, 0.8 * Math.PI);
+                        ctx.arc(-12, 16, 14, 0.3 * Math.PI, 1.1 * Math.PI);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Bayangan lembut di bagian bawah awan
+                        ctx.fillStyle = cloudShade;
+                        ctx.beginPath();
+                        ctx.arc(14, 16, 13, 0.15 * Math.PI, 0.75 * Math.PI);
+                        ctx.arc(-12, 16, 13, 0.35 * Math.PI, 0.95 * Math.PI);
+                        ctx.arc(28, 2, 14, 0.1 * Math.PI, 0.45 * Math.PI);
+                        ctx.arc(-26, 0, 15, 0.65 * Math.PI, 0.95 * Math.PI);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Isi bagian dalam awan agar garis tumpang tindih terhapus
+                        ctx.fillStyle = cloudWhite;
+                        ctx.beginPath();
+                        ctx.arc(-26, 0, 14, 0, Math.PI * 2);
+                        ctx.arc(-10, -18, 17, 0, Math.PI * 2);
+                        ctx.arc(14, -16, 16, 0, Math.PI * 2);
+                        ctx.arc(28, 2, 13, 0, Math.PI * 2);
+                        ctx.arc(14, 16, 12, 0, Math.PI * 2);
+                        ctx.arc(-12, 16, 12, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Gambar ulang garis luar utama
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.arc(-26, 0, 16, 0.6 * Math.PI, 1.6 * Math.PI);
+                        ctx.arc(-10, -18, 19, 1.1 * Math.PI, 1.8 * Math.PI);
+                        ctx.arc(14, -16, 18, 1.3 * Math.PI, 2.0 * Math.PI);
+                        ctx.arc(28, 2, 15, 1.7 * Math.PI, 0.5 * Math.PI);
+                        ctx.arc(14, 16, 14, 0.1 * Math.PI, 0.8 * Math.PI);
+                        ctx.arc(-12, 16, 14, 0.3 * Math.PI, 1.1 * Math.PI);
+                        ctx.closePath();
+                        ctx.stroke();
+
+                        // Kilau putih lembut di atas awan
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+                        ctx.lineWidth = 2.4;
+                        ctx.beginPath();
+                        ctx.arc(-10, -18, 14, 1.25 * Math.PI, 1.65 * Math.PI);
+                        ctx.stroke();
+
+                        // Pipi merona merah muda
+                        ctx.fillStyle = cheekPink;
+                        ctx.beginPath();
+                        ctx.ellipse(-18, 5, 5, 3.2, 0, 0, Math.PI * 2);
+                        ctx.ellipse(18, 5, 5, 3.2, 0, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Mata bulat hitam
+                        if (blink) {
+                            ctx.strokeStyle = outline;
+                            ctx.lineWidth = 3.2;
+                            ctx.beginPath();
+                            ctx.moveTo(-13, 0); ctx.lineTo(-7, 0);
+                            ctx.moveTo(7, 0); ctx.lineTo(13, 0);
+                            ctx.stroke();
+                        } else {
+                            ctx.fillStyle = outline;
+                            ctx.beginPath();
+                            ctx.arc(-10, 0, 4.2, 0, Math.PI * 2);
+                            ctx.arc(10, 0, 4.2, 0, Math.PI * 2);
+                            ctx.fill();
+
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.beginPath();
+                            ctx.arc(-11.2, -1.2, 1.4, 0, Math.PI * 2);
+                            ctx.arc(8.8, -1.2, 1.4, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+
+                        // Mulut tersenyum manis
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.2;
+                        ctx.beginPath();
+                        ctx.arc(0, 1.5, 4.2, 0.12 * Math.PI, 0.88 * Math.PI);
+                        ctx.stroke();
+
+                        ctx.restore();
+                    };
+
+                    // Gambar Awan Kiri dan Awan Kanan
+                    drawCuteCloud(-58, 12, waveBob, 1);
+                    drawCuteCloud(58, 12, -waveBob, -1);
+
+                    ctx.restore();
+
+                 } else if (id === 'alquran' || id === 'al_quran') {
+                    // Al-Qur'an Hijau Zamrud & Emas + Tasbih Kayu (Proporsi Presisi Anti Gagal)
+                    const bob = Math.sin(t * 3.5) * 2.5;
+                    const beadsSway = Math.sin(t * 4.2) * 0.035;
+                    const ribbonWave = Math.sin(t * 5.0) * 0.045;
+
+                    const outline = '#062E1F';
+                    const emeraldMain = '#0F6B48';
+                    const emeraldSpine = '#08472F';
+                    const goldCol = '#EAB308';
+                    const goldLight = '#FDE047';
+                    const paperLight = '#FAF7EE';
+                    const paperShade = '#DCD3BC';
+                    const woodBead = '#925426';
+                    const woodDark = '#6B3A17';
+                    const tasselGreen = '#15803D';
+
+                    ctx.save();
+                    ctx.translate(0, bob);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Untaian tasbih butiran kayu melingkar penuh (360 derajat) & rumbai hijau
+                    ctx.save();
+                    ctx.translate(-35, 22);
+                    ctx.rotate(beadsSway);
+
+                    const beadList = [];
+                    const totalBeads = 32;
+                    const rxBead = 25;
+                    const ryBead = 28;
+                    const centerX = -4;
+                    const centerY = 2;
+
+                    for (let i = 0; i < totalBeads; i++) {
+                        // Mulai dari bawah (Math.PI * 0.5) melingkar penuh 2 * PI
+                        const ang = Math.PI * 0.5 + (i / totalBeads) * Math.PI * 2;
+                        const bx = Math.cos(ang) * rxBead + centerX;
+                        const by = Math.sin(ang) * ryBead + centerY;
+                        beadList.push({ x: bx, y: by, r: 4.3 });
+                    }
+
+                    // Rumbai hijau zamrud di bagian bawah lingkaran tasbih
+                    ctx.save();
+                    ctx.translate(centerX, centerY + ryBead + 3);
+                    ctx.rotate(0.22 + ribbonWave * 0.5);
+
+                    // Kepala rumbai kayu cokelat
+                    ctx.fillStyle = woodDark;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 4.4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Kipas rumbai hijau
+                    ctx.fillStyle = tasselGreen;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.moveTo(-3, 3.5);
+                    ctx.lineTo(3, 3.5);
+                    ctx.lineTo(9.5, 21);
+                    ctx.lineTo(4.5, 19);
+                    ctx.lineTo(1.5, 22);
+                    ctx.lineTo(-1.5, 19);
+                    ctx.lineTo(-4.5, 22);
+                    ctx.lineTo(-7, 19);
+                    ctx.lineTo(-10, 21);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 1.2;
+                    [-4, -1, 2, 5].forEach(tx => {
+                        ctx.beginPath();
+                        ctx.moveTo(tx * 0.45, 5);
+                        ctx.lineTo(tx * 1.35, 18);
+                        ctx.stroke();
+                    });
+                    ctx.restore();
+
+                    // Gambar butiran tasbih melingkar penuh
+                    beadList.forEach((b, idx) => {
+                        ctx.fillStyle = idx % 2 === 0 ? woodBead : woodDark;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 2.4;
+                        ctx.beginPath();
+                        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = 'rgba(255, 247, 237, 0.45)';
+                        ctx.beginPath();
+                        ctx.arc(b.x - 1.2, b.y - 1.3, 1.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    ctx.restore();
+
+                    // 2. Pita pembatas buku merah menjuntai di bawah-kanan
+                    ctx.save();
+                    ctx.translate(31, 41);
+                    ctx.rotate(0.06 + ribbonWave);
+                    ctx.fillStyle = '#B91C1C';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(-4, 0);
+                    ctx.lineTo(4, 0);
+                    ctx.lineTo(4, 19);
+                    ctx.lineTo(0, 15);
+                    ctx.lineTo(-4, 19);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // 3. Buku Al-Qur'an (proporsi tinggi ramping 74x104 miring halus)
+                    ctx.save();
+                    ctx.translate(14, -4);
+                    ctx.rotate(-0.08);
+
+                    const cw = 72;
+                    const ch = 102;
+                    const cx = -34;
+                    const cy = -54;
+
+                    // Tumpukan kertas krem di sisi kanan & bawah
+                    ctx.fillStyle = paperLight;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.2;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + 2, cy + ch + 7);
+                    ctx.lineTo(cx + cw + 7, cy + ch + 7);
+                    ctx.quadraticCurveTo(cx + cw + 11, cy + ch + 7, cx + cw + 11, cy + ch);
+                    ctx.lineTo(cx + cw + 11, cy + 7);
+                    ctx.lineTo(cx + cw, cy + 4);
+                    ctx.lineTo(cx + cw, cy + ch);
+                    ctx.lineTo(cx + 2, cy + ch);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Garis lapisan kertas
+                    ctx.strokeStyle = paperShade;
+                    ctx.lineWidth = 1.4;
+                    [cy + ch + 2.5, cy + ch + 5].forEach(py => {
+                        ctx.beginPath();
+                        ctx.moveTo(cx + 4, py);
+                        ctx.lineTo(cx + cw + 8, py);
+                        ctx.stroke();
+                    });
+                    [cx + cw + 3, cx + cw + 6, cx + cw + 8.5].forEach(px => {
+                        ctx.beginPath();
+                        ctx.moveTo(px, cy + 7);
+                        ctx.lineTo(px, cy + ch + 3);
+                        ctx.stroke();
+                    });
+
+                    // Punggung buku hijau zamrud gelap di sisi kiri
+                    const spineW = 11;
+                    ctx.fillStyle = emeraldSpine;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.4;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    ctx.quadraticCurveTo(cx - spineW, cy, cx - spineW, cy + 10);
+                    ctx.lineTo(cx - spineW, cy + ch - 2);
+                    ctx.quadraticCurveTo(cx - spineW, cy + ch + 7, cx + 2, cy + ch + 7);
+                    ctx.lineTo(cx + 2, cy + ch);
+                    ctx.lineTo(cx, cy + ch);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Garis sabuk emas pada punggung buku (atas & bawah)
+                    ctx.strokeStyle = goldCol;
+                    ctx.lineWidth = 1.8;
+                    [cy + 14, cy + 20, cy + ch - 18, cy + ch - 12].forEach(sy => {
+                        ctx.beginPath();
+                        ctx.moveTo(cx - spineW + 1.5, sy);
+                        ctx.lineTo(cx - 1.5, sy);
+                        ctx.stroke();
+                    });
+
+                    // Sampul depan hijau zamrud
+                    ctx.fillStyle = emeraldMain;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.4;
+                    ctx.beginPath();
+                    ctx.roundRect(cx, cy, cw, ch, [2, 8, 8, 2]);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Bingkai emas ganda di sekeliling sampul
+                    ctx.strokeStyle = goldCol;
+                    ctx.lineWidth = 2.2;
+                    ctx.strokeRect(cx + 5.5, cy + 5.5, cw - 11, ch - 11);
+
+                    ctx.strokeStyle = goldLight;
+                    ctx.lineWidth = 1.1;
+                    ctx.strokeRect(cx + 8.5, cy + 8.5, cw - 17, ch - 17);
+
+                    // Ornamen emas di 4 sudut dalam bingkai
+                    const drawGoldCorner = (gx, gy, sx, sy) => {
+                        ctx.save();
+                        ctx.translate(gx, gy);
+                        ctx.scale(sx, sy);
+                        ctx.fillStyle = goldCol;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 1.2;
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.quadraticCurveTo(13, 0, 13, 6.5);
+                        ctx.quadraticCurveTo(6.5, 6.5, 6.5, 13);
+                        ctx.quadraticCurveTo(0, 13, 0, 0);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+                    };
+
+                    drawGoldCorner(cx + 10, cy + 10, 1, 1);
+                    drawGoldCorner(cx + cw - 10, cy + 10, -1, 1);
+                    drawGoldCorner(cx + 10, cy + ch - 10, 1, -1);
+                    drawGoldCorner(cx + cw - 10, cy + ch - 10, -1, -1);
+
+                    // Titik & belah ketupat emas di atas & bawah medali
+                    const mx = cx + cw * 0.5;
+                    const my = cy + ch * 0.5;
+
+                    const drawGoldDiamond = (dx, dy, r) => {
+                        ctx.fillStyle = goldLight;
+                        ctx.beginPath();
+                        ctx.moveTo(dx, dy - r);
+                        ctx.lineTo(dx + r * 0.85, dy);
+                        ctx.lineTo(dx, dy + r);
+                        ctx.lineTo(dx - r * 0.85, dy);
+                        ctx.closePath();
+                        ctx.fill();
+                    };
+
+                    drawGoldDiamond(mx, my - 34, 4);
+                    drawGoldDiamond(mx, my + 34, 4);
+
+                    ctx.fillStyle = goldLight;
+                    [-11, 11].forEach(ox => {
+                        ctx.beginPath();
+                        ctx.arc(mx + ox, my - 33, 1.6, 0, Math.PI * 2);
+                        ctx.arc(mx + ox, my + 33, 1.6, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    // Bingkai medali oktagon-oval emas memanjang ke atas-bawah
+                    ctx.fillStyle = emeraldMain;
+                    ctx.strokeStyle = goldLight;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.moveTo(mx, my - 27);
+                    ctx.lineTo(mx + 11, my - 19);
+                    ctx.lineTo(mx + 20, my - 14);
+                    ctx.lineTo(mx + 17, my);
+                    ctx.lineTo(mx + 20, my + 14);
+                    ctx.lineTo(mx + 11, my + 19);
+                    ctx.lineTo(mx, my + 27);
+                    ctx.lineTo(mx - 11, my + 19);
+                    ctx.lineTo(mx - 20, my + 14);
+                    ctx.lineTo(mx - 17, my);
+                    ctx.lineTo(mx - 20, my - 14);
+                    ctx.lineTo(mx - 11, my - 19);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Kaligrafi emas "القرآن الكريم"
+                    ctx.save();
+                    ctx.translate(mx, my);
+                    ctx.fillStyle = goldLight;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 1.1;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    ctx.font = 'bold 12px "Amiri", "Scheherazade New", "Traditional Arabic", serif';
+                    ctx.strokeText('القرآن', 0, -6.5);
+                    ctx.fillText('القرآن', 0, -6.5);
+
+                    ctx.font = 'bold 11.5px "Amiri", "Scheherazade New", "Traditional Arabic", serif';
+                    ctx.strokeText('الكريم', 0, 7.5);
+                    ctx.fillText('الكريم', 0, 7.5);
+                    ctx.restore();
+
+                    ctx.restore(); // buku
+                    ctx.restore();
+
+                 } else if (id === 'rusa') {
+                    // Rusa Totol Lucu Ber-Outline dengan Animasi Kaki Berjalan & Arah Maju Sinkron
+                    // Menghadap ke kiri (-1) secara alami sesuai gambar referensi agar tidak berjalan mundur.
+                    const moveDir = (typeof tr !== 'undefined' && tr && typeof tr.vx === 'number' && Math.abs(tr.vx) > 0.01)
+                        ? Math.sign(tr.vx)
+                        : -1;
+                    const flipX = moveDir > 0 ? 1 : -1;
+
+                    const walkSpeed = 7.2;
+                    const walkPhase = t * walkSpeed;
+                    const bob = Math.abs(Math.sin(walkPhase)) * -3.5 + Math.sin(walkPhase * 2) * 1.2;
+                    const earWag = Math.sin(t * 5.2) * 0.06;
+                    const blink = (t * 0.85) % 1 > 0.94;
+
+                    const outline = '#2B1A12';
+                    const furMain = '#D87A32';
+                    const furShade = '#B85D1E';
+                    const furLight = '#EB964B';
+                    const creamCoat = '#F5E8C7';
+                    const hoofDark = '#4E3426';
+                    const earPink = '#F4A6B8';
+
+                    ctx.save();
+                    ctx.translate(0, bob);
+                    ctx.scale(flipX, 1);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Bayangan lembut di bawah kaki rusa
+                    ctx.fillStyle = 'rgba(30, 41, 59, 0.2)';
+                    ctx.beginPath();
+                    ctx.ellipse(2, 66, 52, 9, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Helper menggambar satu kaki dengan ayunan melangkah nyata
+                    const drawWalkingDeerLeg = (hipX, hipY, stridePhase, strideAmpX, liftAmpY) => {
+                        // Ayunan maju-mundur di sumbu X (ke arah -X adalah depan rusa)
+                        const swingX = Math.sin(stridePhase) * strideAmpX;
+                        // Kaki terangkat saat mengayun ke depan (-swingX)
+                        const rawLift = Math.cos(stridePhase) * liftAmpY;
+                        const liftY = rawLift > 0 ? rawLift : rawLift * 0.25;
+                        const kneeBend = Math.sin(stridePhase) * 0.22;
+
+                        const footX = hipX + swingX;
+                        const footY = hipY + 41 - liftY;
+                        const kneeX = hipX + swingX * 0.45;
+                        const kneeY = hipY + 21 - liftY * 0.45;
+
+                        ctx.save();
+
+                        // Bagian atas kaki (pangkal sampai lutut/pergelangan)
+                        ctx.fillStyle = furShade;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.4;
+                        ctx.beginPath();
+                        ctx.moveTo(hipX - 7.5, hipY);
+                        ctx.quadraticCurveTo(kneeX - 6.5, kneeY * 0.5 + hipY * 0.5, kneeX - 5.2, kneeY);
+                        ctx.lineTo(kneeX + 5.2, kneeY);
+                        ctx.quadraticCurveTo(kneeX + 6.5, kneeY * 0.5 + hipY * 0.5, hipX + 7.5, hipY);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Bagian bawah kaki & kuku/teracak cokelat gelap
+                        const pitch = Math.atan2(footX - kneeX, footY - kneeY) * 0.35 + kneeBend * 0.2;
+                        ctx.save();
+                        ctx.translate(footX, footY);
+                        ctx.rotate(-pitch);
+
+                        ctx.fillStyle = hoofDark;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.4;
+                        ctx.beginPath();
+                        const topLocalY = kneeY - footY;
+                        ctx.moveTo(-5.2, topLocalY);
+                        ctx.lineTo(-5.8, -7);
+                        ctx.quadraticCurveTo(-8.5, 2, -2.5, 3);
+                        ctx.quadraticCurveTo(4, 4, 6, -1);
+                        ctx.quadraticCurveTo(7, -5.5, 5, -7);
+                        ctx.lineTo(5.2, topLocalY);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Highlight tipis di sisi kaki
+                        ctx.strokeStyle = 'rgba(255, 237, 213, 0.35)';
+                        ctx.lineWidth = 1.6;
+                        ctx.beginPath();
+                        ctx.moveTo(2, topLocalY + 6);
+                        ctx.lineTo(2.5, -5);
+                        ctx.stroke();
+
+                        ctx.restore();
+                        ctx.restore();
+                    };
+
+                    // Fase langkah berpasangan agar terlihat berjalan alami
+                    const phaseA = walkPhase;
+                    const phaseB = walkPhase + Math.PI;
+                    const phaseC = walkPhase + Math.PI * 0.5;
+                    const phaseD = walkPhase + Math.PI * 1.5;
+
+                    // 2. Kaki belakang (kanan belakang & kiri belakang)
+                    drawWalkingDeerLeg(28, 22, phaseB, 9, 6.5);
+                    drawWalkingDeerLeg(12, 22, phaseA, 9, 6.5);
+
+                    // 3. Kaki depan (kiri depan & kanan depan)
+                    drawWalkingDeerLeg(-14, 22, phaseC, 9.5, 7);
+                    drawWalkingDeerLeg(2, 22, phaseD, 9.5, 7);
+
+                    // 4. Badan rusa + leher depan krem + totol putih di punggung
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(-22, -24);
+                    ctx.bezierCurveTo(-26, -4, -28, 12, -22, 26);
+                    ctx.quadraticCurveTo(-8, 34, 8, 28);
+                    ctx.quadraticCurveTo(28, 26, 42, 16);
+                    ctx.bezierCurveTo(52, 4, 48, -16, 32, -20);
+                    ctx.bezierCurveTo(16, -24, 2, -16, -6, -18);
+                    ctx.lineTo(-10, -28);
+                    ctx.closePath();
+
+                    const bodyGrad = ctx.createLinearGradient(-24, -26, 44, 30);
+                    bodyGrad.addColorStop(0, furLight);
+                    bodyGrad.addColorStop(0.55, furMain);
+                    bodyGrad.addColorStop(1, furShade);
+                    ctx.fillStyle = bodyGrad;
+                    ctx.fill();
+                    ctx.clip();
+
+                    // Bayangan lembut di sisi bawah perut & panggul
+                    ctx.fillStyle = 'rgba(92, 40, 12, 0.22)';
+                    ctx.beginPath();
+                    ctx.ellipse(26, 18, 24, 12, -0.2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Area krem keputihan di leher depan & dada bawah
+                    ctx.fillStyle = creamCoat;
+                    ctx.beginPath();
+                    ctx.moveTo(-24, -28);
+                    ctx.lineTo(-9, -28);
+                    ctx.bezierCurveTo(-5, -10, -4, 8, -2, 22);
+                    ctx.quadraticCurveTo(-8, 28, -14, 24);
+                    ctx.quadraticCurveTo(-18, 30, -24, 26);
+                    ctx.bezierCurveTo(-28, 10, -26, -10, -24, -28);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Kilau halus di leher krem & bahu
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                    ctx.beginPath();
+                    ctx.ellipse(-14, -4, 4.5, 14, -0.1, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Totol-totol krem di bagian punggung & panggul kanan
+                    const spots = [
+                        [8, -10, 3.8], [18, -12, 3.2], [28, -13, 3.6], [38, -10, 2.8],
+                        [14, -3, 3.0], [23, -5, 4.0], [33, -4, 3.3], [42, -2, 2.4],
+                        [20, 3, 2.6], [30, 3, 3.1], [38, 5, 2.5], [12, 5, 2.2]
+                    ];
+                    spots.forEach(([sx, sy, sr]) => {
+                        ctx.fillStyle = creamCoat;
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    ctx.restore();
+
+                    // Garis luar badan rusa
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.6;
+                    ctx.beginPath();
+                    ctx.moveTo(-22, -24);
+                    ctx.bezierCurveTo(-26, -4, -28, 12, -22, 26);
+                    ctx.quadraticCurveTo(-8, 34, 8, 28);
+                    ctx.quadraticCurveTo(28, 26, 42, 16);
+                    ctx.bezierCurveTo(52, 4, 48, -16, 32, -20);
+                    ctx.bezierCurveTo(16, -24, 2, -16, -6, -18);
+                    ctx.lineTo(-10, -28);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // 5. Kepala rusa, tanduk bercabang & telinga lebar
+                    ctx.save();
+                    ctx.translate(-14, -34);
+                    ctx.rotate(Math.sin(walkPhase) * 0.03);
+
+                    // Helper menggambar tanduk bercabang cokelat tua
+                    const drawAntler = (ax, ay, flipAntler, tiltAng) => {
+                        ctx.save();
+                        ctx.translate(ax, ay);
+                        ctx.scale(flipAntler, 1);
+                        ctx.rotate(tiltAng);
+
+                        ctx.fillStyle = hoofDark;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.2;
+
+                        ctx.beginPath();
+                        ctx.moveTo(-4.5, 4);
+                        ctx.lineTo(-5.5, -14);
+                        ctx.lineTo(-15, -22);
+                        ctx.quadraticCurveTo(-18, -25, -15, -28);
+                        ctx.quadraticCurveTo(-12, -29, -10, -26);
+                        ctx.lineTo(-4, -21);
+                        ctx.lineTo(-2, -32);
+                        ctx.quadraticCurveTo(-1, -36, 3, -35);
+                        ctx.quadraticCurveTo(6, -34, 5, -30);
+                        ctx.lineTo(3, -15);
+                        ctx.lineTo(10, -20);
+                        ctx.quadraticCurveTo(13, -22, 15, -19);
+                        ctx.quadraticCurveTo(17, -16, 13, -14);
+                        ctx.lineTo(3.5, -7);
+                        ctx.lineTo(4.5, 4);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.restore();
+                    };
+
+                    drawAntler(-12, -22, 1, -0.08);
+                    drawAntler(14, -22, -1, -0.06);
+
+                    // Helper menggambar telinga lebar lancip ke samping
+                    const drawDeerEar = (ex, ey, flipEar, baseRot) => {
+                        ctx.save();
+                        ctx.translate(ex, ey);
+                        ctx.scale(flipEar, 1);
+                        ctx.rotate(baseRot + earWag * flipEar);
+
+                        // Bagian luar telinga
+                        ctx.fillStyle = furMain;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.4;
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.bezierCurveTo(-14, -14, -30, -16, -34, -8);
+                        ctx.bezierCurveTo(-36, -1, -24, 9, -8, 9);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Bagian dalam telinga pink lembut
+                        ctx.fillStyle = earPink;
+                        ctx.beginPath();
+                        ctx.moveTo(-3, 1);
+                        ctx.bezierCurveTo(-13, -9, -24, -10, -27, -5);
+                        ctx.bezierCurveTo(-28, 0, -18, 6, -7, 6);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Garis tengah tipis telinga
+                        ctx.strokeStyle = '#C86D84';
+                        ctx.lineWidth = 1.6;
+                        ctx.beginPath();
+                        ctx.moveTo(-6, 1);
+                        ctx.lineTo(-24, -4);
+                        ctx.stroke();
+
+                        ctx.restore();
+                    };
+
+                    drawDeerEar(-18, -11, 1, 0.06);
+                    drawDeerEar(20, -11, -1, 0.06);
+
+                    // Bentuk kepala utama
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(-21, -8);
+                    ctx.bezierCurveTo(-22, -24, -10, -28, 2, -28);
+                    ctx.bezierCurveTo(14, -28, 24, -22, 23, -6);
+                    ctx.bezierCurveTo(22, 6, 15, 16, 4, 18);
+                    ctx.quadraticCurveTo(-4, 19, -12, 15);
+                    ctx.bezierCurveTo(-20, 10, -21, 2, -21, -8);
+                    ctx.closePath();
+
+                    const headGrad = ctx.createRadialGradient(-4, -14, 4, 2, -4, 28);
+                    headGrad.addColorStop(0, furLight);
+                    headGrad.addColorStop(0.65, furMain);
+                    headGrad.addColorStop(1, furShade);
+                    ctx.fillStyle = headGrad;
+                    ctx.fill();
+                    ctx.clip();
+
+                    // Totol kecil di atas dahi
+                    ctx.fillStyle = creamCoat;
+                    [[-6, -21, 2.2], [0, -22, 2.5], [6, -20, 2.0]].forEach(([dx, dy, dr]) => {
+                        ctx.beginPath();
+                        ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    // Moncong & dagu bawah krem
+                    ctx.fillStyle = creamCoat;
+                    ctx.beginPath();
+                    ctx.ellipse(3, 10, 13, 9, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore();
+
+                    // Garis luar kepala
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.moveTo(-21, -8);
+                    ctx.bezierCurveTo(-22, -24, -10, -28, 2, -28);
+                    ctx.bezierCurveTo(14, -28, 24, -22, 23, -6);
+                    ctx.bezierCurveTo(22, 6, 15, 16, 4, 18);
+                    ctx.quadraticCurveTo(-4, 19, -12, 15);
+                    ctx.bezierCurveTo(-20, 10, -21, 2, -21, -8);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // Jambul poni kecil di tengah atas kepala
+                    ctx.fillStyle = furMain;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    ctx.moveTo(-6, -27);
+                    ctx.quadraticCurveTo(-2, -20, 3, -26);
+                    ctx.quadraticCurveTo(6, -21, 10, -26);
+                    ctx.quadraticCurveTo(4, -30, -6, -27);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Mata kiri & kanan besar dengan kelopak/bulu mata & kilau putih
+                    const drawDeerEye = (ex, ey, flipEye) => {
+                        ctx.save();
+                        ctx.translate(ex, ey);
+                        ctx.scale(flipEye, 1);
+
+                        if (blink) {
+                            ctx.strokeStyle = outline;
+                            ctx.lineWidth = 3;
+                            ctx.beginPath();
+                            ctx.moveTo(-6, 0);
+                            ctx.lineTo(6, 0);
+                            ctx.stroke();
+                            ctx.restore();
+                            return;
+                        }
+
+                        // Bola mata gelap besar
+                        ctx.fillStyle = '#1E1614';
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, 6.6, 7.6, -0.08, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Highlight besar & kecil
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.beginPath();
+                        ctx.arc(-2.2, -2.5, 2.5, 0, Math.PI * 2);
+                        ctx.arc(2.2, 2.4, 1.1, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Kelopak & bulu mata lentik di sudut luar
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 2.6;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 7.2, -Math.PI * 0.85, -Math.PI * 0.12);
+                        ctx.stroke();
+
+                        ctx.lineWidth = 2.2;
+                        ctx.beginPath();
+                        ctx.moveTo(-6.2, -2.5);
+                        ctx.lineTo(-9.5, -4);
+                        ctx.moveTo(-5.2, -4.5);
+                        ctx.lineTo(-8, -7);
+                        ctx.stroke();
+
+                        ctx.restore();
+                    };
+
+                    drawDeerEye(-9, -6, 1);
+                    drawDeerEye(14, -6, -1);
+
+                    // Hidung oval gelap & senyum tipis di moncong
+                    ctx.fillStyle = '#2D2320';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.ellipse(3, 5, 5.8, 4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Kilau kecil pada hidung
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+                    ctx.beginPath();
+                    ctx.ellipse(1.5, 3.8, 2.2, 1.2, -0.2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Garis mulut / senyum halus di bawah hidung
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(3, 9);
+                    ctx.lineTo(3, 11.5);
+                    ctx.moveTo(-3, 12.5);
+                    ctx.quadraticCurveTo(3, 15.5, 9, 12.5);
+                    ctx.stroke();
+
+                    ctx.restore(); // kepala
+                    ctx.restore();
+
+                 } else if (id === 'sapi') {
+                    // Sapi Hitam-Putih Gendut & Lucu Ber-Outline dengan Animasi Kaki Berjalan
+                    const moveDir = (typeof tr !== 'undefined' && tr && typeof tr.vx === 'number' && Math.abs(tr.vx) > 0.01)
+                        ? Math.sign(tr.vx)
+                        : 1; // default menghadap & melangkah ke kanan (+1)
+                    const flipX = moveDir < 0 ? -1 : 1;
+
+                    const walkSpeed = 6.8;
+                    const walkPhase = t * walkSpeed;
+                    const bodyBob = Math.abs(Math.sin(walkPhase)) * -2.8;
+                    const tailSwish = Math.sin(walkPhase * 0.85) * 0.16;
+                    const earWag = Math.sin(t * 5.2) * 0.07;
+                    const blink = (t * 0.85) % 1 > 0.94;
+
+                    const outline = '#141A1E';
+                    const cowWhite = '#F8FAFC';
+                    const cowShade = '#DCE3EA';
+                    const cowBlack = '#181E24';
+                    const snoutPink = '#F49BAB';
+                    const snoutShade = '#E07D8F';
+                    const cheekPink = '#FB7185';
+                    const hornTan = '#E59A52';
+                    const hoofBrown = '#4B3022';
+
+                    ctx.save();
+                    ctx.translate(0, bodyBob);
+                    ctx.scale(flipX, 1);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Bayangan lembut di bawah kaki sapi
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+                    ctx.beginPath();
+                    ctx.ellipse(-2, 58, 62, 9.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 2. Ekor pendek montok berujung bulu hitam
+                    ctx.save();
+                    ctx.translate(-54, -22);
+                    ctx.rotate(tailSwish);
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 9;
+                    ctx.beginPath();
+                    ctx.moveTo(4, 0);
+                    ctx.bezierCurveTo(-16, -2, -22, 20, -13, 42);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = cowWhite;
+                    ctx.lineWidth = 4.5;
+                    ctx.beginPath();
+                    ctx.moveTo(4, 0);
+                    ctx.bezierCurveTo(-16, -2, -22, 20, -13, 42);
+                    ctx.stroke();
+
+                    ctx.save();
+                    ctx.translate(-13, 45);
+                    ctx.rotate(0.28);
+                    ctx.fillStyle = cowBlack;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -6.5);
+                    ctx.bezierCurveTo(10, -4, 12, 7.5, 3, 12.5);
+                    ctx.bezierCurveTo(-3, 15.5, -11, 11, -8.5, 4);
+                    ctx.bezierCurveTo(-12.5, 2, -10.5, -5.5, 0, -6.5);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+
+                    ctx.restore();
+
+                    // Helper menggambar satu kaki sapi gendut berjalan + kuku cokelat tua
+                    const drawWalkingCowLeg = (hipX, hipY, stridePhase, strideAmpX, liftAmpY, hasBlackPatch = false) => {
+                        const swingX = Math.sin(stridePhase) * strideAmpX;
+                        const rawLift = Math.cos(stridePhase) * liftAmpY;
+                        const liftY = rawLift > 0 ? rawLift : rawLift * 0.2;
+
+                        const footX = hipX + swingX;
+                        const footY = hipY + 36 - liftY;
+                        const kneeX = hipX + swingX * 0.42;
+                        const kneeY = hipY + 18 - liftY * 0.42;
+
+                        ctx.save();
+
+                        // Batang kaki putih montok
+                        ctx.fillStyle = cowWhite;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.6;
+                        ctx.beginPath();
+                        ctx.moveTo(hipX - 9.5, hipY);
+                        ctx.quadraticCurveTo(kneeX - 7.5, (hipY + kneeY) * 0.5, kneeX - 6.5, kneeY);
+                        ctx.lineTo(kneeX + 6.5, kneeY);
+                        ctx.quadraticCurveTo(kneeX + 7.5, (hipY + kneeY) * 0.5, hipX + 9.5, hipY);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        if (hasBlackPatch) {
+                            ctx.save();
+                            ctx.clip();
+                            ctx.fillStyle = cowBlack;
+                            ctx.beginPath();
+                            ctx.ellipse(hipX + 2, hipY + 7, 11.5, 11, 0.2, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        }
+
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.6;
+                        ctx.beginPath();
+                        ctx.moveTo(hipX - 9.5, hipY);
+                        ctx.quadraticCurveTo(kneeX - 7.5, (hipY + kneeY) * 0.5, kneeX - 6.5, kneeY);
+                        ctx.lineTo(kneeX + 6.5, kneeY);
+                        ctx.quadraticCurveTo(kneeX + 7.5, (hipY + kneeY) * 0.5, hipX + 9.5, hipY);
+                        ctx.closePath();
+                        ctx.stroke();
+
+                        // Bagian bawah kaki & kuku teracak
+                        const pitch = Math.atan2(footX - kneeX, footY - kneeY) * 0.3;
+                        ctx.save();
+                        ctx.translate(footX, footY);
+                        ctx.rotate(-pitch);
+
+                        const topLocalY = kneeY - footY;
+                        ctx.fillStyle = cowWhite;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.6;
+                        ctx.beginPath();
+                        ctx.moveTo(-6.5, topLocalY);
+                        ctx.lineTo(-7.2, -4.5);
+                        ctx.lineTo(7.2, -4.5);
+                        ctx.lineTo(6.5, topLocalY);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = hoofBrown;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.4;
+                        ctx.beginPath();
+                        ctx.moveTo(-7.2, -4.5);
+                        ctx.quadraticCurveTo(-10.5, 2, -6, 4);
+                        ctx.quadraticCurveTo(0, 5, 1, 2);
+                        ctx.quadraticCurveTo(3.5, 5, 8.2, 3);
+                        ctx.quadraticCurveTo(9.8, -1, 7.2, -4.5);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.restore();
+                        ctx.restore();
+                    };
+
+                    const p1 = walkPhase;
+                    const p2 = walkPhase + Math.PI;
+                    const p3 = walkPhase + Math.PI * 0.5;
+                    const p4 = walkPhase + Math.PI * 1.5;
+
+                    // 3. Kaki belakang
+                    drawWalkingCowLeg(-25, 18, p2, 8, 5.5, false);
+                    drawWalkingCowLeg(-43, 18, p1, 8, 5.5, true);
+
+                    // 4. Ambing merah muda di bawah perut gendut
+                    ctx.save();
+                    ctx.translate(-22, 19);
+                    ctx.fillStyle = snoutPink;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.4;
+                    ctx.beginPath();
+                    ctx.moveTo(-15, 0);
+                    ctx.bezierCurveTo(-15, 12.5, 15, 12.5, 15, 0);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    [-7.5, 0, 7.5].forEach((ux, idx) => {
+                        ctx.fillStyle = idx === 0 ? hornTan : snoutPink;
+                        ctx.beginPath();
+                        ctx.roundRect(ux - 2.3, 6, 4.6, 6.5, 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    });
+                    ctx.restore();
+
+                    // 5. Kaki depan
+                    drawWalkingCowLeg(12, 18, p3, 8.5, 6, false);
+                    drawWalkingCowLeg(29, 18, p4, 8.5, 6, false);
+
+                    // 6. Badan utama sapi gendut/montok + bercak hitam
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(-54, -26);
+                    ctx.bezierCurveTo(-40, -33, 22, -33, 38, -26);
+                    ctx.bezierCurveTo(46, -24, 48, -14, 45, 4);
+                    ctx.bezierCurveTo(44, 15, 38, 22, 28, 22);
+                    ctx.lineTo(22, 22);
+                    ctx.lineTo(20, 12);
+                    ctx.lineTo(18, 22);
+                    ctx.bezierCurveTo(-4, 26, -24, 26, -34, 22);
+                    ctx.lineTo(-36, 12);
+                    ctx.lineTo(-38, 22);
+                    ctx.lineTo(-50, 22);
+                    ctx.bezierCurveTo(-60, 16, -62, -10, -54, -26);
+                    ctx.closePath();
+
+                    ctx.fillStyle = cowWhite;
+                    ctx.fill();
+                    ctx.clip();
+
+                    // Bayangan lembut di perut bawah
+                    ctx.fillStyle = cowShade;
+                    ctx.fillRect(-64, 14, 118, 12);
+
+                    // Bercak hitam di punggung & sisi badan
+                    ctx.fillStyle = cowBlack;
+                    ctx.beginPath();
+                    ctx.moveTo(-45, -34);
+                    ctx.quadraticCurveTo(-30, -16, -14, -23);
+                    ctx.quadraticCurveTo(-5, -28, -2, -16);
+                    ctx.quadraticCurveTo(-12, -5, -29, -5);
+                    ctx.quadraticCurveTo(-44, -5, -52, -16);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.ellipse(-6, -2, 9.5, 11.5, 0.35, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(-54, 2);
+                    ctx.quadraticCurveTo(-38, 5, -40, 20);
+                    ctx.lineTo(-58, 20);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(14, -34);
+                    ctx.bezierCurveTo(24, -16, 19, 4, 12, 16);
+                    ctx.lineTo(44, 16);
+                    ctx.lineTo(46, -34);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.restore();
+
+                    // Garis luar badan gendut
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.8;
+                    ctx.beginPath();
+                    ctx.moveTo(-54, -26);
+                    ctx.bezierCurveTo(-40, -33, 22, -33, 38, -26);
+                    ctx.bezierCurveTo(46, -24, 48, -14, 45, 4);
+                    ctx.bezierCurveTo(44, 15, 38, 22, 28, 22);
+                    ctx.lineTo(22, 22);
+                    ctx.lineTo(20, 12);
+                    ctx.lineTo(18, 22);
+                    ctx.bezierCurveTo(-4, 26, -24, 26, -34, 22);
+                    ctx.lineTo(-36, 12);
+                    ctx.lineTo(-38, 22);
+                    ctx.lineTo(-50, 22);
+                    ctx.bezierCurveTo(-60, 16, -62, -10, -54, -26);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // 7. Kepala sapi gendut & menggemaskan
+                    ctx.save();
+                    ctx.translate(35, -24);
+                    ctx.rotate(Math.sin(walkPhase) * 0.03);
+
+                    // Tanduk kecil kiri & kanan
+                    const drawCowHorn = (hx, hy, tilt) => {
+                        ctx.save();
+                        ctx.translate(hx, hy);
+                        ctx.rotate(tilt);
+                        ctx.fillStyle = hornTan;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.2;
+                        ctx.beginPath();
+                        ctx.moveTo(-5.5, 4);
+                        ctx.quadraticCurveTo(-6.5, -9.5, 0.5, -13.5);
+                        ctx.quadraticCurveTo(6.5, -9.5, 5.5, 4);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+                    };
+
+                    drawCowHorn(-14, -25, -0.2);
+                    drawCowHorn(14, -25, 0.2);
+
+                    // Telinga kiri & kanan
+                    const drawCowEar = (ex, ey, flipEar, baseRot) => {
+                        ctx.save();
+                        ctx.translate(ex, ey);
+                        ctx.scale(flipEar, 1);
+                        ctx.rotate(baseRot + earWag * flipEar);
+
+                        ctx.fillStyle = cowBlack;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.4;
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.bezierCurveTo(-15, -11, -30, -9, -30, -1);
+                        ctx.bezierCurveTo(-30, 8, -15, 12, 0, 5);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = snoutPink;
+                        ctx.beginPath();
+                        ctx.moveTo(-4, 1);
+                        ctx.bezierCurveTo(-14, -5.5, -22, -4.5, -22, 0);
+                        ctx.bezierCurveTo(-22, 4.5, -14, 6.5, -4, 3);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.restore();
+                    };
+
+                    drawCowEar(-21, -15, 1, -0.16);
+                    drawCowEar(21, -15, -1, -0.16);
+
+                    // Kepala bulat gemuk (chubby head)
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(-25, -6);
+                    ctx.bezierCurveTo(-26, -24, -12, -29, 0, -29);
+                    ctx.bezierCurveTo(12, -29, 26, -24, 25, -6);
+                    ctx.bezierCurveTo(25, 10, 19, 21, 0, 21);
+                    ctx.bezierCurveTo(-19, 21, -25, 10, -25, -6);
+                    ctx.closePath();
+
+                    ctx.fillStyle = cowBlack;
+                    ctx.fill();
+                    ctx.clip();
+
+                    // Pola putih di dahi & tengah wajah
+                    ctx.fillStyle = cowWhite;
+                    ctx.beginPath();
+                    ctx.moveTo(-5, -30);
+                    ctx.lineTo(9, -30);
+                    ctx.bezierCurveTo(8, -14, 15, -5, 13, 10);
+                    ctx.lineTo(-13, 10);
+                    ctx.bezierCurveTo(-15, -5, -6, -14, -5, -30);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.restore();
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.8;
+                    ctx.beginPath();
+                    ctx.moveTo(-25, -6);
+                    ctx.bezierCurveTo(-26, -24, -12, -29, 0, -29);
+                    ctx.bezierCurveTo(12, -29, 26, -24, 25, -6);
+                    ctx.bezierCurveTo(25, 10, 19, 21, 0, 21);
+                    ctx.bezierCurveTo(-19, 21, -25, 10, -25, -6);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // Pipi merona lucu di kiri & kanan
+                    ctx.fillStyle = cheekPink;
+                    ctx.globalAlpha = 0.65;
+                    ctx.beginPath();
+                    ctx.ellipse(-19, -2, 5.5, 3.5, 0, 0, Math.PI * 2);
+                    ctx.ellipse(19, -2, 5.5, 3.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+
+                    // Mata besar menggemaskan
+                    const drawCowEye = (ex, ey) => {
+                        if (blink) {
+                            ctx.strokeStyle = outline;
+                            ctx.lineWidth = 3.2;
+                            ctx.beginPath();
+                            ctx.moveTo(ex - 6.5, ey);
+                            ctx.lineTo(ex + 6.5, ey);
+                            ctx.stroke();
+                            return;
+                        }
+                        ctx.fillStyle = cowWhite;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.2;
+                        ctx.beginPath();
+                        ctx.arc(ex, ey, 8.4, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = cowBlack;
+                        ctx.beginPath();
+                        ctx.arc(ex, ey + 0.5, 4.8, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = cowWhite;
+                        ctx.beginPath();
+                        ctx.arc(ex - 1.7, ey - 1.7, 1.8, 0, Math.PI * 2);
+                        ctx.arc(ex + 1.8, ey + 1.8, 0.9, 0, Math.PI * 2);
+                        ctx.fill();
+                    };
+
+                    drawCowEye(-11.5, -10.5);
+                    drawCowEye(11.5, -10.5);
+
+                    // Dagu / bibir bawah merah muda
+                    ctx.fillStyle = snoutShade;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.4;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 18.5, 14, 7.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Senyum tipis manis di bawah hidung
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.arc(0, 14, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+                    ctx.stroke();
+
+                    // Moncong / hidung merah muda gendut
+                    ctx.fillStyle = snoutPink;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.6;
+                    ctx.beginPath();
+                    ctx.roundRect(-24, 0, 48, 17, 8.5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Dua lubang hidung gelap
+                    ctx.fillStyle = cowBlack;
+                    ctx.beginPath();
+                    ctx.ellipse(-12, 8.5, 3.5, 4.5, -0.15, 0, Math.PI * 2);
+                    ctx.ellipse(12, 8.5, 3.5, 4.5, 0.15, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore(); // kepala
+                    ctx.restore();
+
+                  } else if (id === 'topi') {
+                  // Topi fedora kawaii: siluet jelas, brim lebar, pita, gesper, dan bunga kecil
+                  const hatBob = Math.sin(t * 3.8) * 1.8;
+                  const hatTilt = Math.sin(t * 2.8) * 0.025;
+                  const blink = (t * 0.85) % 2.4 > 2.25;
+              
+                  const outline = '#2A1A19';
+                  const feltLight = '#FFD166';
+                  const feltMain = '#F2A93B';
+                  const feltShadow = '#B96B1E';
+                  const band = '#E95D78';
+                  const bandDark = '#A83250';
+                  const cream = '#FFF4D6';
+                  const white = '#FFFFFF';
+                  const black = '#32252A';
+                  const flowerCenter = '#F59E0B';
+              
+                  ctx.save();
+                  ctx.translate(0, hatBob);
+                  ctx.rotate(hatTilt);
+                  ctx.lineCap = 'round';
+                  ctx.lineJoin = 'round';
+              
+                 
+              
+                  // Mahkota topi: lebih tinggi dan sedikit mengecil di bagian atas
+                  ctx.save();
+                  ctx.beginPath();
+                  ctx.moveTo(-43, 13);
+                  ctx.bezierCurveTo(-44, -10, -39, -35, -27, -49);
+                  ctx.bezierCurveTo(-17, -59, 12, -60, 25, -50);
+                  ctx.bezierCurveTo(37, -40, 42, -13, 43, 13);
+                  ctx.closePath();
+              
+                  const crown = ctx.createLinearGradient(-42, -58, 43, 14);
+                  crown.addColorStop(0, '#FFE08A');
+                  crown.addColorStop(0.32, feltLight);
+                  crown.addColorStop(0.72, feltMain);
+                  crown.addColorStop(1, feltShadow);
+                  ctx.fillStyle = crown;
+                  ctx.fill();
+                  ctx.clip();
+              
+                  // Highlight sisi kiri dan bayangan sisi kanan
+                  const volume = ctx.createLinearGradient(-44, 0, 44, 0);
+                  volume.addColorStop(0, 'rgba(255,255,255,0.20)');
+                  volume.addColorStop(0.45, 'rgba(255,255,255,0.05)');
+                  volume.addColorStop(1, 'rgba(90,40,15,0.25)');
+                  ctx.fillStyle = volume;
+                  ctx.fillRect(-48, -62, 96, 78);
+              
+                  // Lekukan tengah khas fedora
+                  ctx.fillStyle = 'rgba(123, 65, 17, 0.20)';
+                  ctx.beginPath();
+                  ctx.moveTo(-23, -50);
+                  ctx.bezierCurveTo(-10, -39, 11, -37, 29, -48);
+                  ctx.bezierCurveTo(17, -33, -5, -33, -23, -50);
+                  ctx.closePath();
+                  ctx.fill();
+              
+                  // Tekstur kain yang sangat halus
+                  ctx.strokeStyle = 'rgba(125, 68, 18, 0.09)';
+                  ctx.lineWidth = 1;
+                  for (let y = -47; y <= 8; y += 4) {
+                      ctx.beginPath();
+                      ctx.moveTo(-43, y);
+                      ctx.lineTo(43, y + 1);
+                      ctx.stroke();
+                  }
+              
+                  // Pita topi yang mengikuti lengkung mahkota
+                  const ribbon = ctx.createLinearGradient(-44, -17, 44, 5);
+                  ribbon.addColorStop(0, bandDark);
+                  ribbon.addColorStop(0.35, band);
+                  ribbon.addColorStop(0.72, band);
+                  ribbon.addColorStop(1, bandDark);
+                  ctx.fillStyle = ribbon;
+                  ctx.beginPath();
+                  ctx.moveTo(-45, -18);
+                  ctx.quadraticCurveTo(0, -10, 45, -18);
+                  ctx.lineTo(45, 3);
+                  ctx.quadraticCurveTo(0, 11, -45, 3);
+                  ctx.closePath();
+                  ctx.fill();
+              
+                  // Garis jahitan pita
+                  ctx.strokeStyle = 'rgba(255,255,255,0.40)';
+                  ctx.lineWidth = 1.2;
+                  ctx.setLineDash([3, 3]);
+                  ctx.beginPath();
+                  ctx.moveTo(-40, -14);
+                  ctx.quadraticCurveTo(0, -7, 40, -14);
+                  ctx.stroke();
+                  ctx.setLineDash([]);
+              
+                  ctx.restore();
+              
+                  // Outline mahkota
+                  ctx.strokeStyle = outline;
+                  ctx.lineWidth = 4;
+                  ctx.beginPath();
+                  ctx.moveTo(-43, 13);
+                  ctx.bezierCurveTo(-44, -10, -39, -35, -27, -49);
+                  ctx.bezierCurveTo(-17, -59, 12, -60, 25, -50);
+                  ctx.bezierCurveTo(37, -40, 42, -13, 43, 13);
+                  ctx.stroke();
+              
+                  // Garis lekukan atas dan garis bawah pita
+                  ctx.lineWidth = 2.5;
+                  ctx.beginPath();
+                  ctx.moveTo(-22, -49);
+                  ctx.bezierCurveTo(-7, -37, 12, -35, 29, -47);
+                  ctx.moveTo(-41, 3);
+                  ctx.quadraticCurveTo(0, 11, 41, 3);
+                  ctx.stroke();
+              
+                  // Gesper pita: penanda visual kuat bahwa ini topi
+                  ctx.fillStyle = '#FFE08A';
+                  ctx.strokeStyle = outline;
+                  ctx.lineWidth = 2.5;
+                  ctx.beginPath();
+                  ctx.roundRect(29, -9, 13, 13, 2.5);
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.fillStyle = band;
+                  ctx.beginPath();
+                  ctx.roundRect(32, -6, 7, 7, 1);
+                  ctx.fill();
+              
+                  // Brim depan dibuat lebar dan melengkung agar siluet topi terbaca jelas
+                  ctx.save();
+                  ctx.beginPath();
+                  ctx.moveTo(-43, 10);
+                  ctx.bezierCurveTo(-67, 11, -84, 18, -79, 28);
+                  ctx.bezierCurveTo(-70, 40, -36, 44, 2, 43);
+                  ctx.bezierCurveTo(40, 43, 70, 37, 79, 27);
+                  ctx.bezierCurveTo(84, 18, 67, 11, 43, 10);
+                  ctx.quadraticCurveTo(0, 18, -43, 10);
+                  ctx.closePath();
+              
+                  const brim = ctx.createRadialGradient(4, 19, 12, 0, 25, 86);
+                  brim.addColorStop(0, '#FFE08A');
+                  brim.addColorStop(0.55, feltLight);
+                  brim.addColorStop(0.86, feltMain);
+                  brim.addColorStop(1, feltShadow);
+                  ctx.fillStyle = brim;
+                  ctx.fill();
+                  ctx.clip();
+              
+                  // Highlight lengkung brim
+                  ctx.strokeStyle = 'rgba(255,250,220,0.50)';
+                  ctx.lineWidth = 2.4;
+                  ctx.beginPath();
+                  ctx.moveTo(-65, 28);
+                  ctx.bezierCurveTo(-35, 38, 36, 38, 66, 26);
+                  ctx.stroke();
+                  ctx.restore();
+              
+                  // Outline brim
+                  ctx.strokeStyle = outline;
+                  ctx.lineWidth = 4;
+                  ctx.beginPath();
+                  ctx.moveTo(-43, 10);
+                  ctx.bezierCurveTo(-67, 11, -84, 18, -79, 28);
+                  ctx.bezierCurveTo(-70, 40, -36, 44, 2, 43);
+                  ctx.bezierCurveTo(40, 43, 70, 37, 79, 27);
+                  ctx.bezierCurveTo(84, 18, 67, 11, 43, 10);
+                  ctx.quadraticCurveTo(0, 18, -43, 10);
+                  ctx.closePath();
+                  ctx.stroke();
+              
+                  // Wajah kecil: lucu, tetapi tidak menghilangkan bentuk topi
+                  ctx.strokeStyle = outline;
+                  ctx.lineWidth = 2.4;
+                  ctx.beginPath();
+                  ctx.moveTo(-20, -27);
+                  ctx.quadraticCurveTo(-15, -31, -10, -27);
+                  ctx.moveTo(11, -27);
+                  ctx.quadraticCurveTo(16, -31, 21, -27);
+                  ctx.stroke();
+              
+                  const drawEye = (x) => {
+                      if (blink) {
+                          ctx.beginPath();
+                          ctx.moveTo(x - 5, -12);
+                          ctx.quadraticCurveTo(x, -8, x + 5, -12);
+                          ctx.stroke();
+                          return;
+                      }
+                      ctx.fillStyle = white;
+                      ctx.strokeStyle = outline;
+                      ctx.lineWidth = 2.7;
+                      ctx.beginPath();
+                      ctx.ellipse(x, -12, 7, 8.5, 0, 0, Math.PI * 2);
+                      ctx.fill();
+                      ctx.stroke();
+                      ctx.fillStyle = black;
+                      ctx.beginPath();
+                      ctx.arc(x + 1, -11, 3.8, 0, Math.PI * 2);
+                      ctx.fill();
+                      ctx.fillStyle = white;
+                      ctx.beginPath();
+                      ctx.arc(x - 1, -13, 1.6, 0, Math.PI * 2);
+                      ctx.fill();
+                  };
+                  drawEye(-13);
+                  drawEye(15);
+              
+                  // Pipi dan senyum kecil
+                  ctx.fillStyle = 'rgba(255, 126, 153, 0.68)';
+                  ctx.beginPath();
+                  ctx.ellipse(-22, -1, 5, 2.5, 0, 0, Math.PI * 2);
+                  ctx.ellipse(24, -1, 5, 2.5, 0, 0, Math.PI * 2);
+                  ctx.fill();
+              
+                  ctx.strokeStyle = outline;
+                  ctx.lineWidth = 2.3;
+                  ctx.beginPath();
+                  ctx.moveTo(-5, 0);
+                  ctx.quadraticCurveTo(1, 5, 7, 0);
+                  ctx.stroke();
+              
+                  // Dua bintang kecil sebagai aksen imut di brim
+                  ctx.fillStyle = '#FFF1A8';
+                  ctx.strokeStyle = outline;
+                  ctx.lineWidth = 1.5;
+                  const star = (x, y, s) => {
+                      ctx.beginPath();
+                      for (let i = 0; i < 8; i++) {
+                          const a = -Math.PI / 2 + i * Math.PI / 4;
+                          const r = i % 2 === 0 ? s : s * 0.38;
+                          const px = x + Math.cos(a) * r;
+                          const py = y + Math.sin(a) * r;
+                          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                      }
+                      ctx.closePath();
+                      ctx.fill();
+                      ctx.stroke();
+                  };
+                  star(-54, 26, 4);
+                  star(55, 25, 3.5);
+              
+                  ctx.restore();
+
+                 } else if (id === 'ular') {
+    // =========================================================
+    // GREEN SNAKE – LONG NATURAL SLITHER (FLIPPED HORIZONTAL)
+    // Semi-realistic cute animated snake
+    // =========================================================
+
+    const phase = t * 3.4;
+    const blinkCycle = (t * 0.72) % 1;
+    const isBlinking = blinkCycle > 0.955;
+
+    const tonguePulse = Math.pow(
+        Math.max(0, Math.sin(t * 5.2)),
+        9
+    );
+
+    const C = {
+        outline: '#263D19',
+        bright: '#A7D85D',
+        mid: '#76AD38',
+        dark: '#4B7928',
+        deep: '#31551D',
+        spot: '#35551E',
+        spotLight: '#5F8B32',
+        belly: '#F0E8CB',
+        bellyShade: '#CFC49F',
+        bellyLine: '#B5A77D',
+        highlight: 'rgba(255,255,255,0.32)',
+        tongue: '#D75D69',
+        tongueDark: '#853C46',
+        eye: '#DDAE37',
+        pupil: '#172014'
+    };
+
+    ctx.save();
+    ctx.scale(-1, 1);
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // ---------------------------------------------------------
+    // 1. BODY SPINE
+    // u = 0 : tail
+    // u = 1 : neck / head
+    // After flip: Head faces RIGHT, tail trails behind to the LEFT.
+    // ---------------------------------------------------------
+
+    const steps = 110;
+    const spine = [];
+
+    const smoothStep = (v) => {
+        v = Math.max(0, Math.min(1, v));
+        return v * v * (3 - 2 * v);
+    };
+
+    const getSnakePoint = (u) => {
+
+        // Longer body
+        const x = 150 - u * 250;
+
+        // Natural traveling S-shaped movement
+        const envelope = Math.pow(
+            Math.sin(Math.PI * u), 0.8
+        );
+
+        const wave1 = Math.sin(
+            (1 - u) * Math.PI * 3.5 + phase
+        );
+
+        const wave2 = Math.sin(
+            (1 - u) * Math.PI * 1.7 + phase * 0.72
+        );
+
+        const wave = (
+            wave1 * 0.72 +
+            wave2 * 0.28
+        ) * 11 * envelope;
+
+        // Slightly raised neck, still close to ground
+        const neckLift = -3.5 * smoothStep(
+            (u - 0.82) / 0.18
+        );
+
+        // Tail gently curves
+        const tailCurl = -5 * Math.pow(
+            Math.max(0, (0.12 - u) / 0.12),
+            1.4
+        );
+
+        const y = 20 + wave + neckLift + tailCurl;
+
+        // Naturally tapered tail and thicker front body
+        const radius = 1.7 + 8.8 * Math.pow(u, 0.72);
+
+        return { x, y, radius };
+    };
+
+    for (let i = 0; i <= steps; i++) {
+        spine.push(getSnakePoint(i / steps));
+    }
+
+    // ---------------------------------------------------------
+    // 2. BODY GEOMETRY
+    // Correct upper and lower normals
+    // ---------------------------------------------------------
+
+    const getFrame = (i) => {
+        const prev = spine[Math.max(0, i - 1)];
+        const next = spine[Math.min(steps, i + 1)];
+
+        const angle = Math.atan2(
+            next.y - prev.y,
+            next.x - prev.x
+        );
+
+        return {
+            angle,
+            // Upper surface
+            ux: Math.sin(angle),
+            uy: -Math.cos(angle),
+            // Lower surface
+            dx: -Math.sin(angle),
+            dy: Math.cos(angle)
+        };
+    };
+
+    const upperEdge = [];
+    const lowerEdge = [];
+
+    spine.forEach((p, i) => {
+        const f = getFrame(i);
+
+        upperEdge.push({
+            x: p.x + f.ux * p.radius,
+            y: p.y + f.uy * p.radius
+        });
+
+        lowerEdge.push({
+            x: p.x + f.dx * p.radius,
+            y: p.y + f.dy * p.radius
+        });
+    });
+
+    // ---------------------------------------------------------
+    // 3. GROUND SHADOW
+    // ---------------------------------------------------------
+
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(24,35,18,0.16)';
+
+    for (let i = 4; i < steps; i += 8) {
+        const p = spine[i];
+
         ctx.beginPath();
-        ctx.ellipse(0, -14, 7, 20, 0, 0, Math.PI * 2);
+        ctx.ellipse(
+            p.x + 2,
+            p.y + p.radius + 4,
+            p.radius * 1.8,
+            3.5,
+            0,
+            0,
+            Math.PI * 2
+        );
         ctx.fill();
-        ctx.stroke();
-        // Tulang daun
-        ctx.lineWidth = 1.5;
+    }
+
+    ctx.restore();
+
+    // ---------------------------------------------------------
+    // 4. COMPLETE BODY SILHOUETTE
+    // ---------------------------------------------------------
+
+    ctx.beginPath();
+
+    upperEdge.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+    });
+
+    for (let i = lowerEdge.length - 1; i >= 0; i--) {
+        ctx.lineTo(lowerEdge[i].x, lowerEdge[i].y);
+    }
+
+    ctx.closePath();
+
+    const bodyGradient = ctx.createLinearGradient(
+        0, 5, 0, 38
+    );
+
+    bodyGradient.addColorStop(0, C.bright);
+    bodyGradient.addColorStop(0.22, '#8DC44B');
+    bodyGradient.addColorStop(0.52, C.mid);
+    bodyGradient.addColorStop(0.82, C.dark);
+    bodyGradient.addColorStop(1, C.deep);
+
+    ctx.fillStyle = bodyGradient;
+    ctx.fill();
+
+    ctx.strokeStyle = C.outline;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // ---------------------------------------------------------
+    // 5. BELLY – CREAM UNDERSIDE
+    // Follows the real lower surface of the snake
+    // ---------------------------------------------------------
+
+    for (let i = 0; i < steps; i++) {
+        const p0 = spine[i];
+        const p1 = spine[i + 1];
+
+        const f0 = getFrame(i);
+        const f1 = getFrame(i + 1);
+
+        ctx.strokeStyle = C.bellyShade;
+        ctx.lineWidth = Math.max(
+            1.5,
+            p1.radius * 1.02
+        );
+
         ctx.beginPath();
-        ctx.moveTo(0, -4);
-        ctx.lineTo(0, -28);
+
+        ctx.moveTo(
+            p0.x + f0.dx * p0.radius * 0.57,
+            p0.y + f0.dy * p0.radius * 0.57
+        );
+
+        ctx.lineTo(
+            p1.x + f1.dx * p1.radius * 0.57,
+            p1.y + f1.dy * p1.radius * 0.57
+        );
+
         ctx.stroke();
-        ctx.lineWidth = 3;
+
+        ctx.strokeStyle = C.belly;
+        ctx.lineWidth = Math.max(
+            1.2,
+            p1.radius * 0.76
+        );
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            p0.x + f0.dx * p0.radius * 0.59,
+            p0.y + f0.dy * p0.radius * 0.59
+        );
+
+        ctx.lineTo(
+            p1.x + f1.dx * p1.radius * 0.59,
+            p1.y + f1.dy * p1.radius * 0.59
+        );
+
+        ctx.stroke();
+    }
+
+    // Belly scales / transverse plates
+    for (let i = 8; i < steps - 3; i += 3) {
+
+        const p = spine[i];
+
+        const w = p.radius * 0.40;
+
+        ctx.strokeStyle = 'rgba(139,120,77,0.38)';
+        ctx.lineWidth = 0.8;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            p.x - w,
+            p.y + p.radius * 0.45
+        );
+
+        ctx.quadraticCurveTo(
+            p.x,
+            p.y + p.radius * 0.92,
+            p.x + w,
+            p.y + p.radius * 0.45
+        );
+
+        ctx.stroke();
+    }
+
+    // ---------------------------------------------------------
+    // 6. NATURAL SNAKE SPOTS
+    // Irregular markings on upper surface
+    // ---------------------------------------------------------
+
+    const spots = [
+        7, 13, 19, 26, 33, 40,
+        47, 54, 61, 68, 75, 82,
+        89, 96, 103
+    ];
+
+    spots.forEach((idx, n) => {
+
+        const p = spine[idx];
+        const f = getFrame(idx);
+
+        const side = n % 2 === 0 ? 0.43 : -0.38;
+
+        const sx = p.x + f.ux * p.radius * side;
+        const sy = p.y + f.uy * p.radius * side;
+
+        const spotSize = p.radius * (
+            0.24 + (n % 3) * 0.035
+        );
+
+        ctx.save();
+
+        ctx.translate(sx, sy);
+        ctx.rotate(f.angle);
+
+        ctx.fillStyle = C.spot;
+
+        ctx.beginPath();
+        ctx.ellipse(
+            0,
+            0,
+            spotSize * 1.35,
+            spotSize * 0.75,
+            0,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
         ctx.restore();
     });
 
-    // Badan wortel
-    ctx.fillStyle = '#F97316';
+    // ---------------------------------------------------------
+    // 7. SUBTLE SCALE TEXTURE
+    // Small overlapping scales, not excessive
+    // ---------------------------------------------------------
+
+    ctx.save();
+
+    for (let i = 12; i < steps - 8; i += 4) {
+
+        const p = spine[i];
+        const f = getFrame(i);
+
+        const scale = p.radius * 0.16;
+
+        ctx.fillStyle = 'rgba(224,255,174,0.17)';
+
+        ctx.beginPath();
+        ctx.ellipse(
+            p.x + f.ux * p.radius * 0.52,
+            p.y + f.uy * p.radius * 0.52,
+            scale * 1.25,
+            scale * 0.7,
+            f.angle,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+    }
+
+    ctx.restore();
+
+    // ---------------------------------------------------------
+    // 8. BACK HIGHLIGHT
+    // ---------------------------------------------------------
+
+    for (let i = 0; i < steps - 1; i++) {
+
+        const p0 = spine[i];
+        const p1 = spine[i + 1];
+
+        const f0 = getFrame(i);
+        const f1 = getFrame(i + 1);
+
+        ctx.strokeStyle = C.highlight;
+        ctx.lineWidth = Math.max(
+            0.8,
+            p1.radius * 0.15
+        );
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            p0.x + f0.ux * p0.radius * 0.77,
+            p0.y + f0.uy * p0.radius * 0.77
+        );
+
+        ctx.lineTo(
+            p1.x + f1.ux * p1.radius * 0.77,
+            p1.y + f1.uy * p1.radius * 0.77
+        );
+
+        ctx.stroke();
+    }
+
+    // ---------------------------------------------------------
+    // 9. HEAD POSITION AND DIRECTION
+    // Head follows the direction of the spine
+    // ---------------------------------------------------------
+
+    const neck = spine[steps];
+    const headFrame = getFrame(steps);
+
+    const headX = neck.x + Math.cos(headFrame.angle) * 14;
+    const headY = neck.y + Math.sin(headFrame.angle) * 14;
+
+    const headRotation = headFrame.angle - Math.PI;
+
+    ctx.save();
+
+    ctx.translate(headX, headY);
+    ctx.rotate(headRotation);
+
+    // ---------------------------------------------------------
+    // 10. FORKED TONGUE
+    // ---------------------------------------------------------
+
+    const tongueLength = 12 + tonguePulse * 12;
+    const tongueY = Math.sin(t * 9) * 1.8;
+
+    ctx.strokeStyle = C.tongueDark;
+    ctx.lineWidth = 3;
+
     ctx.beginPath();
-    ctx.moveTo(-24, -32);
-    ctx.quadraticCurveTo(0, -40, 24, -32);
-    ctx.lineTo(0, 52);
+    ctx.moveTo(-24, 5);
+    ctx.lineTo(-29, 6);
+    ctx.stroke();
+
+    if (tonguePulse > 0.12) {
+
+        ctx.strokeStyle = C.tongue;
+        ctx.lineWidth = 2.1;
+
+        ctx.beginPath();
+
+        ctx.moveTo(-28, 6);
+        ctx.lineTo(-28 - tongueLength, 7 + tongueY);
+
+        ctx.lineTo(
+            -32 - tongueLength,
+            3 + tongueY
+        );
+
+        ctx.moveTo(-28 - tongueLength, 7 + tongueY);
+
+        ctx.lineTo(
+            -33 - tongueLength,
+            12 + tongueY
+        );
+
+        ctx.stroke();
+    }
+
+    // ---------------------------------------------------------
+    // 11. HEAD SHAPE
+    // Wider rear skull, rounded snout
+    // ---------------------------------------------------------
+
+    const drawHeadPath = () => {
+        ctx.beginPath();
+
+        ctx.moveTo(-29, 4);
+
+        ctx.bezierCurveTo(
+            -31, -5,
+            -23, -12,
+            -12, -15
+        );
+
+        ctx.bezierCurveTo(
+            -3, -20,
+            11, -17,
+            19, -10
+        );
+
+        ctx.bezierCurveTo(
+            25, -5,
+            25, 5,
+            18, 12
+        );
+
+        ctx.bezierCurveTo(
+            9, 19,
+            -13, 16,
+            -29, 4
+        );
+
+        ctx.closePath();
+    };
+
+    drawHeadPath();
+
+    const headGradient = ctx.createLinearGradient(
+        -15, -19, 12, 17
+    );
+
+    headGradient.addColorStop(0, '#B8E976');
+    headGradient.addColorStop(0.3, C.bright);
+    headGradient.addColorStop(0.68, C.mid);
+    headGradient.addColorStop(1, C.dark);
+
+    ctx.fillStyle = headGradient;
+    ctx.fill();
+
+    ctx.strokeStyle = C.outline;
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+
+    // ---------------------------------------------------------
+    // 12. HEAD PATTERNS
+    // ---------------------------------------------------------
+
+    ctx.save();
+
+    ctx.fillStyle = C.spot;
+
+    ctx.beginPath();
+    ctx.ellipse(-5, -12, 4, 2.3, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(10, -12, 3.5, 2, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft head highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.30)';
+
+    ctx.beginPath();
+    ctx.ellipse(
+        -13, -9,
+        9, 2.7,
+        -0.22,
+        0,
+        Math.PI * 2
+    );
+    ctx.fill();
+
+    ctx.restore();
+
+    // ---------------------------------------------------------
+    // 13. LOWER JAW
+    // ---------------------------------------------------------
+
+    ctx.fillStyle = '#D8DDA1';
+
+    ctx.beginPath();
+    ctx.moveTo(-28, 5);
+
+    ctx.quadraticCurveTo(
+        -11, 14,
+        9, 12
+    );
+
+    ctx.quadraticCurveTo(
+        17, 12,
+        20, 8
+    );
+
+    ctx.quadraticCurveTo(
+        9, 20,
+        -15, 13
+    );
+
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
 
-    // Kilau di sisi kiri
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-    ctx.lineWidth = 3;
+    // Mouth line
+    ctx.strokeStyle = C.outline;
+    ctx.lineWidth = 1.6;
+
     ctx.beginPath();
-    ctx.moveTo(-18, -26);
-    ctx.lineTo(-7, 8);
+    ctx.moveTo(-27, 5);
+    ctx.quadraticCurveTo(-8, 12, 12, 10);
     ctx.stroke();
 
-    // Garis lekuk wortel
-    ctx.strokeStyle = '#C2410C';
-    ctx.lineWidth = 2;
-    [[14, 10], [26, 6], [36, 3]].forEach(([ly, w]) => {
+    // ---------------------------------------------------------
+    // 14. EYE SOCKET
+    // ---------------------------------------------------------
+
+    ctx.fillStyle = 'rgba(40,70,24,0.22)';
+
+    ctx.beginPath();
+    ctx.ellipse(-5, -9, 9, 9, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eye
+    ctx.save();
+    ctx.translate(-5, -9);
+
+    if (isBlinking) {
+
+        ctx.strokeStyle = C.outline;
+        ctx.lineWidth = 2.8;
+
         ctx.beginPath();
-        ctx.moveTo(-w / 2 - 2, ly);
-        ctx.lineTo(-w / 2 + 4, ly + 1);
-        ctx.moveTo(w / 2 + 2, ly - 4);
-        ctx.lineTo(w / 2 - 4, ly - 3);
+        ctx.moveTo(-6, 0);
+        ctx.quadraticCurveTo(0, 3, 6, 0);
         ctx.stroke();
-    });
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#1E293B';
+
+    } else {
+
+        ctx.fillStyle = '#FFFDF0';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 6.8, 7.4, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = C.outline;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Amber iris
+        ctx.fillStyle = C.eye;
+
+        ctx.beginPath();
+        ctx.ellipse(
+            -0.5, 0.5,
+            4.3, 5.4,
+            0,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        // Vertical snake pupil
+        ctx.fillStyle = C.pupil;
+
+        ctx.beginPath();
+        ctx.ellipse(
+            -0.5, 0.5,
+            1.35, 4.1,
+            0,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        // Eye sparkle
+        ctx.fillStyle = '#FFFFFF';
+
+        ctx.beginPath();
+        ctx.arc(-2.3, -2.2, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+
+    // ---------------------------------------------------------
+    // 15. EYEBROW / UPPER EYE RIDGE
+    // ---------------------------------------------------------
+
+    ctx.strokeStyle = C.outline;
+    ctx.lineWidth = 2.6;
+
+    ctx.beginPath();
+
+    ctx.moveTo(-12, -15);
+
+    ctx.quadraticCurveTo(
+        -5, -21,
+        3, -15
+    );
+
+    ctx.stroke();
+
+    // ---------------------------------------------------------
+    // 16. NOSTRILS
+    // ---------------------------------------------------------
+
+    ctx.fillStyle = C.deep;
+
+    ctx.beginPath();
+    ctx.ellipse(-23, 0, 1.7, 1.2, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+
+    ctx.beginPath();
+    ctx.arc(-23.5, -0.6, 0.55, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ---------------------------------------------------------
+    // 17. CHEEK DETAIL
+    // ---------------------------------------------------------
+
+    ctx.fillStyle = 'rgba(237,143,117,0.27)';
+
+    ctx.beginPath();
+    ctx.ellipse(-15, 6, 4, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+    ctx.restore();
+
+                 } else if (id === 'vas') {
+                    // Vas Bunga Biru Realistis & Lucu Sesuai Referensi Gambar
+                    const breeze = Math.sin(t * 2.8) * 0.045;
+                    const flowerBob = Math.sin(t * 3.6) * 1.8;
+
+                    const outline = '#1E293B';
+                    const vaseLight = '#7CC4F8';
+                    const vaseMid = '#54A5E5';
+                    const vaseShadow = '#347BB8';
+                    const vaseRimLight = '#A8D8FC';
+                    const leafBright = '#4DA854';
+                    const leafMid = '#2E8540';
+                    const leafDark = '#1E6230';
+                    const flowerOrange = '#F7A84B';
+                    const flowerPeach = '#FBC272';
+                    const flowerCenter = '#FFF3B0';
+
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Bayangan lembut di bawah alas vas
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 62, 34, 6.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Helper menggambar helai daun panjang berurat halus
+                    const drawFoliageLeaf = (baseX, baseY, angle, len, maxW, fillCol, veinCol, droop = 0) => {
+                        ctx.save();
+                        ctx.translate(baseX, baseY);
+                        ctx.rotate(angle + breeze * (0.6 + Math.abs(angle) * 0.5));
+
+                        ctx.fillStyle = fillCol;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 2.2;
+
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.bezierCurveTo(
+                            -maxW * 0.65, -len * 0.35 + droop * 0.4,
+                            -maxW * 0.42, -len * 0.78 + droop * 0.8,
+                            0, -len + droop
+                        );
+                        ctx.bezierCurveTo(
+                            maxW * 0.42, -len * 0.78 + droop * 0.8,
+                            maxW * 0.65, -len * 0.35 + droop * 0.4,
+                            0, 0
+                        );
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Tulang daun utama & urat daun menyirip halus
+                        ctx.strokeStyle = veinCol;
+                        ctx.lineWidth = 1.15;
+                        ctx.beginPath();
+                        ctx.moveTo(0, -3);
+                        ctx.quadraticCurveTo(maxW * 0.04, -len * 0.48 + droop * 0.5, 0, -len * 0.86 + droop * 0.85);
+                        ctx.stroke();
+
+                        const ribCount = 5;
+                        for (let r = 1; r <= ribCount; r++) {
+                            const frac = r / (ribCount + 1);
+                            const ry = -len * frac + droop * frac * 0.75;
+                            const rw = maxW * 0.32 * Math.sin(frac * Math.PI);
+                            ctx.beginPath();
+                            ctx.moveTo(0, ry);
+                            ctx.lineTo(-rw, ry - 4);
+                            ctx.moveTo(0, ry);
+                            ctx.lineTo(rw, ry - 4);
+                            ctx.stroke();
+                        }
+
+                        ctx.restore();
+                    };
+
+                    // Helper menggambar bunga kecil 5 kelopak lucu
+                    const drawSmallBlossom = (fx, fy, radius, rot, phase = 0) => {
+                        const sway = Math.sin(t * 3.8 + phase) * 0.08;
+                        ctx.save();
+                        ctx.translate(fx, fy + flowerBob * 0.5);
+                        ctx.rotate(rot + sway);
+
+                        for (let p = 0; p < 5; p++) {
+                            const pAng = (p / 5) * Math.PI * 2;
+                            ctx.save();
+                            ctx.rotate(pAng);
+
+                            const pGrad = ctx.createRadialGradient(0, -radius * 0.4, 1, 0, -radius * 0.65, radius * 0.7);
+                            pGrad.addColorStop(0, flowerPeach);
+                            pGrad.addColorStop(1, flowerOrange);
+
+                            ctx.fillStyle = pGrad;
+                            ctx.strokeStyle = outline;
+                            ctx.lineWidth = 1.7;
+                            ctx.beginPath();
+                            ctx.ellipse(0, -radius * 0.62, radius * 0.36, radius * 0.48, 0, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.stroke();
+                            ctx.restore();
+                        }
+
+                        // Pusat bunga kuning cerah
+                        ctx.fillStyle = flowerCenter;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, radius * 0.25, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.restore();
+                    };
+
+                    // 2. Rumpun daun lapis belakang (lebih gelap agar berdimensi)
+                    drawFoliageLeaf(-6, -12, -0.34, 78, 17, leafDark, 'rgba(255,255,255,0.22)');
+                    drawFoliageLeaf(4, -12, -0.06, 84, 16, leafDark, 'rgba(255,255,255,0.22)');
+                    drawFoliageLeaf(10, -12, 0.24, 88, 16, leafDark, 'rgba(255,255,255,0.22)');
+                    drawFoliageLeaf(16, -12, 0.44, 72, 15, leafMid, 'rgba(255,255,255,0.25)');
+
+                    // 3. Rumpun daun lapis tengah & depan
+                    drawFoliageLeaf(-12, -12, -0.52, 74, 17, leafMid, 'rgba(255,255,255,0.28)');
+                    drawFoliageLeaf(-2, -12, -0.20, 76, 16, leafMid, 'rgba(255,255,255,0.28)');
+                    drawFoliageLeaf(8, -12, 0.12, 64, 15, leafBright, 'rgba(255,255,255,0.32)');
+                    drawFoliageLeaf(18, -12, 0.56, 62, 14, leafBright, 'rgba(255,255,255,0.32)');
+
+                    // Daun melengkung ke bawah di sisi kiri sesuai gambar
+                    ctx.save();
+                    ctx.translate(-15, -14);
+                    ctx.rotate(-0.68 + breeze * 0.7);
+                    ctx.fillStyle = leafMid;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(-10, -18, -24, -16, -28, 4);
+                    ctx.bezierCurveTo(-30, 14, -22, 22, -18, 24);
+                    ctx.bezierCurveTo(-16, 12, -12, 4, 0, 0);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+                    ctx.lineWidth = 1.1;
+                    ctx.beginPath();
+                    ctx.moveTo(-2, -2);
+                    ctx.quadraticCurveTo(-18, -10, -21, 16);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Daun pendek membulat di pangkal kiri & kanan
+                    drawFoliageLeaf(-14, -10, -0.95, 28, 13, leafMid, 'rgba(255,255,255,0.25)');
+                    drawFoliageLeaf(15, -10, 0.92, 30, 13, leafMid, 'rgba(255,255,255,0.25)');
+
+                    // 4. Bunga-bunga kecil oranye tersebar di antara daun
+                    drawSmallBlossom(21, -56, 11.5, 0.2, 0.4);
+                    drawSmallBlossom(5, -52, 7.2, -0.3, 1.2);
+                    drawSmallBlossom(-19, -36, 6.5, 0.5, 2.0);
+                    drawSmallBlossom(-17, -28, 5.2, -0.2, 2.7);
+                    drawSmallBlossom(23, -34, 8.5, 0.1, 1.6);
+                    drawSmallBlossom(26, -21, 6.2, 0.4, 3.1);
+                    drawSmallBlossom(-12, -14, 10.5, -0.25, 0.9);
+                    drawSmallBlossom(-4, -5, 5.5, 0.3, 2.3);
+                    drawSmallBlossom(18, -6, 8.2, -0.15, 1.8);
+
+                    // 5. Badan vas keramik biru muda berdimensi 3D
+                    const drawVasBodyPath = () => {
+                        ctx.beginPath();
+                        // Bibir atas vas
+                        ctx.moveTo(-20, -12);
+                        ctx.lineTo(20, -12);
+                        ctx.quadraticCurveTo(23, -12, 23, -8);
+                        ctx.quadraticCurveTo(23, -4, 17, -3);
+                        // Leher ramping menyempit lalu melebar ke tubuh bulat-lonjong
+                        ctx.bezierCurveTo(13, 6, 33, 14, 33, 36);
+                        ctx.bezierCurveTo(33, 52, 20, 60, 12, 61);
+                        ctx.lineTo(-12, 61);
+                        ctx.bezierCurveTo(-20, 60, -33, 52, -33, 36);
+                        ctx.bezierCurveTo(-33, 14, -13, 6, -17, -3);
+                        ctx.quadraticCurveTo(-23, -4, -23, -8);
+                        ctx.quadraticCurveTo(-23, -12, -20, -12);
+                        ctx.closePath();
+                    };
+
+                    ctx.save();
+                    drawVasBodyPath();
+
+                    // Gradasi keramik utama dari kiri terang ke kanan teduh
+                    const vasGrad = ctx.createLinearGradient(-34, 0, 34, 0);
+                    vasGrad.addColorStop(0, vaseLight);
+                    vasGrad.addColorStop(0.28, vaseRimLight);
+                    vasGrad.addColorStop(0.62, vaseMid);
+                    vasGrad.addColorStop(1, vaseShadow);
+                    ctx.fillStyle = vasGrad;
+                    ctx.fill();
+                    ctx.clip();
+
+                    // Bayangan lengkung di sisi kanan vas
+                    ctx.fillStyle = 'rgba(23, 58, 94, 0.24)';
+                    ctx.beginPath();
+                    ctx.ellipse(24, 32, 16, 36, 0.08, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Bayangan di bawah bibir vas
+                    ctx.fillStyle = 'rgba(23, 58, 94, 0.16)';
+                    ctx.fillRect(-26, -3, 52, 7);
+
+                    // Strip bibir atas biru muda cerah
+                    ctx.fillStyle = vaseRimLight;
+                    ctx.fillRect(-25, -13, 50, 9.5);
+
+                    // Alas bawah vas yang lebih gelap
+                    ctx.fillStyle = vaseShadow;
+                    ctx.fillRect(-35, 56, 70, 7);
+
+                    // Kilau specular memanjang di sisi kiri vas keramik
+                    const shineGrad = ctx.createLinearGradient(-22, 4, -10, 52);
+                    shineGrad.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+                    shineGrad.addColorStop(0.6, 'rgba(255, 255, 255, 0.25)');
+                    shineGrad.addColorStop(1, 'rgba(255, 255, 255, 0.05)');
+                    ctx.fillStyle = shineGrad;
+                    ctx.beginPath();
+                    ctx.ellipse(-15, 28, 5.5, 22, -0.14, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore();
+
+                    // Garis batas bibir atas & garis luar vas yang rapi
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(-22, -3.5);
+                    ctx.quadraticCurveTo(0, -1, 22, -3.5);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.2;
+                    drawVasBodyPath();
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                 } else if (id === 'wortel' || id === 'carrot') {
+                    // Wortel Lucu & Menggemaskan Sesuai Referensi Gambar (Kawaii Carrot)
+                    const bob = Math.sin(t * 3.8) * 2.5;
+                    const sway = Math.sin(t * 4.2) * 0.045;
+                    const blink = (t * 0.85) % 1 > 0.94;
+
+                    const outline = '#1A110B';
+                    const carrotLight = '#FF841C';
+                    const carrotMain = '#F97316';
+                    const carrotShadow = '#EA580C';
+                    const leafGreen = '#15803D';
+                    const leafLight = '#22C55E';
+                    const cheekPink = '#FB7185';
+
+                    ctx.save();
+                    ctx.translate(0, bob);
+                    ctx.rotate(0.12); // sedikit miring sesuai referensi gambar
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Bayangan lembut di bawah wortel
+                    ctx.fillStyle = 'rgba(30, 41, 59, 0.16)';
+                    ctx.beginPath();
+                    ctx.ellipse(-8, 62, 16, 5, 0.1, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 2. Daun hijau bergerigi rimbun di bagian atas (3 cabang utama)
+                    ctx.save();
+                    ctx.translate(6, -26);
+                    ctx.rotate(sway);
+
+                    const drawCarrotLeaf = (lx, ly, scaleX, scaleY, rot) => {
+                        ctx.save();
+                        ctx.translate(lx, ly);
+                        ctx.scale(scaleX, scaleY);
+                        ctx.rotate(rot);
+
+                        ctx.fillStyle = leafLight;
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 3.2;
+
+                        // Pola daun bergerigi khas daun wortel
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.quadraticCurveTo(-7, -4, -10, -10);
+                        ctx.quadraticCurveTo(-14, -10, -12, -18);
+                        ctx.quadraticCurveTo(-18, -19, -13, -26);
+                        ctx.quadraticCurveTo(-16, -28, -10, -32);
+                        ctx.quadraticCurveTo(-12, -35, -5, -39);
+                        ctx.quadraticCurveTo(-7, -43, 0, -46); // pucuk atas
+                        ctx.quadraticCurveTo(7, -43, 5, -39);
+                        ctx.quadraticCurveTo(12, -35, 10, -32);
+                        ctx.quadraticCurveTo(16, -28, 13, -26);
+                        ctx.quadraticCurveTo(18, -19, 12, -18);
+                        ctx.quadraticCurveTo(14, -10, 10, -10);
+                        ctx.quadraticCurveTo(7, -4, 0, 0);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Garis tulang daun di tengah
+                        ctx.strokeStyle = leafGreen;
+                        ctx.lineWidth = 2.0;
+                        ctx.beginPath();
+                        ctx.moveTo(0, -2);
+                        ctx.quadraticCurveTo(1, -18, 0, -38);
+                        ctx.moveTo(-1, -12); ctx.quadraticCurveTo(-5, -16, -9, -20);
+                        ctx.moveTo(1, -12);  ctx.quadraticCurveTo(5, -16, 9, -20);
+                        ctx.moveTo(-1, -22); ctx.quadraticCurveTo(-6, -26, -11, -30);
+                        ctx.moveTo(1, -22);  ctx.quadraticCurveTo(6, -26, 11, -30);
+                        ctx.stroke();
+
+                        ctx.restore();
+                    };
+
+                    // Daun belakang kiri & kanan
+                    drawCarrotLeaf(-11, -4, 0.9, 0.85, -0.45);
+                    drawCarrotLeaf(12, -3, 0.85, 0.82, 0.52);
+
+                    // Daun utama tengah atas
+                    drawCarrotLeaf(0, -6, 1.05, 1.05, 0.04);
+
+                    ctx.restore();
+
+                    // 3. Badan wortel (mengerucut ke bawah, agak melengkung manis)
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(-23, -24);
+                    ctx.quadraticCurveTo(0, -30, 24, -22);
+                    ctx.quadraticCurveTo(28, -10, 24, 6);
+                    ctx.bezierCurveTo(14, 28, -8, 54, -18, 64); // ujung bawah runcing membulat
+                    ctx.quadraticCurveTo(-24, 65, -24, 58);
+                    ctx.bezierCurveTo(-20, 48, -25, 20, -26, -2);
+                    ctx.quadraticCurveTo(-26, -14, -23, -24);
+                    ctx.closePath();
+
+                    const carrotGrad = ctx.createLinearGradient(-26, -26, 26, 62);
+                    carrotGrad.addColorStop(0, carrotLight);
+                    carrotGrad.addColorStop(0.5, carrotMain);
+                    carrotGrad.addColorStop(1, carrotShadow);
+                    ctx.fillStyle = carrotGrad;
+                    ctx.fill();
+                    ctx.clip();
+
+                    // Highlight halus di sisi kiri badan wortel
+                    ctx.fillStyle = 'rgba(255, 251, 235, 0.22)';
+                    ctx.beginPath();
+                    ctx.ellipse(-14, 12, 6, 36, -0.15, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore();
+
+                    // Garis luar tubuh wortel
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.6;
+                    ctx.beginPath();
+                    ctx.moveTo(-23, -24);
+                    ctx.quadraticCurveTo(0, -30, 24, -22);
+                    ctx.quadraticCurveTo(28, -10, 24, 6);
+                    ctx.bezierCurveTo(14, 28, -8, 54, -18, 64);
+                    ctx.quadraticCurveTo(-24, 65, -24, 58);
+                    ctx.bezierCurveTo(-20, 48, -25, 20, -26, -2);
+                    ctx.quadraticCurveTo(-26, -14, -23, -24);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // 4. Garis-garis tekstur wortel khas (horizontal melengkung tipis)
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.2;
+                    [
+                        [-21, -19, -4, -19],
+                        [14, -11, 24, -10],
+                        [-25, 14, -12, 16],
+                        [10, 18, 20, 19],
+                        [-23, 36, -15, 37],
+                        [-21, 48, -14, 48]
+                    ].forEach(([x1, y1, x2, y2]) => {
+                        ctx.beginPath();
+                        ctx.moveTo(x1, y1);
+                        ctx.quadraticCurveTo((x1 + x2) * 0.5, (y1 + y2) * 0.5 + 1.2, x2, y2);
+                        ctx.stroke();
+                    });
+
+                    // 5. Wajah imut (mata besar berbinar, pipi merona, senyum manis)
+                    const faceY = -10;
+
+                    // Pipi merona merah muda
+                    ctx.fillStyle = cheekPink;
+                    ctx.globalAlpha = 0.65;
+                    ctx.beginPath();
+                    ctx.ellipse(-16, faceY + 4, 4.2, 2.5, 0, 0, Math.PI * 2);
+                    ctx.ellipse(15, faceY + 4, 4.2, 2.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+
+                    // Mata bulat hitam besar
+                    const drawCarrotEye = (ex, ey) => {
+                        if (blink) {
+                            ctx.strokeStyle = outline;
+                            ctx.lineWidth = 3.2;
+                            ctx.beginPath();
+                            ctx.moveTo(ex - 4.5, ey);
+                            ctx.lineTo(ex + 4.5, ey);
+                            ctx.stroke();
+                            return;
+                        }
+                        ctx.fillStyle = outline;
+                        ctx.beginPath();
+                        ctx.arc(ex, ey, 5.2, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Dua titik kilau putih
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.beginPath();
+                        ctx.arc(ex - 1.5, ey - 1.5, 1.8, 0, Math.PI * 2);
+                        ctx.arc(ex + 1.8, ey + 1.6, 0.8, 0, Math.PI * 2);
+                        ctx.fill();
+                    };
+
+                    drawCarrotEye(-11, faceY);
+                    drawCarrotEye(10, faceY);
+
+                    // Mulut senyum kecil menggemaskan
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.arc(-0.5, faceY + 3.2, 2.5, 0.1 * Math.PI, 0.9 * Math.PI);
+                    ctx.stroke();
+
+                    ctx.restore();
+
 
 
                 } else if (id === 'xilofon') {
-    // Xilofon Warna-Warni Collage (versi lucu)
-    const barCols = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#38BDF8', '#A855F7'];
-    const k = (Date.now() / 320) % 10; // 0-6 = bilah yang sedang dipukul, 6-10 = jeda
-    const playing = Math.floor(k);
-    const frac = k % 1;
+                // Xilofon Warna-Warni Collage (versi lucu)
+                const barCols = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#38BDF8', '#A855F7'];
+                const k = (Date.now() / 320) % 10; // 0-6 = bilah yang sedang dipukul, 6-10 = jeda
+                const playing = Math.floor(k);
+                const frac = k % 1;
+            
+                // Rangka kayu (di belakang bilah)
+                ctx.fillStyle = '#B45309';
+                [-20, 20].forEach((ry) => {
+                    ctx.beginPath();
+                    ctx.roundRect(-66, ry - 4, 132, 8, 4);
+                    ctx.fill();
+                    ctx.stroke();
+                });
+            
+                barCols.forEach((col, i) => {
+                    const bx = -50 + i * 20;
+                    const h = 68 - i * 5;
+                    const isPlaying = i === playing;
+                    const lift = isPlaying ? -7 * Math.sin(frac * Math.PI) : 0;
+            
+                    // Bilah
+                    ctx.fillStyle = col;
+                    ctx.beginPath();
+                    ctx.roundRect(bx - 7, -h / 2 + lift, 14, h, 5);
+                    ctx.fill();
+                    ctx.stroke();
+            
+                    // Kilau
+                    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                    ctx.beginPath();
+                    ctx.roundRect(bx - 4.5, -h / 2 + 4 + lift, 3, h - 10, 2);
+                    ctx.fill();
+            
+                    // Baut di rangka
+                    ctx.fillStyle = '#FFFBEB';
+                    [-20, 20].forEach((ry) => {
+                        ctx.beginPath();
+                        ctx.arc(bx, ry + lift, 1.8, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+            
+                });
+            
+                // Pemukul dan nada musik di bilah yang sedang dimainkan
+                if (playing < 6) {
+                    const bx = -50 + playing * 20;
+                    const h = 68 - playing * 5;
+                    const top = -h / 2 - 7 * Math.sin(frac * Math.PI);
+                    const hit = Math.sin(frac * Math.PI);
+            
+                    // Pemukul
+                    ctx.beginPath();
+                    ctx.moveTo(bx + 20, top - 34 + hit * 10);
+                    ctx.lineTo(bx, top - 6 + hit * 4);
+                    ctx.stroke();
+                    ctx.fillStyle = '#FFFBEB';
+                    ctx.beginPath();
+                    ctx.arc(bx, top - 6 + hit * 4, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+            
+                    // Nada naik pelan
+                    ctx.save();
+                    ctx.globalAlpha = 1 - frac;
+                    ctx.fillStyle = barCols[playing];
+                    ctx.font = '700 18px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('\u266A', bx - 16, top - 12 - frac * 18);
+                    ctx.restore();
 
-    // Rangka kayu (di belakang bilah)
-    ctx.fillStyle = '#B45309';
-    [-20, 20].forEach((ry) => {
-        ctx.beginPath();
-        ctx.roundRect(-66, ry - 4, 132, 8, 4);
-        ctx.fill();
-        ctx.stroke();
-    });
+                 
+} else if (id === 'yoyo') {
+    // YOYO: DIGENGGAM -> DILEMPAR -> NAIK TURUN BERULANG
 
-    barCols.forEach((col, i) => {
-        const bx = -50 + i * 20;
-        const h = 68 - i * 5;
-        const isPlaying = i === playing;
-        const lift = isPlaying ? -7 * Math.sin(frac * Math.PI) : 0;
+    const period = 4.2;
+    const cycle = (t % period) / period;
 
-        // Bilah
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.roundRect(bx - 7, -h / 2 + lift, 14, h, 5);
-        ctx.fill();
-        ctx.stroke();
+    // Posisi dan gerakan tangan
+    let handY = -38;
+    let handTilt = 0;
+    let gripAmount = 1;
 
-        // Kilau
-        ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.beginPath();
-        ctx.roundRect(bx - 4.5, -h / 2 + 4 + lift, 3, h - 10, 2);
-        ctx.fill();
+    // Posisi yoyo
+    let yoyoX = -8;
+    let yoyoY = 18;
+    let spinAngle = 0;
 
-        // Baut di rangka
-        ctx.fillStyle = '#FFFBEB';
-        [-20, 20].forEach((ry) => {
-            ctx.beginPath();
-            ctx.arc(bx, ry + lift, 1.8, 0, Math.PI * 2);
-            ctx.fill();
-        });
+    // Titik tempat tali dipegang jari
+    const fingerLoopX = -16;
+    const fingerLoopY = handY + 18;
 
-    });
+    // Fase 1: tangan menggenggam tali sebelum melempar
+    if (cycle < 0.18) {
+        const p = cycle / 0.18;
+        const ease = p * p * (3 - 2 * p);
 
-    // Pemukul dan nada musik di bilah yang sedang dimainkan
-    if (playing < 6) {
-        const bx = -50 + playing * 20;
-        const h = 68 - playing * 5;
-        const top = -h / 2 - 7 * Math.sin(frac * Math.PI);
-        const hit = Math.sin(frac * Math.PI);
+        gripAmount = 1;
+        handY = -38 + Math.sin(p * Math.PI) * 1.5;
+        handTilt = -0.04 + ease * 0.04;
 
-        // Pemukul
-        ctx.beginPath();
-        ctx.moveTo(bx + 20, top - 34 + hit * 10);
-        ctx.lineTo(bx, top - 6 + hit * 4);
-        ctx.stroke();
-        ctx.fillStyle = '#FFFBEB';
-        ctx.beginPath();
-        ctx.arc(bx, top - 6 + hit * 4, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Nada naik pelan
-        ctx.save();
-        ctx.globalAlpha = 1 - frac;
-        ctx.fillStyle = barCols[playing];
-        ctx.font = '700 18px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('\u266A', bx - 16, top - 12 - frac * 18);
-        ctx.restore();
+        yoyoX = -8;
+        yoyoY = 18 + Math.sin(p * Math.PI) * 1.5;
+        spinAngle = 0;
     }
 
-                } else if (id === 'yoyo') {
-                    // Tali & Yoyo Berputar
-                    ctx.strokeStyle = '#F8FAFC';
-                    ctx.lineWidth = 3.5;
-                    ctx.beginPath();
-                    ctx.moveTo(0, -28);
-                    ctx.lineTo(0, -240);
-                    ctx.stroke();
+    // Fase 2: tangan mengayun dan melempar yoyo ke bawah
+    else if (cycle < 0.42) {
+        const p = (cycle - 0.18) / 0.24;
+        const ease = p * p * (3 - 2 * p);
 
-                    ctx.strokeStyle = '#1E293B';
-                    ctx.lineWidth = 4;
-                    ctx.fillStyle = '#EC4899';
-                    ctx.beginPath();
-                    ctx.arc(0, 0, 32, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
+        gripAmount = 1 - Math.min(1, p * 1.8);
 
-                    ctx.fillStyle = '#FACC15';
-                    ctx.beginPath();
-                    ctx.arc(0, 0, 14, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
+        handY = -38 + Math.sin(p * Math.PI) * 5;
+        handTilt = -0.04 + p * 0.17;
+
+        yoyoX = -8 + Math.sin(p * Math.PI) * 3;
+        yoyoY = 18 + ease * 58;
+
+        spinAngle = ease * Math.PI * 8;
+    }
+
+    // Fase 3: yoyo mencapai posisi paling bawah
+    else if (cycle < 0.48) {
+        const p = (cycle - 0.42) / 0.06;
+
+        gripAmount = 0;
+        handY = -38;
+        handTilt = 0.13;
+
+        yoyoX = -8;
+        yoyoY = 76 - Math.sin(p * Math.PI) * 2;
+
+        spinAngle = Math.PI * 8 + p * Math.PI * 2;
+    }
+
+    // Fase 4: yoyo dimainkan naik-turun berulang
+    else {
+        const p = (cycle - 0.48) / 0.52;
+
+        gripAmount = 0;
+
+        // Tangan sedikit bergerak mengikuti tarikan tali
+        handY = -38 + Math.sin(p * Math.PI * 6) * 1.5;
+        handTilt = 0.10 + Math.sin(p * Math.PI * 6) * 0.035;
+
+        // Gerakan naik-turun dengan beberapa pantulan
+        const wave = Math.sin(p * Math.PI * 5);
+
+        // Nilai 0 = paling bawah, 1 = paling atas
+        const heightFactor = (1 - Math.cos(p * Math.PI * 5)) / 2;
+
+        // Gerakan yoyo dari bawah ke atas lalu kembali ke bawah
+        yoyoY = 76 - heightFactor * 52;
+
+        // Sedikit gerakan horizontal agar tidak kaku
+        yoyoX = -8 + Math.sin(p * Math.PI * 5) * 2.2;
+
+        // Putaran yoyo semakin cepat saat bergerak
+        spinAngle = Math.PI * 10 + p * Math.PI * 18;
+    }
+
+    // Warna
+    const outline = '#1F0F24';
+    const skinMain = '#C97B52';
+    const skinShade = '#A95C36';
+    const skinLight = '#DE946C';
+
+    const yoyoRim = '#F4B062';
+    const yoyoFace = '#13B3A8';
+    const starGold = '#F5B869';
+    const starShadow = '#E09746';
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // =========================================
+    // 1. TALI YOYO
+    // =========================================
+
+    // Posisi tali mengikuti gerakan yoyo
+    const anchorX = fingerLoopX - 2;
+    const anchorY = fingerLoopY + 12;
+
+    const cordAttachX = yoyoX + 2;
+    const cordAttachY = yoyoY - 21;
+
+    // Tali sedikit melengkung ketika yoyo bergerak
+    const cordMidX = (anchorX + cordAttachX) / 2 +
+        Math.sin(spinAngle * 0.12) * 2;
+
+    const cordMidY = (anchorY + cordAttachY) / 2;
+
+    // Bayangan tali
+    ctx.strokeStyle = 'rgba(31,15,36,0.25)';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(anchorX, anchorY);
+    ctx.quadraticCurveTo(
+        cordMidX,
+        cordMidY,
+        cordAttachX,
+        cordAttachY
+    );
+    ctx.stroke();
+
+    // Tali utama
+    ctx.strokeStyle = '#F7E6C9';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(anchorX, anchorY);
+    ctx.quadraticCurveTo(
+        cordMidX,
+        cordMidY,
+        cordAttachX,
+        cordAttachY
+    );
+    ctx.stroke();
+
+    // =========================================
+    // 2. YOYO
+    // =========================================
+
+    ctx.save();
+    ctx.translate(yoyoX, yoyoY);
+
+    // Sedikit rotasi seluruh badan yoyo
+    ctx.rotate(spinAngle * 0.12);
+
+    const rOuter = 23;
+    const rInner = 16;
+
+    // Bayangan kecil pada yoyo
+    ctx.fillStyle = 'rgba(31,15,36,0.15)';
+    ctx.beginPath();
+    ctx.ellipse(2, 3, 23, 21, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cakram luar
+    const rimGrad = ctx.createLinearGradient(-20, -20, 20, 20);
+    rimGrad.addColorStop(0, '#FFD18A');
+    rimGrad.addColorStop(1, yoyoRim);
+
+    ctx.fillStyle = rimGrad;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 3.2;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, rOuter, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cakram dalam
+    const faceGrad = ctx.createLinearGradient(-15, -15, 15, 15);
+    faceGrad.addColorStop(0, '#51D6C8');
+    faceGrad.addColorStop(1, yoyoFace);
+
+    ctx.fillStyle = faceGrad;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.8;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, rInner, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Kilauan pada permukaan yoyo
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(-6, -8, 5, 2.5, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bintang tengah
+    ctx.save();
+    ctx.rotate(spinAngle);
+
+    const drawStar = (outerR, innerR) => {
+        ctx.beginPath();
+
+        for (let i = 0; i < 10; i++) {
+            const radius = i % 2 === 0 ? outerR : innerR;
+            const angle = -Math.PI / 2 + i * Math.PI / 5;
+
+            const px = Math.cos(angle) * radius;
+            const py = Math.sin(angle) * radius;
+
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+
+        ctx.closePath();
+    };
+
+    // Bayangan bintang
+    ctx.fillStyle = starShadow;
+    drawStar(9.2, 4.2);
+    ctx.save();
+    ctx.translate(1.4, 1.5);
+    ctx.fill();
+    ctx.restore();
+
+    // Bintang utama
+    ctx.fillStyle = starGold;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.2;
+
+    drawStar(9.2, 4.2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+    ctx.restore();
+
+    // =========================================
+    // 3. TANGAN MENGGENGGAM TALI
+    // =========================================
+
+    ctx.save();
+    ctx.translate(6, handY);
+    ctx.rotate(handTilt);
+
+    // Ketika menggenggam, jari-jari lebih melengkung
+    const curl = gripAmount;
+
+    // Lengan dan telapak tangan
+    ctx.beginPath();
+    ctx.moveTo(6, -26);
+    ctx.lineTo(34, -18);
+
+    ctx.bezierCurveTo(29, -5, 24, 5, 26, 13);
+
+    // Ibu jari melingkar ke arah tali
+    ctx.bezierCurveTo(
+        35 - curl * 8, 17,
+        30 - curl * 12, 26,
+        18 - curl * 5, 20
+    );
+
+    // Telunjuk
+    ctx.bezierCurveTo(
+        15, 30 - curl * 4,
+        10, 38 - curl * 5,
+        4, 35 - curl * 4
+    );
+
+    ctx.bezierCurveTo(0, 32, 3, 23, 4, 15);
+
+    // Jari tengah
+    ctx.bezierCurveTo(
+        -3, 29 - curl * 4,
+        -8, 37 - curl * 5,
+        -14, 34 - curl * 4
+    );
+
+    ctx.bezierCurveTo(-18, 31, -13, 21, -10, 13);
+
+    // Jari manis
+    ctx.bezierCurveTo(
+        -20, 26 - curl * 3,
+        -25, 33 - curl * 4,
+        -30, 29 - curl * 3
+    );
+
+    ctx.bezierCurveTo(-33, 25, -25, 16, -19, 10);
+
+    // Kelingking
+    ctx.bezierCurveTo(
+        -34, 15,
+        -41, 20,
+        -44, 15
+    );
+
+    ctx.bezierCurveTo(-44, 10, -32, 7, -22, 5);
+
+    // Kembali ke pergelangan
+    ctx.bezierCurveTo(-14, -6, -3, -16, 6, -26);
+    ctx.closePath();
+
+    // Gradasi kulit
+    const handGrad = ctx.createLinearGradient(-28, -22, 30, 28);
+    handGrad.addColorStop(0, skinLight);
+    handGrad.addColorStop(0.55, skinMain);
+    handGrad.addColorStop(1, skinShade);
+
+    ctx.fillStyle = handGrad;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 3;
+
+    ctx.fill();
+    ctx.stroke();
+
+    // Garis lipatan telapak
+    ctx.strokeStyle = 'rgba(85,39,29,0.55)';
+    ctx.lineWidth = 1.6;
+
+    ctx.beginPath();
+    ctx.moveTo(-18, 9);
+    ctx.quadraticCurveTo(-7, 15, 7, 12);
+    ctx.stroke();
+
+    // Garis ruas jari
+    ctx.beginPath();
+    ctx.moveTo(-29, 21);
+    ctx.quadraticCurveTo(-24, 23, -20, 20);
+
+    ctx.moveTo(-15, 26);
+    ctx.quadraticCurveTo(-10, 28, -6, 25);
+
+    ctx.moveTo(0, 26);
+    ctx.quadraticCurveTo(5, 28, 9, 25);
+    ctx.stroke();
+
+    // Lipatan ibu jari saat menggenggam
+    ctx.globalAlpha = 0.3 + gripAmount * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(10, 15);
+    ctx.quadraticCurveTo(20, 19, 25, 14);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Tali kecil yang melingkar di jari
+    ctx.strokeStyle = '#F7E6C9';
+    ctx.lineWidth = 2.2;
+
+    ctx.beginPath();
+    ctx.ellipse(
+        fingerLoopX - 6,
+        18,
+        5.5,
+        8,
+        -0.25,
+        0,
+        Math.PI * 2
+    );
+    ctx.stroke();
+
+    ctx.restore();
+    ctx.restore();
+
+
+               
 
                 } else if (id === 'zebra') {
     // Zebra Belang Hitam-Putih Collage (versi lucu)
