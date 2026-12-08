@@ -7,166 +7,374 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+
+   <!-- Elemen Audio BGM Sumber Kebenaran (Default lagu.mp3 + File Input Lokal) -->
     <audio id="bgm" src="lagu.mp3" preload="auto" crossorigin="anonymous"></audio>
 
+    <!-- =======================================================================
+         WORKSPACE SPLIT: KIRI STAGE 16:9 + TRANSPORT, KANAN PANEL EDITOR
+         ======================================================================= -->
     <div class="app-workspace">
+
+        <!-- KOLOM KIRI: CANVAS VIDEO 16:9 & KONTROL TRANSPORT -->
         <div class="stage-column">
             <div class="canvas-stage-wrapper" id="stageWrapper">
                 <canvas id="stageCanvas" width="1920" height="1080"></canvas>
             </div>
 
-            <div class="panel-box">
-                <div class="transport-row">
-                    <button id="btnPlayPause" class="btn-primary">▶ Play</button>
-                    <button id="btnRestart" class="btn-secondary">↺ Restart</button>
-                    <div class="timeline-scrubber-wrap">
-                        <input type="range" id="timelineScrubber" min="0" max="153" step="0.01" value="0">
-                        <span class="time-readout" id="timeReadout">00:00.00 / 02:33.00</span>
+            <div class="transport-bar-box">
+                <!-- Scrubber Timeline + Marker Beat & Event -->
+                <div class="row">
+                    <span id="clockReadout" class="val-cyan" style="font-family:monospace; font-size:12.5px; min-width:124px;">00:00.00 / 02:38.00</span>
+                    <div class="scrubber-container" id="scrubberContainer">
+                        <div class="loop-region-bar" id="loopRegionBar" style="display: none;"></div>
+                        <div class="beat-ticks-layer" id="beatTicksLayer"></div>
+                        <input id="timelineSlider" type="range" min="0" max="158" step="0.001" value="0">
                     </div>
                 </div>
+
+                <!-- Transport Frame-by-Frame, Slow-Mo, Loop A-B & Fullscreen -->
+                <div class="row row-between">
+                    <div class="row">
+                        <button id="btnPlayPause" class="btn-primary">▶ Play</button>
+                        <button id="btnStepBack" title="Mundur 1 Frame (-1/FPS)">⏮ -1F</button>
+                        <button id="btnStepFwd" title="Maju 1 Frame (+1/FPS)">+1F ⏭</button>
+                        <button id="btnMinus1s" title="Mundur 1 Detik">⏪ −1s</button>
+                        <button id="btnPlus1s" title="Maju 1 Detik">+1s ⏩</button>
+                    </div>
+
+                    <div class="row">
+                        <button class="speed-btn" data-speed="0.25">0.25x</button>
+                        <button class="speed-btn" data-speed="0.5">0.5x</button>
+                        <button class="speed-btn active-toggle" data-speed="1">1x</button>
+
+                        <button id="btnSetLoopA" title="Tandai Titik Awal Loop A">Set A</button>
+                        <button id="btnSetLoopB" title="Tandai Titik Akhir Loop B">Set B</button>
+                        <button id="btnToggleLoopAB" title="Aktifkan/Matikan Loop A-B">🔁 Loop: OFF</button>
+
+                        <button id="btnFullscreen" class="btn-indigo" title="Tampilkan Video Layar Penuh">
+                            ⛶ Full Layar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Telemetry Live Readout -->
                 <div class="telemetry-bar">
-                    <div class="telemetry-pill"><strong>Audio:</strong> <span id="teleAudioMode">Memuat lagu.mp3...</span></div>
-                    <div class="telemetry-pill"><strong>Scene:</strong> <span id="teleScene">meadow</span></div>
-                    <div class="telemetry-pill"><strong>Karakter:</strong> <span id="teleNumber">0</span></div>
-                    <div class="telemetry-pill"><strong>Aksi:</strong> <span id="teleAction">idle</span></div>
-                    <div class="telemetry-pill"><strong>Collage:</strong> <span id="teleCollage">—</span></div>
-                    <div class="telemetry-pill"><strong>Beat:</strong> <span id="teleBeat">0 (120 BPM)</span></div>
+                    <div class="telemetry-item"><span class="lbl">TIME:</span><span id="telTime" class="val-cyan">0.000s</span></div>
+                    <div class="telemetry-item"><span class="lbl">FRAME:</span><span id="telFrame" class="val-green">0</span>/<span id="telTotalFrames">9480</span></div>
+                    <div class="telemetry-item"><span class="lbl">BEAT:</span><span id="telBeat" class="val-amber">0</span></div>
+                    <div class="telemetry-item"><span class="lbl">BAR:</span><span id="telBar" class="val-amber">1</span></div>
+                    <div class="telemetry-item"><span class="lbl">SCENE:</span><span id="telScene" class="val-pink">meadow_collage</span></div>
+                    <div class="telemetry-item"><span class="lbl">CAM:</span><span id="telCam" class="val-cyan">wide</span></div>
+                    <div class="telemetry-item"><span class="lbl">EVENT SISA:</span><span id="telEventRem" class="val-green">5.50s</span></div>
                 </div>
             </div>
         </div>
 
+        <!-- KOLOM KANAN: PANEL EDITOR LENGKAP -->
         <aside class="right-editor-sidebar">
+            <!-- Panel 1: Audio Loader, Export Video MP4 Super HD 1080p & Snapshot PNG -->
             <div class="panel-box">
-                <div class="panel-header-row">
-                    <h3>🎵 Audio &amp; Ekspor Timeline</h3>
-                    <span class="badge-pill" id="audioStatusBadge">MP3 Mode</span>
+                <div class="panel-title">
+                    <span>🎬 Audio &amp; Ekspor YouTube Super HD</span>
                 </div>
-                <div class="btn-group">
-                    <label class="btn-secondary" style="cursor:pointer;">
+                <div class="row">
+                    <button id="btnExportVideoHD" class="btn-danger" style="flex:1; justify-content:center;" title="Rekam &amp; Unduh Video 1920x1080 Full HD dengan Audio untuk YouTube">🎥 Unduh MP4 Super HD (1080p)</button>
+                    <button id="btnDownloadHDFrame" class="btn-pink" title="Simpan 1 Gambar Frame Saat Ini (1920x1080 PNG)">
+                        📸 PNG
+                    </button>
+                </div>
+                <div id="exportStatusBanner" class="export-status-banner"></div>
+                <div class="row row-between">
+                    <label for="audioFileInput" class="file-btn btn-accent">
                         📂 Load Lagu Lokal
-                        <input type="file" id="audioFileInput" accept="audio/*" style="display:none;">
                     </label>
-                    <button id="btnExportJson" class="btn-success">💾 Export JSON</button>
-                    <label class="btn-secondary" style="cursor:pointer;">
-                        📥 Import JSON
-                        <input type="file" id="jsonFileInput" accept="application/json" style="display:none;">
-                    </label>
-                    <button id="btnResetDefault" class="btn-danger">🗑 Reset Default</button>
+                    <input id="audioFileInput" type="file" accept="audio/*" style="display:none;">
+                    <button id="btnSynthToggle" title="Aktifkan/Matikan musik synth ketukan jika belum memuat audio lokal">🎹 Synth: ON</button>
                 </div>
-                <p class="helper-note">
-                    Letakkan <code>lagu.mp3</code> di folder yang sama atau muat file audio lokal. Perubahan otomatis tersimpan di <code>localStorage</code>.
-                </p>
+                <div class="row">
+                    <span id="audioStatusLabel" class="hint-text" style="flex:1;">Mode Synth/Scrub Siap (klik "Load Lagu Lokal" untuk MP3/WAV)</span>
+                </div>
+                <div class="row row-between">
+                    <div class="row">
+                        <label class="hint-text">FPS:</label>
+                        <select id="fpsSelect">
+                            <option value="60" selected="">60 FPS</option>
+                            <option value="30">30 FPS</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <label class="hint-text">BPM:</label>
+                        <input id="bpmSlider" type="range" min="60" max="180" step="1" value="126" style="width:95px;">
+                        <span id="bpmValueLabel" class="val-amber" style="font-size:12px;">126</span>
+                    </div>
+                </div>
             </div>
 
+            <!-- Panel 2: Event Map Editor (Multi-Angka Centang, Karakter A-Z, Ekspresi, Paduan Aksi, Scene & Kamera Lengkap) -->
             <div class="panel-box">
-                <div class="panel-header-row">
-                    <h3>🎬 Event Map Editor</h3>
-                    <span class="badge-pill" id="eventCountBadge">0 Events</span>
-                </div>
-
-                <div class="editor-grid">
-                    <div class="field-group">
-                        <label>Scene Latar</label>
-                        <select id="selScene">
-                            <option value="meadow">Meadow (Padang Rumput)</option>
-                            <option value="number_hills">Number Hills (Bukit Angka)</option>
-                            <option value="forest_path">Forest Path (Jalur Hutan)</option>
-                            <option value="train_station">Train Station (Stasiun Kereta)</option>
-                            <option value="cheerful_city">Cheerful City (Kota Ceria)</option>
-                            <option value="tropical_island">Tropical Island (Pulau Tropis)</option>
-                            <option value="bunny_garden">Bunny Garden (Taman Kelinci)</option>
-                        </select>
-                    </div>
-
-                    <div class="field-group">
-                        <label>Aksi Karakter</label>
-                        <select id="selAction">
-                            <option value="idle">Idle (Bernapas)</option>
-                            <option value="wave">Wave (Melambai)</option>
-                            <option value="jump">Jump (Melompat)</option>
-                            <option value="dance">Dance (Menari)</option>
-                            <option value="celebrate">Celebrate (Merayakan)</option>
-                        </select>
-                    </div>
-
-                    <div class="field-group">
-                        <label>Gerakan Collage</label>
-                        <select id="selCollageMotion">
-                            <option value="bounce">Bounce (Memantul)</option>
-                            <option value="float">Float (Melayang)</option>
-                            <option value="sway">Sway (Bergoyang)</option>
-                            <option value="spin">Spin (Berputar)</option>
-                            <option value="zoom_pulse">Zoom Pulse (Denyut)</option>
-                        </select>
-                    </div>
-
-                    <div class="field-group">
-                        <label>Posisi Collage</label>
-                        <select id="selCollagePos">
-                            <option value="auto">Auto (Sebar Rapi)</option>
-                            <option value="center_hero">Center Hero</option>
-                            <option value="left_right">Left &amp; Right</option>
-                            <option value="top_arc">Top Arc (Melengkung Atas)</option>
-                            <option value="bottom_row">Bottom Row (Baris Bawah)</option>
-                        </select>
+                <div class="panel-title">
+                    <span>🎭 Event Map (Angka, A-Z, Ekspresi &amp; Aksi)</span>
+                    <div class="row">
+                        <button id="btnMarkEvent" class="btn-accent" title="Catat event baru tepat di waktu playhead sekarang">
+                            📌 MARK
+                        </button>
+                        <button id="btnUndoEvent" title="Batalkan Mark Event Terakhir (Undo)">
+                            ↩ Undo
+                        </button>
                     </div>
                 </div>
 
-                <div class="field-group" style="margin-top:8px;">
-                    <label>Angka (0–20)</label>
-                    <div class="number-checkbox-grid" id="numberCheckboxGrid"></div>
+                <!-- Pilihan Centang Multi-Angka (0-20) -->
+                <div class="row row-between">
+                    <span class="hint-text" style="font-weight:700; color:#e2e8f0;">Centang Angka di Frame (0–20):</span>
+                    <div class="row">
+                        <button type="button" id="btnCheckAllDigits" style="padding:3px 7px; font-size:10.5px;">Pilih Semua</button>
+                        <button type="button" id="btnUncheckAllDigits" style="padding:3px 7px; font-size:10.5px;">Reset</button>
+                    </div>
+                </div>
+                <div class="digit-checkbox-grid" id="digitCheckboxGrid">
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="0"> 0</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="1" checked=""> 1</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="2" checked=""> 2</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="3" checked=""> 3</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="4"> 4</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="5"> 5</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="6"> 6</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="7"> 7</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="8"> 8</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="9"> 9</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="10"> 10</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="11"> 11</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="12"> 12</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="13"> 13</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="14"> 14</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="15"> 15</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="16"> 16</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="17"> 17</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="18"> 18</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="19"> 19</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="digit-chk" value="20"> 20</label>
                 </div>
 
-                <div class="field-group" style="margin-top:8px;">
-                    <label>Huruf (A–Z)</label>
-                    <div class="letter-checkbox-grid" id="letterCheckboxGrid"></div>
+                <!-- Pilihan Centang Karakter Huruf (A-Z) di Event Mark -->
+                <div class="row row-between">
+                    <span class="hint-text" style="font-weight:700; color:#f472b6;">Centang Karakter Huruf di Frame (A–Z):</span>
+                    <div class="row">
+                        <button type="button" id="btnCheckAllLetters" style="padding:3px 7px; font-size:10.5px;">Pilih A–Z</button>
+                        <button type="button" id="btnUncheckAllLetters" style="padding:3px 7px; font-size:10.5px;">Reset A–Z</button>
+                    </div>
+                </div>
+                <div class="letter-checkbox-grid" id="letterCheckboxGrid">
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="A"> A</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="B"> B</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="C"> C</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="D"> D</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="E"> E</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="F"> F</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="G"> G</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="H"> H</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="I"> I</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="J"> J</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="K"> K</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="L"> L</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="M"> M</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="N"> N</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="O"> O</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="P"> P</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="Q"> Q</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="R"> R</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="S"> S</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="T"> T</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="U"> U</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="V"> V</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="W"> W</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="X"> X</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="Y"> Y</label>
+                    <label class="digit-chk-label"><input type="checkbox" class="letter-chk" value="Z"> Z</label>
                 </div>
 
-                <div class="field-group" style="margin-top:8px;">
-                    <label>28 Item Collage (Maks. 6 item per event)</label>
-                    <div class="collage-panel">
-                        <div class="collage-toolbar">
-                            <input type="text" id="collageSearchInput" placeholder="Cari item collage (mis. apel, roket, kucing)...">
-                            <button type="button" id="btnClearCollage" class="btn-secondary btn-xs">Bersihkan</button>
-                        </div>
-                        <div class="collage-checkbox-grid" id="collageCheckboxGrid"></div>
+                <!-- Pilihan Ekspresi Perasaan & Aksi Utama Lengkap -->
+                <div class="row">
+                    <label class="hint-text">Ekspresi:</label>
+                    <select id="markExpression" style="flex:1;">
+                        <option value="happy">😊 Tersenyum / Senang</option>
+                        <option value="laugh">😆 Tertawa Lebar</option>
+                        <option value="surprised">😮 Kaget / Terkejut</option>
+                        <option value="cry">😭 Menangis Sedih</option>
+                        <option value="sleepy">😴 Mengantuk / Tidur</option>
+                        <option value="angry">😠 Kesal / Cemberut</option>
+                        <option value="love">😍 Mata Hati / Gemas</option>
+                        <option value="kawaii_sparkle">✨ Kawaii Berbinar</option>
+                        <option value="wink_tongue">😜 Kedip Lidah Lucu</option>
+                        <option value="pouty_cute">😤 Pipi Mochi Mengembang</option>
+                        <option value="star_eyes">🤩 Kagum Berbintang</option>
+                        <option value="shy_blush">😳 Malu-Malu Kucing</option>
+                        <option value="silly_grin">🤪 Cengiran Menggemaskan</option>
+                    </select>
+
+                    <label class="hint-text">Aksi 1:</label>
+                    <select id="markAction" style="flex:1.15;">
+                        <option value="step_march">🚶 Melangkah Ceria (1-2)</option>
+                        <option value="swing_foot">🦶 Ayun Kaki Gembira</option>
+                        <option value="clap">👏 Tepuk Tangan (Prok Prok!)</option>
+                        <option value="bunny_hop">🐰 Lompat Kelinci Lincah</option>
+                        <option value="spin_360">🌀 Putar Badan 360°</option>
+                        <option value="hands_high">🙌 Angkat Tangan Tinggi</option>
+                        <option value="celebrate">🎉 Hore! Pesta Ceria</option>
+                        <option value="pop_in">✨ Pop In (Muncul Memantul)</option>
+                        <option value="jump_x3">🦘 Melompat 3x</option>
+                        <option value="walk">🚶 Berjalan Santai</option>
+                        <option value="run">🏃 Berlari Cepat</option>
+                        <option value="dance">🕺 Menari Gembira</option>
+                        <option value="wave">👋 Melambai Tangan</option>
+                        <option value="talk">🗣️ Berbicara / Bercerita</option>
+                        <option value="laugh">😂 Tertawa Terbahak</option>
+                        <option value="smile">😊 Tersenyum Manis</option>
+                        <option value="cry">😢 Menangis Tersedu</option>
+                        <option value="sit">🪑 Duduk Santai</option>
+                        <option value="sleep">💤 Tidur Berbaring (Zzz)</option>
+                        <option value="push">👐 Mendorong Bersama</option>
+                        <option value="fall">💫 Terjatuh / Terpeleset</option>
+                        <option value="roll">🌀 Terguling-guling</option>
+                        <option value="bike_in">🚲 Mengendarai Sepeda</option>
+                        <option value="seesaw">⚖️ Main Jungkat-Jungkit</option>
+                        <option value="slide">🛝 Meluncur Perosotan</option>
+                        <option value="balloon">🎈 Memegang Balon</option>
+                    </select>
+                </div>
+
+                <!-- Padukan Aksi Tambahan & Kelinci Lincah -->
+                <div class="row">
+                    <label class="hint-text">Paduan Aksi 2:</label>
+                    <select id="markAction2" style="flex:1;">
+                        <option value="">-- Tidak Ada --</option>
+                        <option value="swing_foot">🦶 + Ayun Kaki</option>
+                        <option value="clap">👏 + Tepuk Tangan</option>
+                        <option value="bunny_hop">🐰 + Lompat Kelinci</option>
+                        <option value="spin_360">🌀 + Putar Badan</option>
+                        <option value="hands_high">🙌 + Angkat Tangan Tinggi</option>
+                        <option value="wave">👋 + Melambai</option>
+                        <option value="balloon">🎈 + Pegang Balon</option>
+                        <option value="dance">🕺 + Goyangan Dansa</option>
+                    </select>
+                </div>
+
+                <!-- Pilihan Karakter & Objek Paper-Cut Collage (28 Item: Scale & Gerakan Masing-Masing) -->
+                <div class="row row-between">
+                    <span class="hint-text" style="font-weight:700; color:#facc15;">🎨 Karakter &amp; Objek Collage (Scale &amp; Gerakan):</span>
+                    <div class="row">
+                        <button type="button" id="btnShowAnimalsCollage" style="padding:2px 6px; font-size:10px;">Hewan Awal</button>
+                        <button type="button" id="btnCheckAllCollage" style="padding:2px 6px; font-size:10px;">Semua</button>
+                        <button type="button" id="btnUncheckAllCollage" style="padding:2px 6px; font-size:10px;">Reset</button>
+                    </div>
+                </div>
+                <div class="collage-items-panel" id="collageItemsPanel"></div>
+
+                <!-- Pilihan Environment (Scene - 30 Latar Belakang), Shot Angle Kamera & Durasi -->
+                <div class="row">
+                    <label class="hint-text">Environment:</label>
+                    <select id="markScene" style="flex:1;">
+                        <option value="meadow_collage" selected="">meadow_collage (Padang Bunga Collage)</option>
+                        <option value="park">park (Taman Hijau Pelangi)</option>
+                        <option value="road">road (Jalan Raya Sepeda)</option>
+                        <option value="seesaw">seesaw (Taman Jungkat-Jungkit)</option>
+                        <option value="slide">slide (Taman Perosotan)</option>
+                        <option value="balloon">balloon (Langit Balon Senja)</option>
+                        <option value="disco">disco (Panggung Disko Lampu Sorot)</option>
+                        <option value="beach">beach (Pantai Ceria &amp; Ombak)</option>
+                        <option value="space">space (Luar Angkasa &amp; Planet)</option>
+                        <option value="classroom">classroom (Kelas Belajar Ceria)</option>
+                        <option value="magic_forest">magic_forest (Hutan Ajaib)</option>
+                        <option value="underwater">underwater (Bawah Laut)</option>
+                        <option value="apple_orchard">apple_orchard (Kebun Apel)</option>
+                        <option value="savanna">savanna (Padang Savana)</option>
+                        <option value="cloud_peak">cloud_peak (Puncak Awan)</option>
+                        <option value="starry_night">starry_night (Malam Berbintang)</option>
+                        <option value="toy_shop">toy_shop (Toko Mainan)</option>
+                        <option value="candy_kingdom">candy_kingdom (Kerajaan Permen)</option>
+                        <option value="snow_season">snow_season (Musim Salju)</option>
+                        <option value="pyramid_desert">pyramid_desert (Gurun Piramida)</option>
+                        <option value="veggie_garden">veggie_garden (Kebun Sayur)</option>
+                        <option value="music_room">music_room (Ruang Musik)</option>
+                        <option value="sunflower_field">sunflower_field (Padang Bunga Matahari)</option>
+                        <option value="rainbow_mountains">rainbow_mountains (Pegunungan Pelangi)</option>
+                        <option value="lotus_pond">lotus_pond (Kolam Teratai)</option>
+                        <option value="fruit_market">fruit_market (Pasar Buah)</option>
+                        <option value="train_station">train_station (Stasiun Kereta)</option>
+                        <option value="cheerful_city">cheerful_city (Kota Ceria)</option>
+                        <option value="tropical_island">tropical_island (Pulau Tropis)</option>
+                        <option value="bunny_garden">bunny_garden (Taman Kelinci)</option>
+                    </select>
+                </div>
+
+                <div class="row">
+                    <label class="hint-text">Shot Angle:</label>
+                    <select id="markCam" style="flex:1;">
+                        <option value="wide">wide (Shot Penuh Lebar)</option>
+                        <option value="medium">medium (Shot Sedang Karakter)</option>
+                        <option value="closeup">closeup (Close-Up Wajah &amp; Ekspresi)</option>
+                        <option value="extreme_closeup">extreme_closeup (Ekstrem Close-Up Mata)</option>
+                        <option value="low_angle">low_angle (Sudut Bawah Heroik)</option>
+                        <option value="high_angle">high_angle (Sudut Atas Panggung)</option>
+                        <option value="birds_eye">birds_eye (Top-Down / Mata Burung)</option>
+                        <option value="dutch_tilt">dutch_tilt (Miring Dinamis / Dutch Angle)</option>
+                        <option value="tracking">tracking (Kamera Mengikuti Gerak)</option>
+                        <option value="orbit_sway">orbit_sway (Ayunan Panorama Sinematik)</option>
+                        <option value="whip_pan">whip_pan (Geser Cepat Whip Pan)</option>
+                        <option value="zoom_punch">zoom_punch (Hentakan Zoom Beat)</option>
+                    </select>
+                    <label class="hint-text" title="Kosongkan atau 0 jika ingin aktif sampai event berikutnya">Durasi:</label>
+                    <input id="markDuration" type="number" min="0" max="120" step="0.1" value="3.8" placeholder="Auto" style="width:56px;">
+                </div>
+
+                <!-- Baris Status Mode Edit Event -->
+                <div id="editEventBanner" class="row row-between" style="display: none; background: rgb(30, 27, 75); border: 1px solid rgb(129, 140, 248); border-radius: 6px; padding: 6px 8px;">
+                    <span id="editEventStatusText" class="val-cyan" style="font-size:11px;"></span>
+                    <div class="row">
+                        <button type="button" id="btnSaveEditedEvent" class="btn-primary" style="padding:3px 8px; font-size:11px;">💾 Simpan Perubahan</button>
+                        <button type="button" id="btnCancelEditEvent" style="padding:3px 7px; font-size:11px;">Batal</button>
                     </div>
                 </div>
 
-                <div class="btn-group" style="margin-top:10px;">
-                    <button id="btnMarkEvent" class="btn-warning">📍 Mark Event di Waktu Ini</button>
-                    <button id="btnUpdateSelectedEvent" class="btn-primary" disabled>✏️ Update Event Terpilih</button>
-                    <button id="btnUndoEvent" class="btn-secondary">↩ Undo Last</button>
-                    <button id="btnDeleteSelectedEvent" class="btn-danger" disabled>🗑 Hapus Terpilih</button>
+                <!-- Daftar Visual Event Fleksibel -->
+                <div id="eventVisualList" style="display:flex; flex-direction:column; gap:5px; max-height:175px; overflow-y:auto; padding-right:2px;"></div>
+                <textarea id="eventMapInput" spellcheck="false" style="height:125px;"></textarea>
+                <div class="row row-between">
+                    <div class="row">
+                        <button id="btnExportProject" title="Unduh file JSON project agar aman tersimpan di komputer">💾 Simpan JSON</button>
+                        <label for="importProjectInput" class="file-btn" title="Muat file JSON project">📂 Muat JSON</label>
+                        <input id="importProjectInput" type="file" accept=".json,application/json" style="display:none;">
+                    </div>
+                    <button id="btnApplyEvents" class="btn-primary">Terapkan Event</button>
                 </div>
-
-                <div class="event-list" id="eventListContainer"></div>
+                <div class="row row-between">
+                    <span id="saveStatusHint" class="hint-text" style="color:#34d399;">✅ Tersimpan otomatis</span>
+                    <button id="btnResetDefaultEvents" style="padding:3px 7px; font-size:10.5px;" title="Kembalikan ke susunan event bawaan">Reset Bawaan</button>
+                </div>
             </div>
 
+            <!-- Panel 3: Beat Map Editor -->
             <div class="panel-box">
-                <div class="panel-header-row">
-                    <h3>🥁 Beat Map &amp; Metronome</h3>
-                    <span class="badge-pill" id="beatCountBadge">0 Beats</span>
-                </div>
-                <div class="editor-grid">
-                    <div class="field-group">
-                        <label>Target BPM</label>
-                        <input type="number" id="inputBpm" value="120" min="40" max="240" step="1">
-                    </div>
-                    <div class="field-group">
-                        <label>Offset Awal (detik)</label>
-                        <input type="number" id="inputBeatOffset" value="0.00" min="0" max="30" step="0.05">
+                <div class="panel-title">
+                    <span>🥁 Beat Map (Detik Ketukan)</span>
+                    <div class="row">
+                        <button id="btnTapBeat" class="btn-amber" title="Klik atau Tekan Spasi saat lagu berjalan">TAP BEAT</button>
+                        <button id="btnUndoBeat" title="Batalkan Beat Terakhir">↩ Undo</button>
+                        <button id="btnAutoBpm" title="Generate beat dari BPM">AUTO BPM</button>
+                        <button id="btnClearBeats" title="Kosongkan">Clear</button>
                     </div>
                 </div>
-                <div class="btn-group" style="margin-top:8px;">
-                    <button id="btnGenerateBeats" class="btn-primary">⚡ Generate Beat BPM</button>
-                    <button id="btnTapBeat" class="btn-warning">👆 Tap Beat (Spasi/Klik)</button>
-                    <button id="btnToggleClick" class="btn-secondary">🔔 Click: OFF</button>
+                <textarea id="beatMapInput" spellcheck="false" style="height:85px;"></textarea>
+                <div class="row row-between">
+                    <span class="hint-text">Tekan Spasi saat lagu play untuk tap beat.</span>
+                    <button id="btnApplyBeats">Terapkan Beat</button>
                 </div>
             </div>
         </aside>
     </div>
 
+    <!-- Tombol Play / Pause Cepat di Pojok Kanan Bawah Layar -->
     <button id="btnQuickPlayPause" class="quick-play-fab" title="Play / Pause Cepat">▶ Play</button>
 
     <script src="js/transport.js"></script>
