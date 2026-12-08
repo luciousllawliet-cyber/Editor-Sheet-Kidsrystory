@@ -1,4 +1,4 @@
- /**
+/**
          * =========================================================================
          * (D) NUMBER & LETTER CHARACTER CLASS + COLLAGE BUNNY COMPANION
          * =========================================================================
@@ -441,248 +441,536 @@ const CollageElephant = {
 };
 
 
-        // Karakter Pendamping: Harimau Lincah bergaya Paper-Cut Collage (tampak samping) - VERSI DIPERBAIKI
-//
-// Cara pakai (API tetap sama):
-//   CollageTiger.draw(ctx, x, y, t, hopPhase, scale = 1, facing = 1)
-//   x, y     = titik tengah badan saat berdiri; telapak kaki menyentuh tanah di y + 82 * scale
-//   t        = waktu (detik): ekor, kedipan mata, anggukan kepala
-//   hopPhase = fase lompat; nilai bulat (0, 1, 2, ...) = di tanah, x.5 = puncak lompatan
-//   facing   = 1 menghadap kanan, -1 menghadap kiri (cermin sempurna)
-const CollageTiger = {
-    OUTLINE: '#1E293B',
-    ORANGE: '#F38A2E',
-    ORANGE_DARK: '#D9532F',
-    BELLY: '#FCD34D',
-    CREAM: '#FFFBEB',
-    PINK: '#E84A8A',
-    HIP_Y: 30,   // tinggi pangkal kaki dari pusat badan
-    LEG: 43,     // panjang kaki
-    FOOT: 82,    // jarak pusat badan ke telapak kaki (HIP_Y + LEG + setengah tinggi telapak)
+        const CollageTiger = {
+    OUTLINE:      '#3A1608', // Cokelat tua hampir hitam
+    ORANGE:       '#FF9226', // Oranye utama
+    ORANGE_DARK:  '#E06F12', // Oranye bayangan (punggung, kaki jauh)
+    ORANGE_LIGHT: '#FFB85C', // Oranye terang (sisi bawah badan)
+    CREAM:        '#FFF3DA', // Perut, moncong, pipi, telapak
+    STRIPE:       '#5A220E', // Loreng cokelat tua
+    PINK:         '#EE7A6E', // Telinga bagian dalam
+    NOSE:         '#D95D52', // Hidung
+    TONGUE:       '#F0707A', // Lidah
+    EYE_AMBER:    '#F5A82E', // Iris mata ala harimau asli
+    WHITE:        '#FFFFFF',
+    FOOT_OFFSET:  82,        // Jarak y ke telapak kaki saat berdiri di tanah
 
-    // Persegi rounded (aman untuk browser lama yang belum punya ctx.roundRect)
-    _rr(ctx, x, y, w, h, r) {
+    // ------------------------------------------------------------------
+    // Helper dasar
+    // ------------------------------------------------------------------
+
+    // Gambar bentuk dengan fill + outline (stroke hanya jika lw > 0)
+    _draw(ctx, pathFn, fill, lw = 3.5, strokeCol = null) {
+        const T = CollageTiger;
         ctx.beginPath();
-        if (ctx.roundRect) {
-            ctx.roundRect(x, y, w, h, r);
-        } else {
-            ctx.moveTo(x + r, y);
-            ctx.arcTo(x + w, y, x + w, y + h, r);
-            ctx.arcTo(x + w, y + h, x, y + h, r);
-            ctx.arcTo(x, y + h, x, y, r);
-            ctx.arcTo(x, y, x + w, y, r);
-            ctx.closePath();
+        pathFn();
+        if (fill) {
+            ctx.fillStyle = fill;
+            ctx.fill();
+        }
+        if (lw > 0) {
+            ctx.lineWidth = lw;
+            ctx.strokeStyle = strokeCol || T.OUTLINE;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.stroke();
         }
     },
 
-    // Satu kaki: berputar di pangkal (hx, hy); telapak krem + jari; loreng bila striped
-    _leg(ctx, hx, hy, rot, len, fill, striped) {
+    // Gabungan beberapa bentuk dengan satu outline luar (tanpa garis di dalam)
+    _union(ctx, pathFns, fill, lw = 2.8) {
         const T = CollageTiger;
-        ctx.save();
-        ctx.translate(hx, hy);
-        ctx.rotate(rot);
-        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = T.OUTLINE;
+        ctx.lineWidth = lw * 2;
+        for (const fn of pathFns) { ctx.beginPath(); fn(); ctx.stroke(); }
         ctx.fillStyle = fill;
-        T._rr(ctx, -15, -8, 30, len + 8, 14);
-        ctx.fill(); ctx.stroke();
-        if (striped) {
-            ctx.fillStyle = T.OUTLINE;
-            [8, 24].forEach(a => {
-                ctx.beginPath();
-                ctx.moveTo(-14, a); ctx.lineTo(-3, a + 3); ctx.lineTo(-14, a + 10);
-                ctx.closePath(); ctx.fill();
-            });
-        }
-        ctx.lineWidth = 4;
-        ctx.fillStyle = T.CREAM;
-        ctx.beginPath(); ctx.ellipse(5, len, 17, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(2, len - 3); ctx.lineTo(2, len + 5); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(10, len - 3); ctx.lineTo(10, len + 5); ctx.stroke();
-        ctx.restore();
+        for (const fn of pathFns) { ctx.beginPath(); fn(); ctx.fill(); }
     },
 
-    // Mata besar berbinar (menutup saat berkedip)
-    _eye(ctx, ex, ey, rx, ry, blink) {
-        const T = CollageTiger;
-        ctx.lineWidth = 3;
-        if (blink) {
-            ctx.beginPath(); ctx.arc(ex, ey + ry * 0.3, rx, 1.1 * Math.PI, 1.9 * Math.PI); ctx.stroke();
-            return;
-        }
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = T.OUTLINE;
-        ctx.beginPath(); ctx.ellipse(ex + rx * 0.25, ey + ry * 0.1, rx * 0.62, ry * 0.72, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(ex + rx * 0.5, ey - ry * 0.3, rx * 0.26, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(ex - rx * 0.05, ey + ry * 0.4, rx * 0.14, 0, Math.PI * 2); ctx.fill();
-    },
-
-    draw(ctx, x, y, t, hopPhase, scale = 1, facing = 1) {
-        const T = CollageTiger;
-
-        // ---------- 1. FISIKA ANIMASI ----------
-        const p = hopPhase - Math.floor(hopPhase);          // 0..1 dalam satu lompatan
-        const arc = Math.abs(Math.sin(hopPhase * Math.PI)); // 0 di tanah, 1 di puncak
-        const lift = arc * 105 * scale;
-        const footY = y + T.FOOT * scale;                   // garis tanah (tetap)
-        const tilt = -Math.cos(p * Math.PI) * 0.16 * Math.min(1, arc / 0.25); // miring hanya saat di udara (kaki tidak menembus tanah)
-        const squash = Math.max(0, 0.16 - arc) / 0.16;      // gepeng sebentar di tanah
-        const stretchY = 1 + arc * 0.1 - squash * 0.07;
-        const stretchX = 1 - arc * 0.06 + squash * 0.05;
-        const wag = Math.sin(t * 7) * 0.16;
-        const blink = Math.sin(t * 0.9) > 0.97;
-
-        // ---------- 2. BAYANGAN (di ruang dunia: rata, tidak ikut miring/melar) ----------
-        ctx.save();
-        ctx.fillStyle = 'rgba(30, 41, 59, ' + (0.18 * (1 - arc * 0.5)) + ')';
+    // Loreng meruncing: lebar w di (x1,y1), lancip di (x2,y2). Pakai ctx.fillStyle saat ini.
+    _taper(ctx, x1, y1, x2, y2, w) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const L = Math.hypot(dx, dy) || 1;
+        const nx = -dy / L, ny = dx / L;
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
         ctx.beginPath();
-        ctx.ellipse(x, footY + 4 * scale, 92 * scale * (1 - arc * 0.3), 14 * scale * (1 - arc * 0.3), 0, 0, Math.PI * 2);
+        ctx.moveTo(x1 + nx * w / 2, y1 + ny * w / 2);
+        ctx.quadraticCurveTo(mx + nx * w * 0.6, my + ny * w * 0.6, x2, y2);
+        ctx.quadraticCurveTo(mx - nx * w * 0.6, my - ny * w * 0.6, x1 - nx * w / 2, y1 - ny * w / 2);
+        ctx.closePath();
+        ctx.fill();
+    },
+
+    // ------------------------------------------------------------------
+    // Fungsi utama
+    // ------------------------------------------------------------------
+    draw(ctx, x, y, t = 0, hopPhase = 0, scale = 1, facing = 1) {
+        const T = CollageTiger;
+        const S = scale;
+        // Dibalik (flip): facing >= 0 menghadap kiri (-1), facing < 0 menghadap kanan (+1)
+        const dir = facing >= 0 ? -1 : 1;
+
+        // --- Fisika lompatan, gait langkah & animasi ---
+        const p = hopPhase - Math.floor(hopPhase);
+        const arc = Math.abs(Math.sin(hopPhase * Math.PI));   // 0 di tanah, 1 di puncak
+        const lift = arc * 42;
+        const footY = y + T.FOOT_OFFSET * S;
+        const stridePhase = hopPhase * Math.PI * 2;          // fase langkah 4 kaki
+        const walkBob = Math.abs(Math.sin(stridePhase * 0.5)) * 2.2;
+        const breathe = Math.sin(t * 2.5) * 1.4;
+        const bodyTilt = -Math.cos(p * Math.PI) * 0.12 * Math.min(1, arc / 0.25) + Math.cos(stridePhase) * 0.03;
+
+        const tailWag = Math.sin(t * 3.2 + stridePhase * 0.4) * 0.16;
+        const earTwitch = Math.sin(t * 4.0) * 0.06;
+        const headNod = Math.sin(t * 2.5 + 0.5) * 0.04 - arc * 0.06 + Math.sin(stridePhase - 0.5) * 0.035;
+        const blink = (t % 3.5) < 0.15;
+
+        // Bayangan di tanah
+        ctx.save();
+        ctx.fillStyle = `rgba(62, 26, 11, ${(0.18 * (1 - arc * 0.45)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(x, footY + 3 * S, 58 * S * (1 - arc * 0.25), 8.5 * S * (1 - arc * 0.25), 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // ---------- Transformasi: skala dari telapak kaki, rotasi di sekitar badan ----------
+        // Transformasi utama
         ctx.save();
-        ctx.translate(x, footY - lift);
-        ctx.scale(facing * scale * stretchX, scale * stretchY);
-        ctx.translate(0, -T.FOOT);       // titik asal = pusat badan (x, y)
-        ctx.rotate(tilt);                // TANPA dikali facing: skala negatif sudah mencerminkan
+        ctx.translate(x, footY - lift * S);
+        ctx.scale(dir * S, S);
+        ctx.translate(0, -T.FOOT_OFFSET);
 
-        ctx.strokeStyle = T.OUTLINE;
-        ctx.lineWidth = 4;
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
+        const by = breathe * 0.4 + walkBob * 0.35;
 
-        // ---------- 3. EKOR (tebal, bergaris, ujung hitam menyatu) ----------
+        // 1. Ekor
+        T._drawTail(ctx, 50, -8 + breathe * 0.5, tailWag);
+
+        // 2. Kaki jauh (lebih gelap, di belakang badan) - fase bergantian
+        T._drawLeg(ctx, 14, 22 + by, true, true, arc, stridePhase);
+        T._drawLeg(ctx, -14, 24 + by, false, true, arc, stridePhase + Math.PI);
+
+        // 3. Badan
         ctx.save();
-        ctx.translate(-78, -2);
-        ctx.rotate(wag);
-        const tailPath = () => {
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.bezierCurveTo(-46, -14, -62, -70, -26, -88);
-        };
-        tailPath(); ctx.strokeStyle = T.OUTLINE; ctx.lineWidth = 22; ctx.stroke();
-        tailPath(); ctx.strokeStyle = T.ORANGE;  ctx.lineWidth = 14; ctx.stroke();
-        ctx.lineCap = 'butt';
-        ctx.setLineDash([6, 13]);
-        tailPath(); ctx.strokeStyle = T.OUTLINE; ctx.lineWidth = 14; ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.lineCap = 'round';
-        ctx.fillStyle = T.OUTLINE;
-        ctx.beginPath(); ctx.arc(-26, -88, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.translate(0, breathe + walkBob * 0.4);
+        ctx.rotate(bodyTilt);
+        T._drawBody(ctx);
         ctx.restore();
-        ctx.strokeStyle = T.OUTLINE;
 
-        // ---------- 4. KAKI SISI JAUH (lebih gelap) ----------
-        // Di udara: kaki belakang menjejak ke belakang, kaki depan menjangkau ke depan
-        const legLen = T.LEG * (1 - 0.08 * arc);
-        T._leg(ctx, -48, T.HIP_Y, 0.95 * arc, legLen, T.ORANGE_DARK, true);
-        T._leg(ctx, 44, T.HIP_Y, -0.85 * arc, legLen, T.ORANGE_DARK, true);
+        // 4. Kaki dekat (di depan badan) - fase offset agar langkah 4 kaki terasa hidup
+        T._drawLeg(ctx, 36, 22 + by, true, false, arc, stridePhase + Math.PI * 0.5);
+        T._drawLeg(ctx, -32, 24 + by, false, false, arc, stridePhase + Math.PI * 1.5);
 
-        // ---------- 5. BADAN ----------
-        ctx.fillStyle = T.ORANGE;
-        ctx.beginPath(); ctx.ellipse(-6, 4, 82, 48, -0.06, 0, Math.PI * 2); ctx.fill();
+        // 5. Kepala
+        T._drawHead(ctx, -26, -42 + breathe * 0.8 + walkBob * 0.35 - arc * 3, blink, earTwitch, headNod, arc);
 
-        ctx.save();
-        ctx.beginPath(); ctx.ellipse(-6, 4, 80, 46, -0.06, 0, Math.PI * 2); ctx.clip();
-        // patch perut kuning
-        ctx.fillStyle = T.BELLY;
-        ctx.beginPath(); ctx.ellipse(4, 36, 64, 24, -0.06, 0, Math.PI * 2); ctx.fill();
-        // potongan bahu merah-oranye (gaya collage)
-        ctx.fillStyle = T.ORANGE_DARK;
-        ctx.beginPath(); ctx.arc(40, -22, 32, 0, Math.PI * 2); ctx.fill();
-        // sorot cahaya di punggung
-        ctx.fillStyle = 'rgba(255,255,255,0.18)';
-        ctx.beginPath(); ctx.ellipse(-20, -36, 44, 6, -0.06, 0, Math.PI * 2); ctx.fill();
-        // loreng segitiga hitam
-        ctx.fillStyle = T.OUTLINE;
-        [-62, -40, -18, 4].forEach((sx, i) => {
-            const h = i % 2 === 0 ? 34 : 28;
-            ctx.beginPath();
-            ctx.moveTo(sx - 8, -50); ctx.lineTo(sx + 8, -50); ctx.lineTo(sx, -50 + h);
-            ctx.closePath(); ctx.fill();
-        });
-        // loreng pinggul & perut
-        [[-84, -6], [-84, 14]].forEach(([sx, sy]) => {
-            ctx.beginPath();
-            ctx.moveTo(sx, sy - 6); ctx.lineTo(sx, sy + 6); ctx.lineTo(sx + 20, sy);
-            ctx.closePath(); ctx.fill();
-        });
         ctx.restore();
-        ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.ellipse(-6, 4, 82, 48, -0.06, 0, Math.PI * 2); ctx.stroke();
+    },
 
-        // ---------- 6. KAKI SISI DEKAT (orange terang) ----------
-        T._leg(ctx, -34, T.HIP_Y + 2, 0.75 * arc, legLen, T.ORANGE, true);
-        T._leg(ctx, 56, T.HIP_Y, -0.7 * arc, legLen, T.ORANGE, true);
+    // ------------------------------------------------------------------
+    // Badan
+    // ------------------------------------------------------------------
+    _bodyPath(ctx) {
+        ctx.moveTo(-30, -32);
+        ctx.bezierCurveTo(-12, -46, 30, -46, 48, -30);   // punggung
+        ctx.bezierCurveTo(64, -18, 66, 14, 54, 32);      // pantat
+        ctx.bezierCurveTo(48, 46, 26, 48, 8, 46);        // perut belakang
+        ctx.bezierCurveTo(-14, 46, -34, 46, -44, 28);    // perut depan
+        ctx.bezierCurveTo(-52, 12, -48, -12, -40, -24);  // dada
+        ctx.bezierCurveTo(-38, -28, -34, -30, -30, -32);
+        ctx.closePath();
+    },
 
-        // ---------- 7. KEPALA (bergoyang mengangguk, mendongak saat di udara) ----------
+    _drawBody(ctx) {
+        const T = CollageTiger;
+
+        const g = ctx.createLinearGradient(0, -46, 0, 48);
+        g.addColorStop(0, T.ORANGE_DARK);
+        g.addColorStop(0.35, T.ORANGE);
+        g.addColorStop(1, T.ORANGE_LIGHT);
+        ctx.beginPath();
+        T._bodyPath(ctx);
+        ctx.fillStyle = g;
+        ctx.fill();
+
         ctx.save();
-        ctx.translate(40, -6);
-        ctx.rotate(Math.sin(t * 4) * 0.04 - arc * 0.08);
-        ctx.translate(-40, 6);
+        ctx.beginPath();
+        T._bodyPath(ctx);
+        ctx.clip();
 
-        // telinga (digambar dulu = di belakang kepala): jauh lebih kecil & gelap
-        [[88, -66, 12, T.ORANGE_DARK], [46, -66, 15, T.ORANGE]].forEach(([ex, ey, r, col]) => {
-            ctx.lineWidth = 4;
-            ctx.fillStyle = col;
-            ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = T.PINK;
-            ctx.beginPath(); ctx.arc(ex, ey + 1, r * 0.5, 0, Math.PI * 2); ctx.fill();
-        });
-
-        // bentuk kepala (orange, sewarna badan)
-        ctx.lineWidth = 4;
-        ctx.fillStyle = T.ORANGE;
-        ctx.beginPath(); ctx.arc(66, -28, 44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-        // loreng dahi + loreng pipi belakang
-        ctx.fillStyle = T.OUTLINE;
-        ctx.beginPath(); ctx.moveTo(60, -71); ctx.lineTo(72, -71); ctx.lineTo(66, -53); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(44, -63); ctx.lineTo(54, -68); ctx.lineTo(52, -53); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(28, -34); ctx.lineTo(28, -22); ctx.lineTo(46, -28); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(31, -18); ctx.lineTo(34, -8); ctx.lineTo(48, -15); ctx.closePath(); ctx.fill();
-
-        // pipi merona
-        ctx.fillStyle = 'rgba(251,113,133,0.75)';
-        ctx.beginPath(); ctx.ellipse(56, -9, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
-
-        // moncong krem (sedikit menonjol keluar dari kepala)
-        ctx.lineWidth = 4;
         ctx.fillStyle = T.CREAM;
-        ctx.beginPath(); ctx.ellipse(96, -16, 20, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(4, 48, 54, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-        // mulut terbuka senang saat di udara
-        if (arc > 0.35) {
-            const open = Math.min(1, (arc - 0.35) / 0.4);
-            ctx.fillStyle = '#BE123C';
-            ctx.beginPath(); ctx.ellipse(106, -9, 7, 2 + open * 5, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#FB7185';
-            ctx.beginPath(); ctx.ellipse(106, -6 + open * 2, 3.5, 1.5 + open * 1.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = T.STRIPE;
+        T._taper(ctx, -24, -46, -28, -16, 9);
+        T._taper(ctx, -12, -46, -15, -8, 10);
+        T._taper(ctx, 0, -46, -2, -4, 11);
+        T._taper(ctx, 12, -46, 12, -2, 11);
+        T._taper(ctx, 24, -46, 27, -4, 11);
+        T._taper(ctx, 36, -44, 42, -6, 11);
+        T._taper(ctx, 47, -38, 55, -2, 10);
+        T._taper(ctx, 58, -24, 60, 4, 8);
+        T._taper(ctx, -8, 40, -6, 22, 7);
+        T._taper(ctx, 8, 42, 10, 24, 7);
+        T._taper(ctx, 24, 42, 28, 24, 7);
+        T._taper(ctx, 40, 38, 46, 22, 7);
+        T._taper(ctx, -40, -14, -26, -6, 7);
+        T._taper(ctx, -42, 4, -28, 8, 6);
+        ctx.restore();
+
+        ctx.beginPath();
+        T._bodyPath(ctx);
+        ctx.lineWidth = 3.8;
+        ctx.strokeStyle = T.OUTLINE;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+    },
+
+    // ------------------------------------------------------------------
+    // Kaki: 2 segmen (paha/lengan atas + betis/lengan bawah) + telapak
+    // Mengayun & menekuk mengikuti fase langkah (phase) dan lompatan (arc)
+    // ------------------------------------------------------------------
+    _drawLeg(ctx, hx, hy, isBack, isFar, arc, phase) {
+        const T = CollageTiger;
+        const total = T.FOOT_OFFSET - hy;
+        const L1 = isBack ? 27 : 25;
+        const L2 = total - L1;
+        const k = isFar ? 0.88 : 1.0;
+
+        const swing = Math.sin(phase);
+        const liftCycle = Math.max(0, Math.cos(phase));
+        const strideAmp = (0.48 + 0.35 * arc) * k;
+
+        const upRot = (isBack ? -swing : swing) * strideAmp + (isBack ? -0.25 : 0.35) * arc * k;
+        const kneeFlex = liftCycle * 0.42 * k + arc * (isBack ? 0.55 : 0.65) * k;
+        const loRot = isBack ? (kneeFlex - swing * 0.15) : (-kneeFlex - swing * 0.15);
+
+        const col = isFar ? T.ORANGE_DARK : T.ORANGE;
+
+        const upperPath = isBack
+            ? () => {
+                ctx.moveTo(-15, -14);
+                ctx.bezierCurveTo(-28, -2, -22, L1 - 8, -9.5, L1 + 2);
+                ctx.lineTo(9.5, L1 + 2);
+                ctx.bezierCurveTo(22, L1 - 8, 26, -2, 15, -14);
+                ctx.bezierCurveTo(6, -22, -6, -22, -15, -14);
+                ctx.closePath();
+            }
+            : () => {
+                ctx.moveTo(-13, -10);
+                ctx.bezierCurveTo(-15, 4, -11, L1 - 10, -9.5, L1 + 2);
+                ctx.lineTo(9.5, L1 + 2);
+                ctx.bezierCurveTo(11, L1 - 10, 15, 4, 13, -10);
+                ctx.bezierCurveTo(6, -16, -6, -16, -13, -10);
+                ctx.closePath();
+            };
+
+        const lowerPath = () => {
+            ctx.moveTo(-8, -4);
+            ctx.bezierCurveTo(-8.5, 8, -9.5, L2 - 20, -10.5, L2 - 10);
+            ctx.lineTo(10.5, L2 - 10);
+            ctx.bezierCurveTo(9.5, L2 - 20, 8.5, 8, 8, -4);
+            ctx.closePath();
+        };
+
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.rotate(upRot);
+
+        T._draw(ctx, upperPath, col, 3.6);
+        ctx.save();
+        ctx.beginPath(); upperPath(); ctx.clip();
+        ctx.fillStyle = T.STRIPE;
+        if (isBack) {
+            T._taper(ctx, -26, -6, -9, -1, 8);
+            T._taper(ctx, -24, 8, -9, 11, 7);
+            T._taper(ctx, 26, -4, 10, 1, 8);
+            T._taper(ctx, 24, 10, 10, 13, 7);
+        } else {
+            T._taper(ctx, -15, 0, -3, 3, 6);
+            T._taper(ctx, -13, 11, -3, 13, 5);
+            T._taper(ctx, 15, 6, 4, 9, 6);
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(0, L1);
+        ctx.rotate(loRot);
+
+        T._draw(ctx, lowerPath, col, 3.6);
+        ctx.save();
+        ctx.beginPath(); lowerPath(); ctx.clip();
+        ctx.fillStyle = T.STRIPE;
+        T._taper(ctx, -11, 6, -2, 8, 5);
+        T._taper(ctx, 11, 14, 2, 16, 5);
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 7.6, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+
+        const pawY = L2 - 7;
+        T._draw(ctx, () => { ctx.ellipse(-1.5, pawY, 12.5, 7, 0, 0, Math.PI * 2); }, T.CREAM, 3.4);
+        ctx.lineWidth = 1.9;
+        ctx.strokeStyle = T.OUTLINE;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-6.5, pawY + 6); ctx.lineTo(-6.5, pawY + 0.5);
+        ctx.moveTo(-1.5, pawY + 6.8); ctx.lineTo(-1.5, pawY + 1);
+        ctx.moveTo(3.5, pawY + 6); ctx.lineTo(3.5, pawY + 0.5);
+        ctx.stroke();
+
+        ctx.restore(); // segmen bawah
+        ctx.restore(); // pangkal kaki
+    },
+
+    // ------------------------------------------------------------------
+    // Ekor: tebal, melengkung, bercincin loreng, ujung gelap
+    // ------------------------------------------------------------------
+    _drawTail(ctx, x, y, wag) {
+        const T = CollageTiger;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(wag);
+
+        const P0 = [0, 0], P1 = [26, 4], P2 = [52, -26], P3 = [38, -60];
+        const pt = (t) => {
+            const u = 1 - t;
+            return [
+                u*u*u*P0[0] + 3*u*u*t*P1[0] + 3*u*t*t*P2[0] + t*t*t*P3[0],
+                u*u*u*P0[1] + 3*u*u*t*P1[1] + 3*u*t*t*P2[1] + t*t*t*P3[1]
+            ];
+        };
+        const tan = (t) => {
+            const u = 1 - t;
+            return [
+                3*u*u*(P1[0]-P0[0]) + 6*u*t*(P2[0]-P1[0]) + 3*t*t*(P3[0]-P2[0]),
+                3*u*u*(P1[1]-P0[1]) + 6*u*t*(P2[1]-P1[1]) + 3*t*t*(P3[1]-P2[1])
+            ];
+        };
+        const curve = () => {
+            ctx.beginPath();
+            ctx.moveTo(P0[0], P0[1]);
+            ctx.bezierCurveTo(P1[0], P1[1], P2[0], P2[1], P3[0], P3[1]);
+        };
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        curve(); ctx.strokeStyle = T.OUTLINE; ctx.lineWidth = 19; ctx.stroke();
+        curve(); ctx.strokeStyle = T.ORANGE;  ctx.lineWidth = 13; ctx.stroke();
+
+        const a = pt(0.86), b = pt(1);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+        ctx.strokeStyle = T.STRIPE; ctx.lineWidth = 13; ctx.stroke();
+
+        ctx.strokeStyle = T.STRIPE;
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = 'butt';
+        for (const tt of [0.2, 0.35, 0.5, 0.65, 0.78]) {
+            const c = pt(tt), d = tan(tt);
+            const L = Math.hypot(d[0], d[1]) || 1;
+            const nx = -d[1] / L * 6.4, ny = d[0] / L * 6.4;
+            ctx.beginPath();
+            ctx.moveTo(c[0] - nx, c[1] - ny);
+            ctx.lineTo(c[0] + nx, c[1] + ny);
+            ctx.stroke();
         }
 
-        // mata: jauh (kecil, dekat tepi) dan dekat (besar)
-        T._eye(ctx, 98, -40, 6, 8.5, blink);
-        T._eye(ctx, 70, -38, 9, 10.5, blink);
+        ctx.restore();
+    },
 
-        // hidung segitiga pink + garis ke mulut + senyum (dua busur terpisah)
-        ctx.lineWidth = 3;
+    // ------------------------------------------------------------------
+    // Kepala
+    // ------------------------------------------------------------------
+    _drawHead(ctx, cx, cy, blink, earTwitch, headNod, arc) {
+        const T = CollageTiger;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(headNod);
+
+        T._drawEar(ctx, -33, -26, -0.5 + earTwitch);
+        T._drawEar(ctx, 33, -26, 0.5 - earTwitch);
+
+        const headPath = () => { ctx.ellipse(0, 0, 47, 41, 0, 0, Math.PI * 2); };
+        const hg = ctx.createRadialGradient(0, -10, 6, 0, 0, 52);
+        hg.addColorStop(0, T.ORANGE_LIGHT);
+        hg.addColorStop(0.6, T.ORANGE);
+        hg.addColorStop(1, T.ORANGE_DARK);
+        T._draw(ctx, headPath, hg, 3.8);
+
+        ctx.save();
+        ctx.beginPath(); headPath(); ctx.clip();
+        ctx.fillStyle = T.STRIPE;
+        T._taper(ctx, 0, -44, 0, -18, 7);
+        T._taper(ctx, -12, -43, -9, -22, 6);
+        T._taper(ctx, 12, -43, 9, -22, 6);
+        T._taper(ctx, -24, -38, -19, -20, 5.5);
+        T._taper(ctx, 24, -38, 19, -20, 5.5);
+        T._taper(ctx, -47, -16, -34, -10, 6);
+        T._taper(ctx, 47, -16, 34, -10, 6);
+        ctx.restore();
+
+        T._draw(ctx, () => {
+            ctx.moveTo(-36, -6);
+            ctx.lineTo(-56, -2); ctx.lineTo(-45, 6);
+            ctx.lineTo(-58, 15); ctx.lineTo(-42, 19);
+            ctx.lineTo(-47, 31); ctx.lineTo(-30, 28);
+            ctx.lineTo(-22, 20); ctx.lineTo(-30, 0);
+            ctx.closePath();
+        }, T.CREAM, 3.0);
+        T._draw(ctx, () => {
+            ctx.moveTo(36, -6);
+            ctx.lineTo(56, -2); ctx.lineTo(45, 6);
+            ctx.lineTo(58, 15); ctx.lineTo(42, 19);
+            ctx.lineTo(47, 31); ctx.lineTo(30, 28);
+            ctx.lineTo(22, 20); ctx.lineTo(30, 0);
+            ctx.closePath();
+        }, T.CREAM, 3.0);
+
+        ctx.fillStyle = T.STRIPE;
+        T._taper(ctx, -56, 3, -40, 7, 5);
+        T._taper(ctx, -55, 15, -40, 15, 4.5);
+        T._taper(ctx, 56, 3, 40, 7, 5);
+        T._taper(ctx, 55, 15, 40, 15, 4.5);
+
+        ctx.fillStyle = 'rgba(240, 109, 95, 0.35)';
+        ctx.beginPath(); ctx.ellipse(-31, 10, 7, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(31, 10, 7, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+
+        T._union(ctx, [
+            () => { ctx.ellipse(-12, 15, 14, 11, 0, 0, Math.PI * 2); },
+            () => { ctx.ellipse(12, 15, 14, 11, 0, 0, Math.PI * 2); },
+            () => { ctx.ellipse(0, 10, 10, 9, 0, 0, Math.PI * 2); },
+            () => { ctx.ellipse(0, 28, 13, 8.5, 0, 0, Math.PI * 2); }
+        ], T.CREAM, 2.8);
+
+        T._draw(ctx, () => {
+            ctx.moveTo(-7, 5);
+            ctx.quadraticCurveTo(0, 1, 7, 5);
+            ctx.quadraticCurveTo(4.5, 12, 0, 13);
+            ctx.quadraticCurveTo(-4.5, 12, -7, 5);
+            ctx.closePath();
+        }, T.NOSE, 2.4);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.beginPath(); ctx.ellipse(-2, 5.8, 2.6, 1.3, -0.2, 0, Math.PI * 2); ctx.fill();
+
+        const depth = 6 + arc * 6;
+        const mouthPath = () => {
+            ctx.moveTo(-10, 19);
+            ctx.quadraticCurveTo(-5, 22.5, 0, 18.5);
+            ctx.quadraticCurveTo(5, 22.5, 10, 19);
+            ctx.quadraticCurveTo(8, 19 + depth, 0, 19 + depth);
+            ctx.quadraticCurveTo(-8, 19 + depth, -10, 19);
+            ctx.closePath();
+        };
+        T._draw(ctx, mouthPath, T.OUTLINE, 2.2);
+        ctx.save();
+        ctx.beginPath(); mouthPath(); ctx.clip();
+        ctx.fillStyle = T.TONGUE;
+        ctx.beginPath(); ctx.ellipse(0, 19 + depth, 5.8, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = T.OUTLINE;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(0, 18.5); ctx.stroke();
+
+        ctx.fillStyle = T.OUTLINE;
+        for (const [dx, dy] of [[16, 9], [21, 13], [15, 15]]) {
+            ctx.beginPath(); ctx.arc(-dx, dy, 1.1, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(dx, dy, 1.1, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.fillStyle = T.CREAM;
+        ctx.beginPath(); ctx.ellipse(-17.5, -17, 7.5, 4.2, -0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(17.5, -17, 7.5, 4.2, 0.2, 0, Math.PI * 2); ctx.fill();
+
+        T._drawEye(ctx, -17.5, -3, blink, -1);
+        T._drawEye(ctx, 17.5, -3, blink, 1);
+
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = T.OUTLINE;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-22, 16); ctx.quadraticCurveTo(-34, 11, -48, 13);
+        ctx.moveTo(-22, 20); ctx.quadraticCurveTo(-34, 21, -48, 23);
+        ctx.moveTo(22, 16);  ctx.quadraticCurveTo(34, 11, 48, 13);
+        ctx.moveTo(22, 20);  ctx.quadraticCurveTo(34, 21, 48, 23);
+        ctx.stroke();
+
+        ctx.restore();
+    },
+
+    _drawEar(ctx, x, y, rot) {
+        const T = CollageTiger;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+
+        T._draw(ctx, () => { ctx.arc(0, 0, 14.5, 0, Math.PI * 2); }, T.ORANGE, 3.4);
+
+        ctx.fillStyle = T.CREAM;
+        ctx.beginPath(); ctx.ellipse(0, 2, 9, 9.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = T.PINK;
-        ctx.beginPath(); ctx.moveTo(99, -26); ctx.lineTo(111, -26); ctx.lineTo(105, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(105, -18); ctx.lineTo(105, -14); ctx.stroke();
-        ctx.beginPath(); ctx.arc(99, -14, 6, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-        ctx.beginPath(); ctx.arc(111, -14, 6, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, 3.5, 5.2, 5.8, 0, 0, Math.PI * 2); ctx.fill();
 
-        // kumis
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(108, -16); ctx.lineTo(136, -22); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(108, -11); ctx.lineTo(136, -8); ctx.stroke();
+        ctx.strokeStyle = T.STRIPE;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, 0, 11, -2.5, -0.65); ctx.stroke();
 
-        ctx.restore(); // kepala
-        ctx.restore(); // seluruh karakter
+        ctx.restore();
+    },
+
+    _drawEye(ctx, x, y, blink, side) {
+        const T = CollageTiger;
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.strokeStyle = T.OUTLINE;
+        ctx.lineCap = 'round';
+
+        if (blink) {
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.moveTo(-9, 0);
+            ctx.quadraticCurveTo(0, 5, 9, 0);
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = T.OUTLINE;
+            ctx.beginPath(); ctx.ellipse(0, 0, 9.5, 11, 0, 0, Math.PI * 2); ctx.fill();
+
+            const ig = ctx.createRadialGradient(0.5, -1, 1, 0.5, 1, 9);
+            ig.addColorStop(0, '#FFD866');
+            ig.addColorStop(1, '#D98312');
+            ctx.fillStyle = ig;
+            ctx.beginPath(); ctx.ellipse(0.5, 1, 7.6, 9, 0, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = '#1B0A04';
+            ctx.beginPath(); ctx.ellipse(0.5, 1, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = T.WHITE;
+            ctx.beginPath(); ctx.arc(-2.4, -3.4, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(3.2, 4.2, 1.4, 0, Math.PI * 2); ctx.fill();
+
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-10, -2);
+            ctx.quadraticCurveTo(0, -14, 10, -2);
+            ctx.stroke();
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(side * 9, -3);
+            ctx.lineTo(side * 15, -5.5);
+            ctx.stroke();
+        }
+
+        ctx.restore();
     }
+
 };
 
 
@@ -1144,9 +1432,10 @@ const CollageTiger = {
                     ctx.stroke();
 
                     ctx.restore();
-                }
+                
+                
 
-              } else if (id === 'bola') {
+            } else if (id === 'bola') {
     // Bola sepak imut bergaya referensi (panel gelap lembut, kilau, mata berbinar, blush & mulut 'w')
     const time = (typeof t === 'number') ? t : (performance.now() / 1000);
     const ballRadius = 48;
@@ -1346,7 +1635,7 @@ const CollageTiger = {
 
     ctx.restore();
 
-                 } else if (id === 'cicak') {
+                } else if (id === 'cicak') {
                     // Cicak Merayap Krem/Tan (tampak atas, badan-leher-ekor menyatu)
                     const step = Math.sin(t * 7.5);
                     const blink = (t * 0.85) % 1 > 0.94;
@@ -1528,7 +1817,7 @@ const CollageTiger = {
                     ctx.restore(); // kepala
                     ctx.restore(); // cicak
 
-                 } else if (id === 'domba') {
+                    } else if (id === 'domba') {
                     // Domba Lucu Berbulu Awan Sesuai Referensi Gambar
                     const bob = Math.sin(t * 4.5) * 3;
                     const earWag = Math.sin(t * 5.2) * 0.08;
@@ -1735,7 +2024,9 @@ const CollageTiger = {
 
                     ctx.restore();
 
-                 } else if (id === 'elang') {
+
+                
+                } else if (id === 'elang') {
                     // Elang Perkasa Mengepak Sesuai Referensi Gambar
                     const flap = Math.sin(t * 6.5) * 0.14;
                     const bodyBob = Math.sin(t * 6.5) * 4;
@@ -2040,7 +2331,8 @@ const CollageTiger = {
 
                     ctx.restore(); // kepala
                     ctx.restore(); // elang
-                 } else if (id === 'bingkai_foto') {
+
+                } else if (id === 'bingkai_foto') {
                     // Bingkai Foto Collage Lengkap dengan Foto Pemandangan di Dalamnya
                     const shine = 0.25 + Math.sin(t * 3.5) * 0.12;
                     const frameW = 148;
@@ -2215,7 +2507,8 @@ const CollageTiger = {
                     });
 
                     ctx.restore();
-                 } else if (id === 'ikan') {
+
+                } else if (id === 'ikan') {
                     // Ikan Oranye & Krem: bentuk lebih nyata, wajah tetap lucu
                     const swimBob = Math.sin(t * 3.2) * 4;
                     const tailWag = Math.sin(t * 6) * 0.14;
@@ -2430,7 +2723,7 @@ const CollageTiger = {
 
                     ctx.restore();
 
-                 } else if (id === 'jeruk') {
+               } else if (id === 'jeruk') {
                     // Jeruk Utuh & Irisan Segar: tekstur nyata, wajah lucu
                     const sway = Math.sin(t * 3.4) * 0.04;
                     const leafFlutter = Math.sin(t * 5.2) * 0.07;
@@ -2648,7 +2941,7 @@ const CollageTiger = {
 
                     ctx.restore();
 
-                 } else if (id === 'kucing') {
+                } else if (id === 'kucing') {
                     // Anak Kucing Oranye: berjalan 4 kaki, lalu melompat (berulang)
 
                     // ===== Pengaturan =====
@@ -3024,37 +3317,225 @@ const CollageTiger = {
                     ctx.restore(); // kepala
                     ctx.restore(); // kucing
 
-                 } else if (id === 'mobil') {
-                    // Mobil Ceria Collage
-                    ctx.fillStyle = '#EF4444';
+               } else if (id === 'lampu') {
+                    // Lampu Bohlam Lucu dengan Efek Menyala
+                    const isLit = tr.activeMotion === 'glow' || motion === 'glow' || !motion || motion === 'auto';
+                    const bob = Math.sin(t * 4.2) * 2.5;
+                    const blink = (t * 0.85) % 1 > 0.94;
+
+                    const outline = '#2B1E19';
+                    const bulbLitGrad = ctx.createRadialGradient(-12, -24, 8, 0, -12, 64);
+                    bulbLitGrad.addColorStop(0, '#FFFBEB');
+                    bulbLitGrad.addColorStop(0.55, '#FEF08A');
+                    bulbLitGrad.addColorStop(1, '#FDE047');
+
+                    const bulbOffGrad = ctx.createRadialGradient(-12, -24, 8, 0, -12, 64);
+                    bulbOffGrad.addColorStop(0, '#F1F5F9');
+                    bulbOffGrad.addColorStop(1, '#CBD5E1');
+
+                    ctx.save();
+                    ctx.translate(0, bob);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Cahaya latar & sinar garis di sekeliling lampu saat menyala
+                    if (isLit) {
+                        const glowAlpha = 0.42 + Math.sin(t * 6) * 0.16;
+                        const rad = ctx.createRadialGradient(0, -14, 12, 0, -14, 125);
+                        rad.addColorStop(0, `rgba(254, 240, 138, ${glowAlpha + 0.35})`);
+                        rad.addColorStop(0.6, `rgba(253, 224, 71, ${glowAlpha * 0.45})`);
+                        rad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                        ctx.fillStyle = rad;
+                        ctx.beginPath();
+                        ctx.arc(0, -14, 125, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        const rayAngles = [
+                            -2.65, -2.2, -1.72, -1.42, -0.95, -0.5,
+                            0.28, 0.62, 2.52, 2.86
+                        ];
+                        ctx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
+                        ctx.lineWidth = 3.2;
+                        rayAngles.forEach((ang, idx) => {
+                            const pulse = Math.sin(t * 7 + idx) * 3;
+                            const rIn = 58;
+                            const rOut = 72 + pulse;
+                            ctx.beginPath();
+                            ctx.moveTo(Math.cos(ang) * rIn, -16 + Math.sin(ang) * rIn);
+                            ctx.lineTo(Math.cos(ang) * rOut, -16 + Math.sin(ang) * rOut);
+                            ctx.stroke();
+                        });
+                    }
+
+                    // 2. Ulir fitting logam di bagian bawah bohlam
+                    const baseTop = 26;
+                    const baseW = 34;
+
+                    ctx.fillStyle = '#94A3B8';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.8;
                     ctx.beginPath();
-                    ctx.roundRect(-64, -8, 128, 38, 14);
+                    ctx.roundRect(-baseW / 2, baseTop, baseW, 24, [4, 4, 8, 8]);
                     ctx.fill();
                     ctx.stroke();
 
-                    ctx.fillStyle = '#F87171';
-                    ctx.beginPath();
-                    ctx.roundRect(-36, -38, 74, 34, 14);
-                    ctx.fill();
-                    ctx.stroke();
-
-                    ctx.fillStyle = '#BAE6FD';
-                    ctx.fillRect(-26, -31, 24, 20);
-                    ctx.fillRect(4, -31, 24, 20);
-
-                    // Roda berputar
-                    [-36, 36].forEach((wx) => {
-                        ctx.fillStyle = '#1E293B';
+                    // Garis ulir fitting & bayangan
+                    ctx.fillStyle = '#64748B';
+                    [baseTop + 6, baseTop + 14].forEach(ry => {
                         ctx.beginPath();
-                        ctx.arc(wx, 32, 18, 0, Math.PI * 2);
+                        ctx.roundRect(-baseW / 2 + 1, ry, baseW - 2, 4.5, 2);
                         ctx.fill();
-                        ctx.fillStyle = '#FACC15';
-                        ctx.beginPath();
-                        ctx.arc(wx, 32, 7, 0, Math.PI * 2);
-                        ctx.fill();
+                        ctx.strokeStyle = outline;
+                        ctx.lineWidth = 2.4;
+                        ctx.stroke();
                     });
 
-                 pse(2, 48, 72, 13, -0.05, 0, Math.PI * 2);
+                    // Ujung kontak bawah fitting
+                    ctx.fillStyle = '#3F2E26';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.6;
+                    ctx.beginPath();
+                    ctx.moveTo(-11, baseTop + 24);
+                    ctx.lineTo(11, baseTop + 24);
+                    ctx.quadraticCurveTo(9, baseTop + 33, 0, baseTop + 33);
+                    ctx.quadraticCurveTo(-9, baseTop + 33, -11, baseTop + 24);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // 3. Badan kaca bohlam berbentuk tetes/bulb bulat
+                    ctx.fillStyle = isLit ? bulbLitGrad : bulbOffGrad;
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4.2;
+                    ctx.beginPath();
+                    ctx.moveTo(-18, baseTop);
+                    ctx.bezierCurveTo(-18, 10, -44, 0, -44, -22);
+                    ctx.arc(0, -22, 44, Math.PI, 0, false);
+                    ctx.bezierCurveTo(44, 0, 18, 10, 18, baseTop);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Clip ke dalam kaca bohlam untuk filamen & kilau
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(-18, baseTop);
+                    ctx.bezierCurveTo(-18, 10, -44, 0, -44, -22);
+                    ctx.arc(0, -22, 44, Math.PI, 0, false);
+                    ctx.bezierCurveTo(44, 0, 18, 10, 18, baseTop);
+                    ctx.closePath();
+                    ctx.clip();
+
+                    // Kilau / highlight kaca di sisi kiri & kanan
+                    ctx.fillStyle = isLit ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.45)';
+                    ctx.beginPath();
+                    ctx.ellipse(-34, -22, 5.5, 18, -0.18, 0, Math.PI * 2);
+                    ctx.ellipse(34, -22, 4.5, 15, 0.18, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Batang filamen tengah & kawat melingkar lucu
+                    ctx.fillStyle = isLit ? '#FBBF24' : '#94A3B8';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.6;
+                    ctx.beginPath();
+                    ctx.roundRect(-7, 6, 14, 22, 4);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.roundRect(-3, -6, 6, 14, 2.5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 4, 5.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Kawat spiral tipis kiri & kanan
+                    ctx.strokeStyle = isLit ? '#D97706' : '#475569';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(-3, -3);
+                    ctx.bezierCurveTo(-12, -12, -18, 4, -8, 4);
+                    ctx.bezierCurveTo(-3, 4, -4, -3, -3, -3);
+                    ctx.moveTo(3, -3);
+                    ctx.bezierCurveTo(12, -12, 18, 4, 8, 4);
+                    ctx.bezierCurveTo(3, 4, 4, -3, 3, -3);
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                    // 4. Wajah imut di bagian atas-tengah bohlam
+                    const faceY = -18;
+
+                    // Pipi merona merah muda lembut
+                    ctx.fillStyle = '#F9A8D4';
+                    ctx.beginPath();
+                    ctx.ellipse(-24, faceY + 7, 6.2, 3.8, -0.1, 0, Math.PI * 2);
+                    ctx.ellipse(24, faceY + 7, 6.2, 3.8, 0.1, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Mata kiri & kanan
+                    const drawBulbEye = (ex, ey) => {
+                        if (blink) {
+                            ctx.strokeStyle = outline;
+                            ctx.lineWidth = 3.2;
+                            ctx.beginPath();
+                            ctx.moveTo(ex - 6, ey);
+                            ctx.lineTo(ex + 6, ey);
+                            ctx.stroke();
+                            return;
+                        }
+                        ctx.fillStyle = outline;
+                        ctx.beginPath();
+                        ctx.ellipse(ex, ey, 6.4, 7.6, 0, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.beginPath();
+                        ctx.arc(ex - 2.2, ey - 2.6, 2.4, 0, Math.PI * 2);
+                        ctx.arc(ex + 2.2, ey + 2.4, 1.1, 0, Math.PI * 2);
+                        ctx.fill();
+                    };
+
+                    drawBulbEye(-14, faceY);
+                    drawBulbEye(14, faceY);
+
+                    // Senyum manis di antara mata
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3.4;
+                    ctx.beginPath();
+                    ctx.arc(0, faceY + 2, 6.2, 0.18 * Math.PI, 0.82 * Math.PI);
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                } else if (id === 'mobil lucu') {
+                    // Mobil Realistis Lucu Perspektif 3/4 Sesuai Referensi Gambar
+                    const engineBounce = Math.sin(t * 14) * 1.1;
+                    const driveBob = Math.sin(t * 5.2) * 2.2;
+                    const wheelSpin = t * 6.5;
+                    const blink = (t * 0.85) % 1 > 0.94;
+
+                    const outline = '#1E1B18';
+                    const bodyMain = '#EA580C';
+                    const bodyHighlight = '#FB923C';
+                    const bodyShade = '#C2410C';
+                    const glassFill = '#8CC5C8';
+                    const glassLight = '#BCE3E5';
+                    const bumperGray = '#78848C';
+                    const tireDark = '#374151';
+                    const rimSilver = '#9CA3AF';
+
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Bayangan elips di bawah mobil
+                    ctx.fillStyle = 'rgba(30, 41, 59, 0.28)';
+                    ctx.beginPath();
+                    ctx.ellipse(2, 48, 72, 13, -0.05, 0, Math.PI * 2);
                     ctx.fill();
 
                     // Terapkan getaran mesin halus pada badan mobil
@@ -3602,7 +4083,8 @@ const CollageTiger = {
                     ctx.restore(); // tutup ctx.scale(flipX, 1)
                     ctx.restore();
 
-                 } else if (id === 'nanas') {
+
+               } else if (id === 'nanas') {
                     // Nanas: kulit & daun lebih nyata, wajah lucu
                     const sway = Math.sin(t * 3.2) * 0.035;
                     const leafSway = Math.sin(t * 3.2 - 0.8) * 0.05;
@@ -3817,7 +4299,7 @@ const CollageTiger = {
 
                     ctx.restore();
 
-                 } else if (id === 'ombak') {
+                    } else if (id === 'ombak_laut') {
                     // Ombak Laut Menggulung & Memecah di Karang (gaya realistis)
                     const surge = Math.sin(t * 1.8);          // napas ombak
                     const TAU = Math.PI * 2;
@@ -4036,7 +4518,8 @@ const CollageTiger = {
 
                     ctx.restore();
 
-                 } else if (id === 'pelangi') {
+                    
+                } else if (id === 'pelangi') {
                     // Pelangi Lucu dengan Dua Awan Tersenyum Sesuai Referensi Gambar
                     const floatBob = Math.sin(t * 3.8) * 3;
                     const waveBob = Math.sin(t * 4.5) * 1.5;
@@ -4205,7 +4688,7 @@ const CollageTiger = {
 
                     ctx.restore();
 
-                 } else if (id === 'alquran' || id === 'al_quran') {
+                    } else if (id === 'alquran' || id === 'al_quran') {
                     // Al-Qur'an Hijau Zamrud & Emas + Tasbih Kayu (Proporsi Presisi Anti Gagal)
                     const bob = Math.sin(t * 3.5) * 2.5;
                     const beadsSway = Math.sin(t * 4.2) * 0.035;
@@ -4503,7 +4986,7 @@ const CollageTiger = {
                     ctx.restore(); // buku
                     ctx.restore();
 
-                 } else if (id === 'rusa') {
+                    } else if (id === 'rusa') {
                     // Rusa Totol Lucu Ber-Outline dengan Animasi Kaki Berjalan & Arah Maju Sinkron
                     // Menghadap ke kiri (-1) secara alami sesuai gambar referensi agar tidak berjalan mundur.
                     const moveDir = (typeof tr !== 'undefined' && tr && typeof tr.vx === 'number' && Math.abs(tr.vx) > 0.01)
@@ -4910,7 +5393,7 @@ const CollageTiger = {
                     ctx.restore(); // kepala
                     ctx.restore();
 
-                 } else if (id === 'sapi') {
+                    } else if (id === 'sapi') {
                     // Sapi Hitam-Putih Gendut & Lucu Ber-Outline dengan Animasi Kaki Berjalan
                     const moveDir = (typeof tr !== 'undefined' && tr && typeof tr.vx === 'number' && Math.abs(tr.vx) > 0.01)
                         ? Math.sign(tr.vx)
@@ -5349,251 +5832,257 @@ const CollageTiger = {
                     ctx.restore(); // kepala
                     ctx.restore();
 
-                  } else if (id === 'topi') {
-                  // Topi fedora kawaii: siluet jelas, brim lebar, pita, gesper, dan bunga kecil
-                  const hatBob = Math.sin(t * 3.8) * 1.8;
-                  const hatTilt = Math.sin(t * 2.8) * 0.025;
-                  const blink = (t * 0.85) % 2.4 > 2.25;
-              
-                  const outline = '#2A1A19';
-                  const feltLight = '#FFD166';
-                  const feltMain = '#F2A93B';
-                  const feltShadow = '#B96B1E';
-                  const band = '#E95D78';
-                  const bandDark = '#A83250';
-                  const cream = '#FFF4D6';
-                  const white = '#FFFFFF';
-                  const black = '#32252A';
-                  const flowerCenter = '#F59E0B';
-              
-                  ctx.save();
-                  ctx.translate(0, hatBob);
-                  ctx.rotate(hatTilt);
-                  ctx.lineCap = 'round';
-                  ctx.lineJoin = 'round';
-              
-                 
-              
-                  // Mahkota topi: lebih tinggi dan sedikit mengecil di bagian atas
-                  ctx.save();
-                  ctx.beginPath();
-                  ctx.moveTo(-43, 13);
-                  ctx.bezierCurveTo(-44, -10, -39, -35, -27, -49);
-                  ctx.bezierCurveTo(-17, -59, 12, -60, 25, -50);
-                  ctx.bezierCurveTo(37, -40, 42, -13, 43, 13);
-                  ctx.closePath();
-              
-                  const crown = ctx.createLinearGradient(-42, -58, 43, 14);
-                  crown.addColorStop(0, '#FFE08A');
-                  crown.addColorStop(0.32, feltLight);
-                  crown.addColorStop(0.72, feltMain);
-                  crown.addColorStop(1, feltShadow);
-                  ctx.fillStyle = crown;
-                  ctx.fill();
-                  ctx.clip();
-              
-                  // Highlight sisi kiri dan bayangan sisi kanan
-                  const volume = ctx.createLinearGradient(-44, 0, 44, 0);
-                  volume.addColorStop(0, 'rgba(255,255,255,0.20)');
-                  volume.addColorStop(0.45, 'rgba(255,255,255,0.05)');
-                  volume.addColorStop(1, 'rgba(90,40,15,0.25)');
-                  ctx.fillStyle = volume;
-                  ctx.fillRect(-48, -62, 96, 78);
-              
-                  // Lekukan tengah khas fedora
-                  ctx.fillStyle = 'rgba(123, 65, 17, 0.20)';
-                  ctx.beginPath();
-                  ctx.moveTo(-23, -50);
-                  ctx.bezierCurveTo(-10, -39, 11, -37, 29, -48);
-                  ctx.bezierCurveTo(17, -33, -5, -33, -23, -50);
-                  ctx.closePath();
-                  ctx.fill();
-              
-                  // Tekstur kain yang sangat halus
-                  ctx.strokeStyle = 'rgba(125, 68, 18, 0.09)';
-                  ctx.lineWidth = 1;
-                  for (let y = -47; y <= 8; y += 4) {
-                      ctx.beginPath();
-                      ctx.moveTo(-43, y);
-                      ctx.lineTo(43, y + 1);
-                      ctx.stroke();
-                  }
-              
-                  // Pita topi yang mengikuti lengkung mahkota
-                  const ribbon = ctx.createLinearGradient(-44, -17, 44, 5);
-                  ribbon.addColorStop(0, bandDark);
-                  ribbon.addColorStop(0.35, band);
-                  ribbon.addColorStop(0.72, band);
-                  ribbon.addColorStop(1, bandDark);
-                  ctx.fillStyle = ribbon;
-                  ctx.beginPath();
-                  ctx.moveTo(-45, -18);
-                  ctx.quadraticCurveTo(0, -10, 45, -18);
-                  ctx.lineTo(45, 3);
-                  ctx.quadraticCurveTo(0, 11, -45, 3);
-                  ctx.closePath();
-                  ctx.fill();
-              
-                  // Garis jahitan pita
-                  ctx.strokeStyle = 'rgba(255,255,255,0.40)';
-                  ctx.lineWidth = 1.2;
-                  ctx.setLineDash([3, 3]);
-                  ctx.beginPath();
-                  ctx.moveTo(-40, -14);
-                  ctx.quadraticCurveTo(0, -7, 40, -14);
-                  ctx.stroke();
-                  ctx.setLineDash([]);
-              
-                  ctx.restore();
-              
-                  // Outline mahkota
-                  ctx.strokeStyle = outline;
-                  ctx.lineWidth = 4;
-                  ctx.beginPath();
-                  ctx.moveTo(-43, 13);
-                  ctx.bezierCurveTo(-44, -10, -39, -35, -27, -49);
-                  ctx.bezierCurveTo(-17, -59, 12, -60, 25, -50);
-                  ctx.bezierCurveTo(37, -40, 42, -13, 43, 13);
-                  ctx.stroke();
-              
-                  // Garis lekukan atas dan garis bawah pita
-                  ctx.lineWidth = 2.5;
-                  ctx.beginPath();
-                  ctx.moveTo(-22, -49);
-                  ctx.bezierCurveTo(-7, -37, 12, -35, 29, -47);
-                  ctx.moveTo(-41, 3);
-                  ctx.quadraticCurveTo(0, 11, 41, 3);
-                  ctx.stroke();
-              
-                  // Gesper pita: penanda visual kuat bahwa ini topi
-                  ctx.fillStyle = '#FFE08A';
-                  ctx.strokeStyle = outline;
-                  ctx.lineWidth = 2.5;
-                  ctx.beginPath();
-                  ctx.roundRect(29, -9, 13, 13, 2.5);
-                  ctx.fill();
-                  ctx.stroke();
-                  ctx.fillStyle = band;
-                  ctx.beginPath();
-                  ctx.roundRect(32, -6, 7, 7, 1);
-                  ctx.fill();
-              
-                  // Brim depan dibuat lebar dan melengkung agar siluet topi terbaca jelas
-                  ctx.save();
-                  ctx.beginPath();
-                  ctx.moveTo(-43, 10);
-                  ctx.bezierCurveTo(-67, 11, -84, 18, -79, 28);
-                  ctx.bezierCurveTo(-70, 40, -36, 44, 2, 43);
-                  ctx.bezierCurveTo(40, 43, 70, 37, 79, 27);
-                  ctx.bezierCurveTo(84, 18, 67, 11, 43, 10);
-                  ctx.quadraticCurveTo(0, 18, -43, 10);
-                  ctx.closePath();
-              
-                  const brim = ctx.createRadialGradient(4, 19, 12, 0, 25, 86);
-                  brim.addColorStop(0, '#FFE08A');
-                  brim.addColorStop(0.55, feltLight);
-                  brim.addColorStop(0.86, feltMain);
-                  brim.addColorStop(1, feltShadow);
-                  ctx.fillStyle = brim;
-                  ctx.fill();
-                  ctx.clip();
-              
-                  // Highlight lengkung brim
-                  ctx.strokeStyle = 'rgba(255,250,220,0.50)';
-                  ctx.lineWidth = 2.4;
-                  ctx.beginPath();
-                  ctx.moveTo(-65, 28);
-                  ctx.bezierCurveTo(-35, 38, 36, 38, 66, 26);
-                  ctx.stroke();
-                  ctx.restore();
-              
-                  // Outline brim
-                  ctx.strokeStyle = outline;
-                  ctx.lineWidth = 4;
-                  ctx.beginPath();
-                  ctx.moveTo(-43, 10);
-                  ctx.bezierCurveTo(-67, 11, -84, 18, -79, 28);
-                  ctx.bezierCurveTo(-70, 40, -36, 44, 2, 43);
-                  ctx.bezierCurveTo(40, 43, 70, 37, 79, 27);
-                  ctx.bezierCurveTo(84, 18, 67, 11, 43, 10);
-                  ctx.quadraticCurveTo(0, 18, -43, 10);
-                  ctx.closePath();
-                  ctx.stroke();
-              
-                  // Wajah kecil: lucu, tetapi tidak menghilangkan bentuk topi
-                  ctx.strokeStyle = outline;
-                  ctx.lineWidth = 2.4;
-                  ctx.beginPath();
-                  ctx.moveTo(-20, -27);
-                  ctx.quadraticCurveTo(-15, -31, -10, -27);
-                  ctx.moveTo(11, -27);
-                  ctx.quadraticCurveTo(16, -31, 21, -27);
-                  ctx.stroke();
-              
-                  const drawEye = (x) => {
-                      if (blink) {
-                          ctx.beginPath();
-                          ctx.moveTo(x - 5, -12);
-                          ctx.quadraticCurveTo(x, -8, x + 5, -12);
-                          ctx.stroke();
-                          return;
-                      }
-                      ctx.fillStyle = white;
-                      ctx.strokeStyle = outline;
-                      ctx.lineWidth = 2.7;
-                      ctx.beginPath();
-                      ctx.ellipse(x, -12, 7, 8.5, 0, 0, Math.PI * 2);
-                      ctx.fill();
-                      ctx.stroke();
-                      ctx.fillStyle = black;
-                      ctx.beginPath();
-                      ctx.arc(x + 1, -11, 3.8, 0, Math.PI * 2);
-                      ctx.fill();
-                      ctx.fillStyle = white;
-                      ctx.beginPath();
-                      ctx.arc(x - 1, -13, 1.6, 0, Math.PI * 2);
-                      ctx.fill();
-                  };
-                  drawEye(-13);
-                  drawEye(15);
-              
-                  // Pipi dan senyum kecil
-                  ctx.fillStyle = 'rgba(255, 126, 153, 0.68)';
-                  ctx.beginPath();
-                  ctx.ellipse(-22, -1, 5, 2.5, 0, 0, Math.PI * 2);
-                  ctx.ellipse(24, -1, 5, 2.5, 0, 0, Math.PI * 2);
-                  ctx.fill();
-              
-                  ctx.strokeStyle = outline;
-                  ctx.lineWidth = 2.3;
-                  ctx.beginPath();
-                  ctx.moveTo(-5, 0);
-                  ctx.quadraticCurveTo(1, 5, 7, 0);
-                  ctx.stroke();
-              
-                  // Dua bintang kecil sebagai aksen imut di brim
-                  ctx.fillStyle = '#FFF1A8';
-                  ctx.strokeStyle = outline;
-                  ctx.lineWidth = 1.5;
-                  const star = (x, y, s) => {
-                      ctx.beginPath();
-                      for (let i = 0; i < 8; i++) {
-                          const a = -Math.PI / 2 + i * Math.PI / 4;
-                          const r = i % 2 === 0 ? s : s * 0.38;
-                          const px = x + Math.cos(a) * r;
-                          const py = y + Math.sin(a) * r;
-                          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-                      }
-                      ctx.closePath();
-                      ctx.fill();
-                      ctx.stroke();
-                  };
-                  star(-54, 26, 4);
-                  star(55, 25, 3.5);
-              
-                  ctx.restore();
+                    } else if (id === 'topi') {
+    // Topi fedora kawaii: siluet jelas, brim lebar, pita, gesper, dan bunga kecil
+    const hatBob = Math.sin(t * 3.8) * 1.8;
+    const hatTilt = Math.sin(t * 2.8) * 0.025;
+    const blink = (t * 0.85) % 2.4 > 2.25;
 
-                 } else if (id === 'ular') {
+    const outline = '#2A1A19';
+    const feltLight = '#FFD166';
+    const feltMain = '#F2A93B';
+    const feltShadow = '#B96B1E';
+    const band = '#E95D78';
+    const bandDark = '#A83250';
+    const cream = '#FFF4D6';
+    const white = '#FFFFFF';
+    const black = '#32252A';
+    const flowerCenter = '#F59E0B';
+
+    ctx.save();
+    ctx.translate(0, hatBob);
+    ctx.rotate(hatTilt);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+   
+
+    // Mahkota topi: lebih tinggi dan sedikit mengecil di bagian atas
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-43, 13);
+    ctx.bezierCurveTo(-44, -10, -39, -35, -27, -49);
+    ctx.bezierCurveTo(-17, -59, 12, -60, 25, -50);
+    ctx.bezierCurveTo(37, -40, 42, -13, 43, 13);
+    ctx.closePath();
+
+    const crown = ctx.createLinearGradient(-42, -58, 43, 14);
+    crown.addColorStop(0, '#FFE08A');
+    crown.addColorStop(0.32, feltLight);
+    crown.addColorStop(0.72, feltMain);
+    crown.addColorStop(1, feltShadow);
+    ctx.fillStyle = crown;
+    ctx.fill();
+    ctx.clip();
+
+    // Highlight sisi kiri dan bayangan sisi kanan
+    const volume = ctx.createLinearGradient(-44, 0, 44, 0);
+    volume.addColorStop(0, 'rgba(255,255,255,0.20)');
+    volume.addColorStop(0.45, 'rgba(255,255,255,0.05)');
+    volume.addColorStop(1, 'rgba(90,40,15,0.25)');
+    ctx.fillStyle = volume;
+    ctx.fillRect(-48, -62, 96, 78);
+
+    // Lekukan tengah khas fedora
+    ctx.fillStyle = 'rgba(123, 65, 17, 0.20)';
+    ctx.beginPath();
+    ctx.moveTo(-23, -50);
+    ctx.bezierCurveTo(-10, -39, 11, -37, 29, -48);
+    ctx.bezierCurveTo(17, -33, -5, -33, -23, -50);
+    ctx.closePath();
+    ctx.fill();
+
+    // Tekstur kain yang sangat halus
+    ctx.strokeStyle = 'rgba(125, 68, 18, 0.09)';
+    ctx.lineWidth = 1;
+    for (let y = -47; y <= 8; y += 4) {
+        ctx.beginPath();
+        ctx.moveTo(-43, y);
+        ctx.lineTo(43, y + 1);
+        ctx.stroke();
+    }
+
+    // Pita topi yang mengikuti lengkung mahkota
+    const ribbon = ctx.createLinearGradient(-44, -17, 44, 5);
+    ribbon.addColorStop(0, bandDark);
+    ribbon.addColorStop(0.35, band);
+    ribbon.addColorStop(0.72, band);
+    ribbon.addColorStop(1, bandDark);
+    ctx.fillStyle = ribbon;
+    ctx.beginPath();
+    ctx.moveTo(-45, -18);
+    ctx.quadraticCurveTo(0, -10, 45, -18);
+    ctx.lineTo(45, 3);
+    ctx.quadraticCurveTo(0, 11, -45, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Garis jahitan pita
+    ctx.strokeStyle = 'rgba(255,255,255,0.40)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(-40, -14);
+    ctx.quadraticCurveTo(0, -7, 40, -14);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+
+    // Outline mahkota
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-43, 13);
+    ctx.bezierCurveTo(-44, -10, -39, -35, -27, -49);
+    ctx.bezierCurveTo(-17, -59, 12, -60, 25, -50);
+    ctx.bezierCurveTo(37, -40, 42, -13, 43, 13);
+    ctx.stroke();
+
+    // Garis lekukan atas dan garis bawah pita
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-22, -49);
+    ctx.bezierCurveTo(-7, -37, 12, -35, 29, -47);
+    ctx.moveTo(-41, 3);
+    ctx.quadraticCurveTo(0, 11, 41, 3);
+    ctx.stroke();
+
+    // Gesper pita: penanda visual kuat bahwa ini topi
+    ctx.fillStyle = '#FFE08A';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(29, -9, 13, 13, 2.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = band;
+    ctx.beginPath();
+    ctx.roundRect(32, -6, 7, 7, 1);
+    ctx.fill();
+
+    // Brim depan dibuat lebar dan melengkung agar siluet topi terbaca jelas
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-43, 10);
+    ctx.bezierCurveTo(-67, 11, -84, 18, -79, 28);
+    ctx.bezierCurveTo(-70, 40, -36, 44, 2, 43);
+    ctx.bezierCurveTo(40, 43, 70, 37, 79, 27);
+    ctx.bezierCurveTo(84, 18, 67, 11, 43, 10);
+    ctx.quadraticCurveTo(0, 18, -43, 10);
+    ctx.closePath();
+
+    const brim = ctx.createRadialGradient(4, 19, 12, 0, 25, 86);
+    brim.addColorStop(0, '#FFE08A');
+    brim.addColorStop(0.55, feltLight);
+    brim.addColorStop(0.86, feltMain);
+    brim.addColorStop(1, feltShadow);
+    ctx.fillStyle = brim;
+    ctx.fill();
+    ctx.clip();
+
+    // Highlight lengkung brim
+    ctx.strokeStyle = 'rgba(255,250,220,0.50)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-65, 28);
+    ctx.bezierCurveTo(-35, 38, 36, 38, 66, 26);
+    ctx.stroke();
+    ctx.restore();
+
+    // Outline brim
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-43, 10);
+    ctx.bezierCurveTo(-67, 11, -84, 18, -79, 28);
+    ctx.bezierCurveTo(-70, 40, -36, 44, 2, 43);
+    ctx.bezierCurveTo(40, 43, 70, 37, 79, 27);
+    ctx.bezierCurveTo(84, 18, 67, 11, 43, 10);
+    ctx.quadraticCurveTo(0, 18, -43, 10);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Wajah kecil: lucu, tetapi tidak menghilangkan bentuk topi
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-20, -27);
+    ctx.quadraticCurveTo(-15, -31, -10, -27);
+    ctx.moveTo(11, -27);
+    ctx.quadraticCurveTo(16, -31, 21, -27);
+    ctx.stroke();
+
+    const drawEye = (x) => {
+        if (blink) {
+            ctx.beginPath();
+            ctx.moveTo(x - 5, -12);
+            ctx.quadraticCurveTo(x, -8, x + 5, -12);
+            ctx.stroke();
+            return;
+        }
+        ctx.fillStyle = white;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.7;
+        ctx.beginPath();
+        ctx.ellipse(x, -12, 7, 8.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = black;
+        ctx.beginPath();
+        ctx.arc(x + 1, -11, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = white;
+        ctx.beginPath();
+        ctx.arc(x - 1, -13, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+    };
+    drawEye(-13);
+    drawEye(15);
+
+    // Pipi dan senyum kecil
+    ctx.fillStyle = 'rgba(255, 126, 153, 0.68)';
+    ctx.beginPath();
+    ctx.ellipse(-22, -1, 5, 2.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(24, -1, 5, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(-5, 0);
+    ctx.quadraticCurveTo(1, 5, 7, 0);
+    ctx.stroke();
+
+    // Dua bintang kecil sebagai aksen imut di brim
+    ctx.fillStyle = '#FFF1A8';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.5;
+    const star = (x, y, s) => {
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+            const a = -Math.PI / 2 + i * Math.PI / 4;
+            const r = i % 2 === 0 ? s : s * 0.38;
+            const px = x + Math.cos(a) * r;
+            const py = y + Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    };
+    star(-54, 26, 4);
+    star(55, 25, 3.5);
+
+    ctx.restore();
+
+               
+
+               
+
+               
+
+               } else if (id === 'ular') {
     // =========================================================
     // GREEN SNAKE – LONG NATURAL SLITHER (FLIPPED HORIZONTAL)
     // Semi-realistic cute animated snake
@@ -6285,7 +6774,8 @@ const CollageTiger = {
     ctx.restore();
     ctx.restore();
 
-                 } else if (id === 'vas') {
+
+                } else if (id === 'vas') {
                     // Vas Bunga Biru Realistis & Lucu Sesuai Referensi Gambar
                     const breeze = Math.sin(t * 2.8) * 0.045;
                     const flowerBob = Math.sin(t * 3.6) * 1.8;
@@ -6528,7 +7018,7 @@ const CollageTiger = {
 
                     ctx.restore();
 
-                 } else if (id === 'wortel' || id === 'carrot') {
+                    } else if (id === 'wortel' || id === 'carrot') {
                     // Wortel Lucu & Menggemaskan Sesuai Referensi Gambar (Kawaii Carrot)
                     const bob = Math.sin(t * 3.8) * 2.5;
                     const sway = Math.sin(t * 4.2) * 0.045;
@@ -6722,78 +7212,79 @@ const CollageTiger = {
 
 
                 } else if (id === 'xilofon') {
-                // Xilofon Warna-Warni Collage (versi lucu)
-                const barCols = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#38BDF8', '#A855F7'];
-                const k = (Date.now() / 320) % 10; // 0-6 = bilah yang sedang dipukul, 6-10 = jeda
-                const playing = Math.floor(k);
-                const frac = k % 1;
-            
-                // Rangka kayu (di belakang bilah)
-                ctx.fillStyle = '#B45309';
-                [-20, 20].forEach((ry) => {
-                    ctx.beginPath();
-                    ctx.roundRect(-66, ry - 4, 132, 8, 4);
-                    ctx.fill();
-                    ctx.stroke();
-                });
-            
-                barCols.forEach((col, i) => {
-                    const bx = -50 + i * 20;
-                    const h = 68 - i * 5;
-                    const isPlaying = i === playing;
-                    const lift = isPlaying ? -7 * Math.sin(frac * Math.PI) : 0;
-            
-                    // Bilah
-                    ctx.fillStyle = col;
-                    ctx.beginPath();
-                    ctx.roundRect(bx - 7, -h / 2 + lift, 14, h, 5);
-                    ctx.fill();
-                    ctx.stroke();
-            
-                    // Kilau
-                    ctx.fillStyle = 'rgba(255,255,255,0.45)';
-                    ctx.beginPath();
-                    ctx.roundRect(bx - 4.5, -h / 2 + 4 + lift, 3, h - 10, 2);
-                    ctx.fill();
-            
-                    // Baut di rangka
-                    ctx.fillStyle = '#FFFBEB';
-                    [-20, 20].forEach((ry) => {
-                        ctx.beginPath();
-                        ctx.arc(bx, ry + lift, 1.8, 0, Math.PI * 2);
-                        ctx.fill();
-                    });
-            
-                });
-            
-                // Pemukul dan nada musik di bilah yang sedang dimainkan
-                if (playing < 6) {
-                    const bx = -50 + playing * 20;
-                    const h = 68 - playing * 5;
-                    const top = -h / 2 - 7 * Math.sin(frac * Math.PI);
-                    const hit = Math.sin(frac * Math.PI);
-            
-                    // Pemukul
-                    ctx.beginPath();
-                    ctx.moveTo(bx + 20, top - 34 + hit * 10);
-                    ctx.lineTo(bx, top - 6 + hit * 4);
-                    ctx.stroke();
-                    ctx.fillStyle = '#FFFBEB';
-                    ctx.beginPath();
-                    ctx.arc(bx, top - 6 + hit * 4, 5, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-            
-                    // Nada naik pelan
-                    ctx.save();
-                    ctx.globalAlpha = 1 - frac;
-                    ctx.fillStyle = barCols[playing];
-                    ctx.font = '700 18px sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('\u266A', bx - 16, top - 12 - frac * 18);
-                    ctx.restore();
+    // Xilofon Warna-Warni Collage (versi lucu)
+    const barCols = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#38BDF8', '#A855F7'];
+    const k = (Date.now() / 320) % 10; // 0-6 = bilah yang sedang dipukul, 6-10 = jeda
+    const playing = Math.floor(k);
+    const frac = k % 1;
 
-                 
+    // Rangka kayu (di belakang bilah)
+    ctx.fillStyle = '#B45309';
+    [-20, 20].forEach((ry) => {
+        ctx.beginPath();
+        ctx.roundRect(-66, ry - 4, 132, 8, 4);
+        ctx.fill();
+        ctx.stroke();
+    });
+
+    barCols.forEach((col, i) => {
+        const bx = -50 + i * 20;
+        const h = 68 - i * 5;
+        const isPlaying = i === playing;
+        const lift = isPlaying ? -7 * Math.sin(frac * Math.PI) : 0;
+
+        // Bilah
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.roundRect(bx - 7, -h / 2 + lift, 14, h, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Kilau
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.roundRect(bx - 4.5, -h / 2 + 4 + lift, 3, h - 10, 2);
+        ctx.fill();
+
+        // Baut di rangka
+        ctx.fillStyle = '#FFFBEB';
+        [-20, 20].forEach((ry) => {
+            ctx.beginPath();
+            ctx.arc(bx, ry + lift, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+    });
+
+    // Pemukul dan nada musik di bilah yang sedang dimainkan
+    if (playing < 6) {
+        const bx = -50 + playing * 20;
+        const h = 68 - playing * 5;
+        const top = -h / 2 - 7 * Math.sin(frac * Math.PI);
+        const hit = Math.sin(frac * Math.PI);
+
+        // Pemukul
+        ctx.beginPath();
+        ctx.moveTo(bx + 20, top - 34 + hit * 10);
+        ctx.lineTo(bx, top - 6 + hit * 4);
+        ctx.stroke();
+        ctx.fillStyle = '#FFFBEB';
+        ctx.beginPath();
+        ctx.arc(bx, top - 6 + hit * 4, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Nada naik pelan
+        ctx.save();
+        ctx.globalAlpha = 1 - frac;
+        ctx.fillStyle = barCols[playing];
+        ctx.font = '700 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('\u266A', bx - 16, top - 12 - frac * 18);
+        ctx.restore();
+    }
+
+                
 } else if (id === 'yoyo') {
     // YOYO: DIGENGGAM -> DILEMPAR -> NAIK TURUN BERULANG
 
@@ -7162,10 +7653,7 @@ const CollageTiger = {
     ctx.restore();
     ctx.restore();
 
-
-               
-
-               } else if (id === 'zebra') {
+                } else if (id === 'zebra') {
     // Zebra semi-realistis tapi imut: badan panjang, leher naik, kaki bersendi, surai berdiri.
     // Pose dasar menghadap ke kiri.
     const moveDir = (typeof tr !== 'undefined' && tr && typeof tr.vx === 'number' && Math.abs(tr.vx) > 0.01)
@@ -7635,7 +8123,500 @@ const CollageTiger = {
     ctx.restore(); // kepala
     ctx.restore(); // flip + bob
 
-} else if (id === 'jerapah') {
+} else if (id === 'giraffe') {
+    // Jerapah kartun ceria: leher panjang melengkung, tanduk berbonggol, telinga lebar,
+    // mata biru besar, mulut terbuka tersenyum, ekor berjumbai. Menghadap ke kiri.
+    const moveDir = (typeof tr !== 'undefined' && tr && typeof tr.vx === 'number' && Math.abs(tr.vx) > 0.01)
+        ? Math.sign(tr.vx)
+        : 1;
+    const flipX = moveDir > 0 ? -1 : 1;
+
+    // Skala keseluruhan agar tinggi jerapah sepadan dengan hewan lain; tanah tetap di y=62
+    const GS = 0.86;
+
+    const outline = '#6B4118';
+    const eyeLine = '#2E1D10';
+    const gold = '#F3C557';
+    const goldLight = '#FBE3A0';
+    const legNear = '#F4CF70';
+    const legFar = '#D8B25A';
+    const spotCol = '#C98A38';
+    const spotEdge = '#A66A26';
+    const maneCol = '#9A5A2E';
+    const maneEdge = '#6B3A1B';
+    const hoofC = '#5B3A28';
+    const earPink = '#F2A9A0';
+    const cheek = '#F28F85';
+
+    const walkPhase = t * 4.6;
+    const bob = Math.sin(walkPhase * 2) * -1.2;
+    const tailWave = Math.sin(walkPhase * 0.9) * 0.25;
+    const earWave = Math.sin(t * 3.2) * 0.08;
+    const neckSway = Math.sin(walkPhase) * 2.2;
+    const nod = Math.sin(walkPhase + 0.8) * 0.04;
+    const blink = (t * 0.65) % 3.1 > 2.93;
+
+    const bz = (f, a, b, c, d) => {
+        const m = 1 - f;
+        return m * m * m * a + 3 * m * m * f * b + 3 * m * f * f * c + f * f * f * d;
+    };
+    const bzd = (f, a, b, c, d) => {
+        const m = 1 - f;
+        return 3 * m * m * (b - a) + 6 * m * f * (c - b) + 3 * f * f * (d - c);
+    };
+
+    // Bercak tak beraturan dengan tepi halus
+    const blob = (cx, cy, r, rot, seed) => {
+        const n = 7;
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+            const a = rot + i * Math.PI * 2 / n;
+            const rr = r * (0.78 + 0.22 * Math.sin(i * 2.3 + seed));
+            pts.push([cx + Math.cos(a) * rr * 1.1, cy + Math.sin(a) * rr * 0.9]);
+        }
+        const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const m0 = mid(pts[n - 1], pts[0]);
+        ctx.beginPath();
+        ctx.moveTo(m0[0], m0[1]);
+        for (let i = 0; i < n; i++) {
+            const p = pts[i];
+            const m = mid(p, pts[(i + 1) % n]);
+            ctx.quadraticCurveTo(p[0], p[1], m[0], m[1]);
+        }
+        ctx.closePath();
+        ctx.fillStyle = spotCol;
+        ctx.fill();
+        ctx.strokeStyle = spotEdge;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+    };
+
+    ctx.save();
+    ctx.translate(0, 62 * (1 - GS) + bob);
+    ctx.scale(GS * flipX, GS);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Bayangan di tanah (tidak ikut bob)
+    ctx.save();
+    ctx.translate(0, -bob / GS);
+    ctx.fillStyle = 'rgba(20, 25, 28, 0.17)';
+    ctx.beginPath();
+    ctx.ellipse(-2, 62, 62, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // ===== Ekor berjumbai (di belakang badan) =====
+    ctx.save();
+    ctx.translate(40, -9);
+    ctx.rotate(tailWave * 0.8);
+    const tailP = () => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(14, -2, 22, 8, 18, 24);
+    };
+    ctx.strokeStyle = outline; ctx.lineWidth = 6.4; tailP(); ctx.stroke();
+    ctx.strokeStyle = gold; ctx.lineWidth = 3.2; tailP(); ctx.stroke();
+    ctx.translate(18, 24);
+    ctx.rotate(0.15 + tailWave * 0.5);
+    ctx.fillStyle = maneCol;
+    ctx.strokeStyle = maneEdge;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-3, -2);
+    ctx.bezierCurveTo(-11, 8, -9, 21, -1, 29);
+    ctx.bezierCurveTo(5, 23, 10, 12, 3, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(60, 28, 10, 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-1, 2); ctx.quadraticCurveTo(-4, 14, -1, 25);
+    ctx.moveTo(2, 2); ctx.quadraticCurveTo(4, 12, 3, 20);
+    ctx.stroke();
+    ctx.restore();
+
+    // ===== Kaki bersendi =====
+    const drawLeg = (hx, hy, phase, near, hind) => {
+        const th1 = Math.sin(phase) * 0.3;
+        const fwd = Math.cos(phase);
+        const bend = Math.max(0, fwd) * (hind ? 0.8 : 1.0);
+        const th2 = th1 - bend;
+        const L1 = 26;
+        const w1 = hind ? 11 : 10;
+        const w2 = 6.5;
+
+        const kx = hx - Math.sin(th1) * L1;
+        const ky = hy + Math.cos(th1) * L1;
+        const k = Math.max(0, Math.min(1, 1 - bend * 5));
+        const reach = (56 - ky) / Math.max(0.6, Math.cos(th2));
+        const L2 = 25 * (1 - k) + Math.max(19, Math.min(33, reach)) * k;
+        const fx = kx - Math.sin(th2) * L2;
+        const fy = ky + Math.cos(th2) * L2;
+
+        const col = near ? legNear : legFar;
+        const line = (x1, y1, x2, y2, w) => {
+            ctx.lineWidth = w;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+        };
+        ctx.strokeStyle = outline;
+        line(hx, hy, kx, ky, w1 + 4.5);
+        line(kx, ky, fx, fy, w2 + 4.5);
+        ctx.strokeStyle = col;
+        line(hx, hy, kx, ky, w1);
+        line(kx, ky, fx, fy, w2);
+
+        // Lutut sedikit gelap
+        ctx.fillStyle = near ? '#E0B55A' : '#C49E4C';
+        ctx.beginPath();
+        ctx.ellipse(kx, ky, w2 / 2 + 1.2, w2 / 2 + 2, th1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Satu bercak di paha
+        if (near) {
+            blob(hx + (kx - hx) * 0.72, hy + (ky - hy) * 0.72, 3.6, th1, hind ? 2 : 5);
+        }
+
+        // Kuku cokelat
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(th2 * 0.35);
+        ctx.fillStyle = hoofC;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-4.5, -1);
+        ctx.lineTo(4.5, -1);
+        ctx.quadraticCurveTo(8, 3, 6.5, 6);
+        ctx.lineTo(-6.5, 6);
+        ctx.quadraticCurveTo(-8, 3, -4.5, -1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    const pi2 = Math.PI * 2;
+    drawLeg(31, 4, walkPhase, false, true);
+    drawLeg(-24, 5, walkPhase + pi2 * 0.25, false, false);
+    drawLeg(25, 4, walkPhase + pi2 * 0.5, true, true);
+    drawLeg(-30, 5, walkPhase + pi2 * 0.75, true, false);
+
+    // ===== Badan =====
+    const bodyPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(-26, -28);
+        ctx.bezierCurveTo(-10, -27, 14, -22, 30, -18);
+        ctx.bezierCurveTo(40, -16, 45, -6, 42, 3);
+        ctx.bezierCurveTo(40, 11, 34, 15, 26, 15);
+        ctx.bezierCurveTo(10, 18, -10, 17, -26, 13);
+        ctx.bezierCurveTo(-36, 10, -38, -4, -32, -16);
+        ctx.bezierCurveTo(-30, -24, -28, -27, -26, -28);
+        ctx.closePath();
+    };
+
+    ctx.save();
+    bodyPath();
+    const bodyGrad = ctx.createLinearGradient(0, -28, 0, 17);
+    bodyGrad.addColorStop(0, gold);
+    bodyGrad.addColorStop(0.65, '#F6D477');
+    bodyGrad.addColorStop(1, goldLight);
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+    ctx.clip();
+    [
+        [-18, -14, 8, 0.3, 1], [-4, -18, 7, 1.0, 2], [10, -16, 8, 0.6, 3],
+        [24, -10, 8, 0.2, 4], [-10, 0, 8, 0.9, 5], [4, -4, 9, 0.1, 6],
+        [18, 2, 8, 0.5, 7], [32, -1, 6, 0.8, 8], [-24, 3, 6, 0.4, 9],
+        [12, 10, 5, 0.3, 10], [30, 8, 5, 0.2, 11], [-6, 11, 4, 0.7, 12]
+    ].forEach(s => blob(s[0], s[1], s[2], s[3], s[4]));
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(2, -22, 28, 3, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 3.4;
+    bodyPath();
+    ctx.stroke();
+
+    // ===== Leher panjang melengkung =====
+    const P = [
+        [-27, -10],
+        [-30 + neckSway * 0.4, -48],
+        [-46 + neckSway, -72],
+        [-54 + neckSway * 1.2, -94]
+    ];
+    const N = 18;
+    const neckAt = f => {
+        const x = bz(f, P[0][0], P[1][0], P[2][0], P[3][0]);
+        const y = bz(f, P[0][1], P[1][1], P[2][1], P[3][1]);
+        let tx = bzd(f, P[0][0], P[1][0], P[2][0], P[3][0]);
+        let ty = bzd(f, P[0][1], P[1][1], P[2][1], P[3][1]);
+        const l = Math.hypot(tx, ty) || 1;
+        tx /= l; ty /= l;
+        return { x, y, tx, ty, nx: -ty, ny: tx, w: 29 - 15 * Math.pow(f, 0.85) };
+    };
+    const nk = [];
+    for (let i = 0; i <= N; i++) nk.push(neckAt(i / N));
+
+    // Surai di belakang leher (sisi +n), digambar sebelum leher agar menyembul dari balik tepi
+    const maneTufts = [];
+    for (let i = 1; i <= 15; i++) {
+        const f = 0.04 + (i / 15) * 0.92;
+        const q = neckAt(f);
+        const sway = Math.sin(walkPhase * 2 + i * 0.7) * 1.1;
+        const ex = q.x + q.nx * (q.w / 2 - 1);
+        const ey = q.y + q.ny * (q.w / 2 - 1);
+        const len = 7 + Math.sin(i * 1.9) * 1.2;
+        maneTufts.push([
+            ex, ey,
+            ex + q.nx * len - q.tx * 3 + sway,
+            ey + q.ny * len - q.ty * 3
+        ]);
+    }
+    ctx.strokeStyle = maneEdge;
+    ctx.lineWidth = 7.4;
+    maneTufts.forEach(m => {
+        ctx.beginPath(); ctx.moveTo(m[0], m[1]); ctx.lineTo(m[2], m[3]); ctx.stroke();
+    });
+    ctx.strokeStyle = maneCol;
+    ctx.lineWidth = 4.4;
+    maneTufts.forEach(m => {
+        ctx.beginPath(); ctx.moveTo(m[0], m[1]); ctx.lineTo(m[2], m[3]); ctx.stroke();
+    });
+
+    const neckPath = () => {
+        ctx.beginPath();
+        nk.forEach((q, i) => {
+            const px = q.x + q.nx * q.w / 2, py = q.y + q.ny * q.w / 2;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        for (let i = N; i >= 0; i--) {
+            const q = nk[i];
+            ctx.lineTo(q.x - q.nx * q.w / 2, q.y - q.ny * q.w / 2);
+        }
+        ctx.closePath();
+    };
+
+    ctx.save();
+    neckPath();
+    ctx.fillStyle = gold;
+    ctx.fill();
+    ctx.clip();
+    [
+        [0.08, -0.2, 7], [0.10, 0.22, 7], [0.22, 0.0, 7], [0.30, -0.3, 6],
+        [0.32, 0.28, 6], [0.42, 0.0, 6], [0.50, -0.25, 5], [0.53, 0.26, 5],
+        [0.64, 0.0, 5], [0.74, -0.2, 4], [0.76, 0.22, 4], [0.86, 0.0, 3.5], [0.94, -0.15, 3]
+    ].forEach((s, i) => {
+        const q = neckAt(s[0]);
+        blob(q.x + q.nx * s[1] * q.w, q.y + q.ny * s[1] * q.w, s[2], 0.4 + i * 0.5, i + 1);
+    });
+    // Sisi tenggorokan lebih terang
+    ctx.strokeStyle = 'rgba(255, 244, 205, 0.35)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    nk.forEach((q, i) => {
+        const px = q.x - q.nx * (q.w / 2 - 2), py = q.y - q.ny * (q.w / 2 - 2);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    // Outline leher (hanya kedua sisi)
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    nk.forEach((q, i) => {
+        const px = q.x + q.nx * q.w / 2, py = q.y + q.ny * q.w / 2;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.beginPath();
+    nk.forEach((q, i) => {
+        const px = q.x - q.nx * q.w / 2, py = q.y - q.ny * q.w / 2;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    // ===== Kepala =====
+    ctx.save();
+    ctx.translate(P[3][0] - 2, P[3][1] - 8);
+    ctx.rotate(-0.12 + nod);
+
+    // Tanduk berbonggol
+    const drawHorn = (x1, y1, x2, y2) => {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 7.6;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.strokeStyle = gold;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.fillStyle = maneCol;
+        ctx.strokeStyle = maneEdge;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x2, y2 - 1, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    };
+    drawHorn(-3, -14, -6, -28);
+    drawHorn(7, -14, 10, -27);
+
+    // Telinga lebar
+    const drawEar = (x, y, rot) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.fillStyle = gold;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-8, 2);
+        ctx.bezierCurveTo(-19, -6, -11, -21, 2, -27);
+        ctx.bezierCurveTo(11, -19, 11, -6, 6, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = earPink;
+        ctx.beginPath();
+        ctx.moveTo(-5, 0);
+        ctx.bezierCurveTo(-13, -6, -7, -17, 2, -21);
+        ctx.bezierCurveTo(8, -15, 8, -6, 4, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    };
+    drawEar(-6, -10, -1.05 - earWave);
+    drawEar(9, -9, 1.15 + earWave);
+
+    const headPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(10, -8);
+        ctx.bezierCurveTo(8, -18, -6, -20, -14, -14);
+        ctx.bezierCurveTo(-26, -12, -34, -4, -34, 5);
+        ctx.bezierCurveTo(-34, 13, -26, 19, -16, 19);
+        ctx.bezierCurveTo(-6, 20, 6, 18, 11, 9);
+        ctx.bezierCurveTo(14, 3, 13, -3, 10, -8);
+        ctx.closePath();
+    };
+
+    ctx.save();
+    headPath();
+    ctx.fillStyle = gold;
+    ctx.fill();
+    ctx.clip();
+    // Moncong krem
+    ctx.fillStyle = goldLight;
+    ctx.beginPath();
+    ctx.ellipse(-24, 8, 13, 11.5, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    // Bercak kecil di kepala
+    blob(6, -11, 3.2, 0.3, 3);
+    blob(10, 1, 3, 0.9, 7);
+    blob(-3, 13, 3, 0.2, 5);
+    ctx.restore();
+
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 3.4;
+    headPath();
+    ctx.stroke();
+
+    // Pipi merona
+    ctx.fillStyle = cheek;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.ellipse(-2, 9, 5, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Lubang hidung
+    ctx.fillStyle = '#5A3524';
+    ctx.beginPath();
+    ctx.ellipse(-32, -1, 2.8, 2.2, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mulut terbuka tersenyum
+    ctx.fillStyle = '#7A2330';
+    ctx.strokeStyle = eyeLine;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-32, 6);
+    ctx.quadraticCurveTo(-24, 9, -13, 4);
+    ctx.quadraticCurveTo(-17, 18, -27, 17);
+    ctx.quadraticCurveTo(-34, 15, -32, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#F07C8B';
+    ctx.beginPath();
+    ctx.ellipse(-23, 14, 5, 3, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-28, 7.4);
+    ctx.quadraticCurveTo(-22, 9, -16, 6.4);
+    ctx.stroke();
+
+    // Mata biru besar
+    const drawEye = (x, y, r, lash) => {
+        if (blink) {
+            ctx.strokeStyle = eyeLine;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(x - r, y);
+            ctx.quadraticCurveTo(x, y + 3.5, x + r, y);
+            ctx.stroke();
+            return;
+        }
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = eyeLine;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * 1.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#3E8FD6';
+        ctx.beginPath();
+        ctx.ellipse(x - 0.8, y + 0.6, r * 0.72, r * 0.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#2468A8';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#111418';
+        ctx.beginPath();
+        ctx.arc(x - 0.8, y + 0.6, r * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(x - 2.2, y - 2, r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + 1.4, y + 2, r * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        if (lash) {
+            ctx.strokeStyle = eyeLine;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(x - r * 0.3, y - r * 1.05); ctx.lineTo(x - r * 1.0, y - r * 1.65);
+            ctx.moveTo(x + r * 0.2, y - r * 1.1); ctx.lineTo(x + r * 0.35, y - r * 1.85);
+            ctx.moveTo(x + r * 0.75, y - r * 0.9); ctx.lineTo(x + r * 1.3, y - r * 1.4);
+            ctx.stroke();
+        }
+    };
+    drawEye(3, -7, 5.2, false);   // mata jauh
+    drawEye(-10, -5, 6.5, true);  // mata dekat
+
+    ctx.restore(); // kepala
+    ctx.restore(); // skala, flip, dan bob
+    
+    } else if (id === 'jerapah') {
     // Jerapah tampak samping: satu mata, leher menyatu ke badan, pola bercak rapat,
     // keempat kaki melangkah aktif, mulut tersenyum manis, dan visual mata ekspresif.
     // Menghadap ke kiri secara bawaan.
