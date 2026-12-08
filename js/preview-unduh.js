@@ -90,7 +90,7 @@
                 slider.type = 'range';
                 slider.className = 'collage-item-scale';
                 slider.min = '0.3';
-                slider.max = '2.5';
+                slider.max = '10';
                 slider.step = '0.05';
                 slider.value = String(item.defaultScale);
                 const valSpan = document.createElement('span');
