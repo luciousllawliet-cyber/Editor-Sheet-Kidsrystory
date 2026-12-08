@@ -1052,6 +1052,188 @@ const CollageTiger = {
     ctx.arc(0, 0, ballRadius, 0, Math.PI * 2);
     ctx.stroke();
 
+                 } else if (id === 'cicak') {
+                    // Cicak Merayap Krem/Tan (tampak atas, badan-leher-ekor menyatu)
+                    const step = Math.sin(t * 7.5);
+                    const blink = (t * 0.85) % 1 > 0.94;
+
+                    const outline = '#2B2118';
+                    const bodyMain = '#E8C39E';
+                    const bodyLight = '#F7E1C6';
+                    const bodyShade = '#C69C72';
+
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // Kaki: pangkal (di dalam badan) -> siku -> telapak
+                    const drawLeg = (hip, knee, foot, angle, move) => {
+                        const fx = foot[0] + move * 3;
+                        const fy = foot[1] + move * 6;
+                        const kx = knee[0] + move * 1.5;
+                        const ky = knee[1] + move * 3;
+
+                        // Lengan & jari: lapisan garis luar dulu, lalu warna isi
+                        [[outline, 8], [bodyMain, 0]].forEach(([color, extra]) => {
+                            ctx.strokeStyle = color;
+                            ctx.fillStyle = color;
+
+                            ctx.lineWidth = 10 + extra;
+                            ctx.beginPath();
+                            ctx.moveTo(hip[0], hip[1]);
+                            ctx.lineTo(kx, ky);
+                            ctx.lineTo(fx, fy);
+                            ctx.stroke();
+
+                            for (let i = -2; i <= 2; i++) {
+                                const a = angle + i * 0.58;
+                                const tx = fx + Math.cos(a) * 15;
+                                const ty = fy + Math.sin(a) * 15;
+                                ctx.lineWidth = 3.5 + extra;
+                                ctx.beginPath();
+                                ctx.moveTo(fx, fy);
+                                ctx.lineTo(tx, ty);
+                                ctx.stroke();
+                                ctx.beginPath();
+                                ctx.arc(tx, ty, 3.2 + extra / 2, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+
+                            ctx.beginPath();
+                            ctx.arc(fx, fy, 6.5 + extra / 2, 0, Math.PI * 2);
+                            ctx.fill();
+                        });
+                    };
+
+                    // 1. Empat kaki (digambar sebelum badan), pasangan diagonal bergerak bersama
+                    drawLeg([-6, -20], [18, -36], [24, -60], -1.35, step);   // depan kanan
+                    drawLeg([0, -8], [-30, 8], [-54, -4], -2.85, -step);   // depan kiri
+                    drawLeg([12, 30], [42, 30], [54, 50], 0.55, -step);      // belakang kanan
+                    drawLeg([10, 32], [-18, 42], [-32, 64], 2.2, step);      // belakang kiri
+
+                    // 2. Badan + ekor jadi satu bentuk, mengikuti tulang punggung
+                    // [x, y, setengah-lebar]
+                    const spine = [
+                        [-30, -38, 13], [-16, -27, 14], [1, -11, 20], [14, 10, 22],
+                        [11, 31, 16], [5, 49, 11], [11, 70, 8], [31, 83, 6],
+                        [55, 82, 4], [73, 70, 2.5], [76, 55, 1]
+                    ];
+                    // Ekor bergoyang makin ke ujung makin besar, pangkal tetap menempel
+                    const pts = spine.map((p, i) => {
+                        const k = Math.max(0, i - 4) / 6;
+                        const s = Math.sin(t * 5.5 - k * 2) * 9 * k;
+                        return [p[0] + s * 0.5, p[1] - s, p[2]];
+                    });
+
+                    // Haluskan (Catmull-Rom) lalu hitung sisi kiri & kanan
+                    const smooth = [];
+                    for (let i = 0; i < pts.length - 1; i++) {
+                        const p0 = pts[Math.max(0, i - 1)], p1 = pts[i];
+                        const p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+                        for (let j = 0; j < 8; j++) {
+                            const u = j / 8;
+                            smooth.push([0, 1, 2].map(n => 0.5 * (2 * p1[n] + (p2[n] - p0[n]) * u +
+                                (2 * p0[n] - 5 * p1[n] + 4 * p2[n] - p3[n]) * u * u +
+                                (3 * p1[n] - p0[n] - 3 * p2[n] + p3[n]) * u * u * u)));
+                        }
+                    }
+                    smooth.push(pts[pts.length - 1]);
+
+                    const side = (i, ratio) => {
+                        const a = smooth[Math.max(0, i - 1)];
+                        const b = smooth[Math.min(smooth.length - 1, i + 1)];
+                        const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+                        const [x, y, w] = smooth[i];
+                        return [x + (b[1] - a[1]) / len * w * ratio, y - (b[0] - a[0]) / len * w * ratio];
+                    };
+
+                    const bodyPath = () => {
+                        ctx.beginPath();
+                        smooth.forEach((_, i) => ctx.lineTo(...side(i, 1)));
+                        for (let i = smooth.length - 1; i >= 0; i--) ctx.lineTo(...side(i, -1));
+                        ctx.closePath();
+                    };
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 8;
+                    bodyPath();
+                    ctx.stroke();
+                    ctx.fillStyle = bodyMain;
+                    ctx.fill();
+
+                    // Highlight punggung & bercak
+                    ctx.strokeStyle = bodyLight;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    for (let i = 10; i <= 62; i++) ctx.lineTo(...side(i, 0.55));
+                    ctx.stroke();
+
+                    ctx.fillStyle = bodyShade;
+                    [[10, -0.2, 4], [20, -0.45, 3], [29, -0.1, 4.2], [39, -0.4, 2.8], [50, -0.1, 2.5], [60, -0.1, 2]]
+                        .forEach(([i, ratio, r]) => {
+                            ctx.beginPath();
+                            ctx.arc(...side(i, ratio), r, 0, Math.PI * 2);
+                            ctx.fill();
+                        });
+
+                    // 3. Kepala, moncong mengarah ke kiri-atas
+                    ctx.save();
+                    ctx.translate(-30, -39);
+                    ctx.scale(1.12, 1.12);
+                    ctx.rotate(-0.85 + Math.sin(t * 4) * 0.05);
+
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 4;
+                    ctx.fillStyle = bodyMain;
+                    ctx.beginPath();
+                    ctx.moveTo(-13, 8);
+                    ctx.bezierCurveTo(-30, -4, -22, -22, -13, -31);
+                    ctx.bezierCurveTo(-7, -42, 7, -42, 13, -31);
+                    ctx.bezierCurveTo(22, -22, 30, -4, 13, 8);
+                    ctx.fill();
+                    ctx.stroke(); // sisi leher dibiarkan terbuka agar menyatu dengan badan
+
+                    // Lubang hidung & senyum
+                    ctx.fillStyle = outline;
+                    [-4.5, 4.5].forEach(x => {
+                        ctx.beginPath();
+                        ctx.arc(x, -25, 1.6, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    
+                    // Mata menonjol di kiri & kanan kepala
+                    [-14, 14].forEach(ex => {
+                        ctx.lineWidth = 3.5;
+                        ctx.fillStyle = bodyMain;
+                        ctx.beginPath();
+                        ctx.arc(ex, -8, 9.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        if (blink) {
+                            ctx.beginPath();
+                            ctx.moveTo(ex - 6, -9);
+                            ctx.quadraticCurveTo(ex, -5, ex + 6, -9);
+                            ctx.stroke();
+                        } else {
+                            ctx.fillStyle = outline;
+                            ctx.beginPath();
+                            ctx.arc(ex, -8, 6.8, 0, Math.PI * 2);
+                            ctx.fill();
+
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.beginPath();
+                            ctx.arc(ex - 2.5, -11.5, 2.8, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.beginPath();
+                            ctx.arc(ex + 2.5, -6.5, 1.2, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    });
+
+                    ctx.restore(); // kepala
+                    ctx.restore(); // cicak
+
 
                 } else if (id === 'domba') {
     // Domba Awan Empuk Paper-Cut Collage (versi lucu)
