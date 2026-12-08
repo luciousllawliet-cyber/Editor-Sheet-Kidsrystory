@@ -1,125 +1,179 @@
-function generateBeatsFromBpm(bpm, duration = 153.0, offset = 0) {
-    const safeBpm = MathUtil.clamp(Number(bpm) || 120, 40, 240);
-    const step = 60 / safeBpm;
-    const list = [];
-    for (let t = Math.max(0, Number(offset) || 0); t <= duration + 0.01; t += step) {
-        list.push(Number(t.toFixed(3)));
-    }
-    return list;
-}
-
-function getBeatInfoAt(t, beatArray) {
-    if (!beatArray || beatArray.length === 0) {
-        const beatFloat = t * 2;
-        const beatIndex = Math.floor(beatFloat);
-        const phase = beatFloat - beatIndex;
-        return {
-            beatIndex,
-            phase,
-            pulse: Math.exp(-phase * 5.5),
-            bpm: 120,
-            isDownbeat: beatIndex % 4 === 0
-        };
-    }
-
-    let idx = 0;
-    for (let i = 0; i < beatArray.length; i++) {
-        if (beatArray[i] <= t) idx = i;
-        else break;
-    }
-    const currBeatT = beatArray[idx] ?? 0;
-    const nextBeatT = beatArray[idx + 1] ?? (currBeatT + 0.5);
-    const interval = Math.max(0.08, nextBeatT - currBeatT);
-    const phase = MathUtil.clamp((t - currBeatT) / interval, 0, 1);
-    const bpm = Math.round(60 / interval);
-    return {
-        beatIndex: idx,
-        phase,
-        pulse: Math.exp(-phase * 5.5),
-        bpm,
-        isDownbeat: idx % 4 === 0
-    };
-}
-
-const STORAGE_KEY_EVENTS = 'kids_ry_story_events_v2';
-const STORAGE_KEY_BEATS = 'kids_ry_story_beats_v2';
-
-const DEFAULT_EVENT_MAP = [
-    { time: 0.0, scene: 'meadow', numbers: [0], action: 'wave', collages: ['sun', 'cloud', 'butterfly'], collageMotion: 'float', collagePos: 'top_arc' },
-    { time: 7.0, scene: 'meadow', numbers: [1], action: 'jump', collages: ['apple', 'flower', 'bee'], collageMotion: 'bounce', collagePos: 'left_right' },
-    { time: 14.0, scene: 'meadow', numbers: [2], action: 'dance', collages: ['cherry', 'ladybug', 'balloon'], collageMotion: 'sway', collagePos: 'auto' },
-    { time: 21.0, scene: 'number_hills', numbers: [3], action: 'wave', collages: ['strawberry', 'bird', 'rainbow'], collageMotion: 'float', collagePos: 'top_arc' },
-    { time: 28.0, scene: 'number_hills', numbers: [4], action: 'jump', collages: ['car', 'star', 'kite'], collageMotion: 'bounce', collagePos: 'left_right' },
-    { time: 35.0, scene: 'number_hills', numbers: [5], action: 'celebrate', collages: ['cupcake', 'gift', 'crown'], collageMotion: 'zoom_pulse', collagePos: 'auto' },
-    { time: 42.0, scene: 'forest_path', numbers: [6], action: 'dance', collages: ['mushroom', 'leaf', 'owl'], collageMotion: 'sway', collagePos: 'left_right' },
-    { time: 49.0, scene: 'forest_path', numbers: [7], action: 'wave', collages: ['squirrel', 'acorn', 'tree'], collageMotion: 'bounce', collagePos: 'auto' },
-    { time: 56.0, scene: 'train_station', numbers: [8], action: 'jump', collages: ['train', 'clock', 'flag'], collageMotion: 'bounce', collagePos: 'bottom_row' },
-    { time: 63.0, scene: 'train_station', numbers: [9], action: 'dance', collages: ['music_note', 'bell', 'star'], collageMotion: 'spin', collagePos: 'top_arc' },
-    { time: 70.0, scene: 'cheerful_city', numbers: [10], action: 'celebrate', collages: ['rocket', 'planet', 'trophy'], collageMotion: 'zoom_pulse', collagePos: 'auto' },
-    { time: 77.0, scene: 'cheerful_city', numbers: [1, 2, 3], action: 'dance', collages: ['balloon', 'music_note'], collageMotion: 'bounce', collagePos: 'top_arc' },
-    { time: 84.0, scene: 'tropical_island', numbers: [4, 5, 6], action: 'wave', collages: ['palm', 'shell', 'fish'], collageMotion: 'sway', collagePos: 'left_right' },
-    { time: 91.0, scene: 'tropical_island', numbers: [7, 8, 9, 10], action: 'jump', collages: ['boat', 'sun', 'ice_cream'], collageMotion: 'float', collagePos: 'top_arc' },
-    { time: 98.0, scene: 'bunny_garden', numbers: ['A', 'B', 'C'], action: 'dance', collages: ['carrot', 'flower', 'butterfly'], collageMotion: 'bounce', collagePos: 'auto' },
-    { time: 106.0, scene: 'bunny_garden', numbers: [11, 12, 13, 14, 15], action: 'wave', collages: ['heart', 'rainbow', 'bee'], collageMotion: 'float', collagePos: 'top_arc' },
-    { time: 115.0, scene: 'meadow', numbers: [16, 17, 18, 19, 20], action: 'celebrate', collages: ['crown', 'star', 'trophy', 'balloon'], collageMotion: 'zoom_pulse', collagePos: 'auto' }
-];
-
-function loadSavedEvents() {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY_EVENTS);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+/**
+         * =========================================================================
+         * (B) BEAT MAP & EVENT MAP (DATA + DETERMINISTIC HELPERS)
+         * =========================================================================
+         */
+        function generateBeatsFromBpm(bpm, durationSec) {
+            const step = 60 / Math.max(30, bpm);
+            const arr = [];
+            for (let t = 0; t <= durationSec; t += step) {
+                arr.push(Number(t.toFixed(3)));
+            }
+            return arr;
         }
-    } catch (e) {}
-    return JSON.parse(JSON.stringify(DEFAULT_EVENT_MAP));
-}
 
-function saveEventsToStorage(events) {
-    try {
-        localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(events));
-    } catch (e) {}
-}
+        let beats = generateBeatsFromBpm(126, 158);
 
-function loadSavedBeats() {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY_BEATS);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        function getBeatInfoAt(t) {
+            if (!beats || beats.length === 0) {
+                const beatDur = 60 / TransportState.bpm;
+                const rawBeat = t / beatDur;
+                const beatIndex = Math.floor(rawBeat);
+                const beatPhase = rawBeat - beatIndex;
+                return {
+                    beatIndex,
+                    beatPhase,
+                    beatPulse: Math.pow(1 - beatPhase, 3),
+                    beatDuration: beatDur
+                };
+            }
+
+            let idx = 0;
+            for (let i = 0; i < beats.length; i++) {
+                if (t >= beats[i]) {
+                    idx = i;
+                } else {
+                    break;
+                }
+            }
+
+            const currBeatTime = beats[idx];
+            const nextBeatTime = (idx + 1 < beats.length)
+                ? beats[idx + 1]
+                : currBeatTime + (60 / TransportState.bpm);
+            const beatDuration = Math.max(0.05, nextBeatTime - currBeatTime);
+            const beatPhase = MathUtil.clamp((t - currBeatTime) / beatDuration, 0, 0.9999);
+            const beatPulse = Math.pow(1 - beatPhase, 3);
+
+            return { beatIndex: idx, beatPhase, beatPulse, beatDuration };
         }
-    } catch (e) {}
-    return generateBeatsFromBpm(120, 153.0, 0);
-}
 
-function saveBeatsToStorage(beats) {
-    try {
-        localStorage.setItem(STORAGE_KEY_BEATS, JSON.stringify(beats));
-    } catch (e) {}
-}
+        const STORAGE_KEY_EVENTS = 'counting_numbers_event_map_v3_unified';
+        const STORAGE_KEY_BEATS = 'counting_numbers_beat_map_v3_unified';
 
-const ALPHABET_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+        // Timeline Default Variatif dengan Multi-Environment & Multi-Shot Angle
+        const DEFAULT_EVENT_MAP = [
+            // Intro (0.0s - 15.2s)
+            { "t": 0.0,   "duration": 5.5, "type": "number", "value": [1, 2, 3], "expression": "happy", "action": "wave", "action2": "swing_foot", "bunny": true, "scene": "meadow_collage", "cam": "wide" },
+            { "t": 5.5,   "duration": 5.5, "type": "number", "value": [1, 2, 3, 4, 5], "expression": "love", "action": "dance", "action2": "clap", "bunny": true, "scene": "park", "cam": "orbit_sway" },
+            { "t": 11.0,  "duration": 4.2, "type": "number", "value": [1, 2, 3], "expression": "surprised", "action": "pop_in", "action2": "hands_high", "bunny": true, "scene": "meadow_collage", "cam": "zoom_punch" },
 
-function resolveCharactersFromEventValue(ev) {
-    if (!ev) return ['0'];
-    if (Array.isArray(ev.numbers) && ev.numbers.length > 0) {
-        return ev.numbers.map(v => String(v));
-    }
-    if (ev.number !== undefined && ev.number !== null) {
-        return [String(ev.number)];
-    }
-    return ['0'];
-}
+            // Bait 1
+            { "t": 15.2,  "duration": 3.8, "type": "number", "value": [1, 2], "expression": "happy", "action": "step_march", "action2": "", "bunny": true, "scene": "park", "cam": "medium" },
+            { "t": 19.0,  "duration": 3.8, "type": "number", "value": [1, 2], "expression": "laugh", "action": "swing_foot", "action2": "wave", "bunny": true, "scene": "beach", "cam": "low_angle" },
+            { "t": 22.8,  "duration": 3.8, "type": "number", "value": [3, 4], "expression": "happy", "action": "clap", "action2": "", "bunny": true, "scene": "classroom", "cam": "medium" },
+            { "t": 26.6,  "duration": 3.9, "type": "number", "value": [3, 4], "expression": "laugh", "action": "clap", "action2": "dance", "bunny": true, "scene": "meadow_collage", "cam": "closeup" },
 
-function getActiveEventAt(t, events) {
-    if (!events || events.length === 0) return null;
-    let active = events[0];
-    for (let i = 0; i < events.length; i++) {
-        if (events[i].time <= t + 0.001) {
-            active = events[i];
-        } else {
-            break;
+            // Reff 1
+            { "t": 30.5,  "duration": 3.7, "type": "number", "value": [1, 2, 3, 4], "expression": "happy", "action": "step_march", "action2": "clap", "bunny": true, "scene": "park", "cam": "wide" },
+            { "t": 34.2,  "duration": 3.8, "type": "number", "value": [5, 6, 7, 8], "expression": "laugh", "action": "bunny_hop", "action2": "spin_360", "bunny": true, "scene": "meadow_collage", "cam": "dutch_tilt" },
+            { "t": 38.0,  "duration": 3.8, "type": "number", "value": [9, 10], "expression": "love", "action": "hands_high", "action2": "celebrate", "bunny": true, "scene": "space", "cam": "low_angle" },
+            { "t": 41.8,  "duration": 4.2, "type": "number", "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "expression": "laugh", "action": "celebrate", "action2": "dance", "bunny": true, "scene": "disco", "cam": "birds_eye" },
+
+            // Interlude Musik Ceria
+            { "t": 46.0,  "duration": 7.5, "type": "number", "value": [1, 3, 5, 7, 9], "expression": "happy", "action": "bunny_hop", "action2": "balloon", "bunny": true, "scene": "balloon", "cam": "tracking" },
+            { "t": 53.5,  "duration": 8.0, "type": "number", "value": [2, 4, 6, 8, 10], "expression": "laugh", "action": "dance", "action2": "spin_360", "bunny": true, "scene": "disco", "cam": "whip_pan" },
+
+            // Bait 2
+            { "t": 61.5,  "duration": 3.8, "type": "number", "value": [5, 6], "expression": "surprised", "action": "bunny_hop", "action2": "", "bunny": true, "scene": "meadow_collage", "cam": "medium" },
+            { "t": 65.3,  "duration": 3.8, "type": "number", "value": [5, 6], "expression": "laugh", "action": "bunny_hop", "action2": "hands_high", "bunny": true, "scene": "beach", "cam": "tracking" },
+            { "t": 69.1,  "duration": 3.8, "type": "number", "value": [7, 8], "expression": "happy", "action": "spin_360", "action2": "dance", "bunny": true, "scene": "seesaw", "cam": "high_angle" },
+            { "t": 72.9,  "duration": 3.9, "type": "number", "value": [7, 8], "expression": "love", "action": "smile", "action2": "wave", "bunny": true, "scene": "meadow_collage", "cam": "extreme_closeup" },
+
+            // Reff 2
+            { "t": 76.8,  "duration": 3.8, "type": "number", "value": [1, 2, 3, 4], "expression": "happy", "action": "clap", "action2": "swing_foot", "bunny": true, "scene": "park", "cam": "wide" },
+            { "t": 80.6,  "duration": 3.7, "type": "number", "value": [5, 6, 7, 8], "expression": "laugh", "action": "bunny_hop", "action2": "spin_360", "bunny": true, "scene": "meadow_collage", "cam": "low_angle" },
+            { "t": 84.3,  "duration": 3.8, "type": "number", "value": [9, 10], "expression": "love", "action": "hands_high", "action2": "celebrate", "bunny": true, "scene": "balloon", "cam": "medium" },
+            { "t": 88.1,  "duration": 4.2, "type": "number", "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "expression": "laugh", "action": "celebrate", "action2": "clap", "bunny": true, "scene": "meadow_collage", "cam": "orbit_sway" },
+
+            // Interlude Musik 2
+            { "t": 92.3,  "duration": 7.7, "type": "number", "value": [1, 2, 3, 4], "expression": "happy", "action": "bike_in", "action2": "wave", "bunny": true, "scene": "road", "cam": "tracking" },
+            { "t": 100.0, "duration": 7.8, "type": "number", "value": [5, 6, 7, 8], "expression": "laugh", "action": "slide", "action2": "", "bunny": true, "scene": "slide", "cam": "wide" },
+
+            // Bait 3
+            { "t": 107.8, "duration": 3.8, "type": "number", "value": [9, 10], "expression": "happy", "action": "hands_high", "action2": "", "bunny": true, "scene": "classroom", "cam": "low_angle" },
+            { "t": 111.6, "duration": 3.8, "type": "number", "value": [9, 10], "expression": "love", "action": "hands_high", "action2": "swing_foot", "bunny": true, "scene": "space", "cam": "closeup" },
+            { "t": 115.4, "duration": 3.8, "type": "number", "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "expression": "happy", "action": "talk", "action2": "step_march", "bunny": true, "scene": "meadow_collage", "cam": "wide" },
+            { "t": 119.2, "duration": 3.9, "type": "number", "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "expression": "laugh", "action": "dance", "action2": "clap", "bunny": true, "scene": "disco", "cam": "dutch_tilt" },
+
+            // Penutup
+            { "t": 123.1, "duration": 3.8, "type": "number", "value": [1, 2, 3, 4], "expression": "happy", "action": "step_march", "action2": "clap", "bunny": true, "scene": "beach", "cam": "medium" },
+            { "t": 126.9, "duration": 3.8, "type": "number", "value": [5, 6, 7, 8], "expression": "laugh", "action": "bunny_hop", "action2": "spin_360", "bunny": true, "scene": "park", "cam": "low_angle" },
+            { "t": 130.7, "duration": 3.8, "type": "number", "value": [9, 10], "expression": "love", "action": "hands_high", "action2": "celebrate", "bunny": true, "scene": "meadow_collage", "cam": "closeup" },
+            { "t": 134.5, "duration": 4.5, "type": "number", "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "expression": "laugh", "action": "celebrate", "action2": "balloon", "bunny": true, "scene": "balloon", "cam": "wide" },
+            { "t": 139.0, "duration": 19.0, "type": "number", "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "expression": "love", "action": "wave", "action2": "dance", "bunny": true, "scene": "meadow_collage", "cam": "orbit_sway" }
+        ];
+
+        function loadSavedEvents() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY_EVENTS);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_EVENT_MAP));
         }
-    }
-    return active;
-}
+
+        function loadSavedBeats() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY_BEATS);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            return generateBeatsFromBpm(126, 158);
+        }
+
+        beats = loadSavedBeats();
+        let eventMap = loadSavedEvents();
+
+        const ALPHABET_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+        function resolveCharactersFromEventValue(val, sceneName) {
+            const rawList = Array.isArray(val)
+                ? val
+                : (val === 'all'
+                    ? [...Array.from({ length: 21 }, (_, k) => k), ...ALPHABET_CHARS]
+                    : (sceneName === 'seesaw'
+                        ? (() => {
+                            const primary = Number(val);
+                            if (isFinite(primary)) {
+                                return [primary, primary >= 20 ? 19 : primary + 1];
+                            }
+                            return [val];
+                        })()
+                        : [val]));
+
+            const resolved = [];
+            const seen = new Set();
+            rawList.forEach((item) => {
+                if (typeof item === 'number' && isFinite(item) && item >= 0 && item <= 20) {
+                    const key = `n:${item}`;
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        resolved.push(item);
+                    }
+                } else if (typeof item === 'string') {
+                    const trimmed = item.trim();
+                    if (/^(20|1\d|[0-9])$/.test(trimmed)) {
+                        const num = Number(trimmed);
+                        const key = `n:${num}`;
+                        if (!seen.has(key)) {
+                            seen.add(key);
+                            resolved.push(num);
+                        }
+                    } else if (/^[A-Za-z]$/.test(trimmed)) {
+                        const up = trimmed.toUpperCase();
+                        const key = `c:${up}`;
+                        if (!seen.has(key)) {
+                            seen.add(key);
+                            resolved.push(up);
+                        }
+                    }
+                }
+            });
+
+            return resolved.length > 0 ? resolved : [1];
+        }
