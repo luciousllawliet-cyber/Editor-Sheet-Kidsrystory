@@ -71,10 +71,19 @@
             digits.forEach((digit, idx) => {
                 const count = digits.length;
                 const hasWideDigits = digits.some(d => typeof d === 'number' && d >= 10);
-                const spacing = count <= 2
-                    ? (hasWideDigits ? 390 : 320)
-                    : (count <= 4 ? (hasWideDigits ? 310 : 260) : (count <= 10 ? 165 : 85));
-                const baseX = CANVAS_W / 2 + (idx - (count - 1) / 2) * spacing;
+                                    // === TAMBAHAN: faktor skala & spacing global ===
+                    const charScale   = (typeof CharScaleState   !== 'undefined' ? CharScaleState.scale   : 1);
+                    const charSpacing = (typeof CharSpacingState !== 'undefined' ? CharSpacingState.spacing : 0);
+                
+                    // Jarak dasar antar karakter (sesuai jumlah & lebar digit)
+                    const baseSpacing = count <= 2
+                        ? (hasWideDigits ? 390 : 320)
+                        : (count <= 4 ? (hasWideDigits ? 310 : 260) : (count <= 10 ? 165 : 85));
+                
+                    // Kalikan dengan skala karakter (agar proporsional) & (1 + spacing) untuk slider jarak
+                    const spacing = baseSpacing * charScale * (1 + charSpacing);
+                
+                    const baseX = CANVAS_W / 2 + (idx - (count - 1) / 2) * spacing;
 
                 let x = baseX;
                 let y = 700;
