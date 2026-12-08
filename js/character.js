@@ -926,131 +926,425 @@ const CollageTiger = {
                 ctx.lineCap = 'round';
 
                 if (id === 'apel') {
-                    // Apel Paper-Cut Collage Merah Cerah + Daun Hijau
-                    ctx.fillStyle = '#EF4444';
+                    // Apel lucu bergaya referensi (tangkai, daun hijau zaitun, kilau & wajah imut)
+                    const time = (typeof t === 'number') ? t : (performance.now() / 1000);
+                    const sway = Math.sin(time * 2.2) * 0.04;
+                    const leafFlutter = Math.sin(time * 3.4 + 0.6) * 0.06;
+                    const bobY = Math.sin(time * 2.2) * 1.5;
+                    const blink = (time % 3.8) < 0.14;
+
+                    const OUTLINE = '#2E1607';
+                    const RED_MAIN = '#F23518';
+                    const RED_LIGHT = '#FF5633';
+                    const RED_DARK = '#C81E0A';
+                    const CREAM_SHINE = '#FFE2C2';
+                    const WHITE = '#FFFFFF';
+                    const CHEEK = '#FF8D6B';
+                    const STEM_MAIN = '#8B3A0E';
+                    const STEM_TOP = '#B0531A';
+                    const LEAF_MAIN = '#92AA16';
+                    const LEAF_LIGHT = '#B5CD29';
+                    const LEAF_VEIN = '#6F840B';
+
+                    ctx.save();
+                    ctx.translate(0, bobY);
+                    ctx.rotate(sway);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Tangkai
+                    ctx.save();
+                    ctx.translate(0, -48);
+                    ctx.rotate(-0.14);
+
                     ctx.beginPath();
-                    ctx.moveTo(0, -34);
-                    ctx.bezierCurveTo(-48, -56, -64, 18, -22, 46);
-                    ctx.quadraticCurveTo(0, 54, 22, 46);
-                    ctx.bezierCurveTo(64, 18, 48, -56, 0, -34);
+                    ctx.moveTo(-5.5, 8);
+                    ctx.bezierCurveTo(-6, -10, -14, -22, -16, -34);
+                    ctx.lineTo(-2, -36);
+                    ctx.bezierCurveTo(1, -22, 6, -10, 6.5, 8);
+                    ctx.closePath();
+                    ctx.fillStyle = STEM_MAIN;
                     ctx.fill();
+                    ctx.lineWidth = 4.2;
+                    ctx.strokeStyle = OUTLINE;
                     ctx.stroke();
 
-                    // Potongan collage pipi apel oranye-kuning
-                    ctx.fillStyle = '#F97316';
                     ctx.beginPath();
-                    ctx.arc(-18, 4, 18, 0, Math.PI * 2);
+                    ctx.ellipse(-9, -35, 7.5, 3.6, -0.18, 0, Math.PI * 2);
+                    ctx.fillStyle = STEM_TOP;
                     ctx.fill();
-                    ctx.fillStyle = '#FEF08A';
+                    ctx.lineWidth = 3.2;
+                    ctx.strokeStyle = OUTLINE;
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // 2. Daun hijau zaitun di kanan atas
+                    ctx.save();
+                    ctx.translate(4, -56);
+                    ctx.rotate(-0.24 + leafFlutter);
+
+                    const leafPath = () => {
+                        ctx.beginPath();
+                        ctx.moveTo(0, 2);
+                        ctx.bezierCurveTo(14, -18, 44, -24, 58, -10);
+                        ctx.bezierCurveTo(46, 10, 20, 14, 0, 2);
+                        ctx.closePath();
+                    };
+
+                    ctx.save();
+                    leafPath();
+                    ctx.fillStyle = LEAF_MAIN;
+                    ctx.fill();
+                    ctx.clip();
+
+                    ctx.fillStyle = LEAF_LIGHT;
                     ctx.beginPath();
-                    ctx.ellipse(-22, -12, 8, 15, -0.4, 0, Math.PI * 2);
+                    ctx.ellipse(28, -11, 22, 8, -0.22, 0, Math.PI * 2);
                     ctx.fill();
 
-                    // Tangkai & daun
-                    ctx.strokeStyle = '#78350F';
-                    ctx.lineWidth = 6;
+                    ctx.strokeStyle = LEAF_VEIN;
+                    ctx.lineWidth = 2.6;
                     ctx.beginPath();
-                    ctx.moveTo(0, -34);
-                    ctx.quadraticCurveTo(4, -56, 14, -62);
+                    ctx.moveTo(2, 2);
+                    ctx.quadraticCurveTo(28, -6, 53, -10);
                     ctx.stroke();
 
-                    ctx.strokeStyle = '#1E293B';
+                    ctx.lineWidth = 2.0;
+                    [
+                        [14, -1, 18, -9],
+                        [25, -4, 30, -13],
+                        [36, -6, 41, -14],
+                        [18, 1, 23, 7],
+                        [30, -2, 35, 4]
+                    ].forEach(([x1, y1, x2, y2]) => {
+                        ctx.beginPath();
+                        ctx.moveTo(x1, y1);
+                        ctx.lineTo(x2, y2);
+                        ctx.stroke();
+                    });
+                    ctx.restore();
+
+                    leafPath();
+                    ctx.lineWidth = 4.2;
+                    ctx.strokeStyle = OUTLINE;
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // 3. Tubuh apel
+                    const bodyPath = () => {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -47);
+                        ctx.bezierCurveTo(-18, -56, -46, -50, -56, -24);
+                        ctx.bezierCurveTo(-65, -1, -56, 30, -37, 49);
+                        ctx.bezierCurveTo(-24, 62, -8, 63, 0, 58);
+                        ctx.bezierCurveTo(8, 63, 24, 62, 37, 49);
+                        ctx.bezierCurveTo(56, 30, 65, -1, 56, -24);
+                        ctx.bezierCurveTo(46, -50, 18, -56, 0, -47);
+                        ctx.closePath();
+                    };
+
+                    ctx.save();
+                    bodyPath();
+
+                    const grad = ctx.createRadialGradient(-18, -18, 10, 4, 8, 76);
+                    grad.addColorStop(0, RED_LIGHT);
+                    grad.addColorStop(0.55, RED_MAIN);
+                    grad.addColorStop(1, RED_DARK);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                    ctx.clip();
+
+                    // Lekukan bayangan di pangkal tangkai
+                    ctx.fillStyle = OUTLINE;
+                    ctx.beginPath();
+                    ctx.moveTo(-14, -47);
+                    ctx.quadraticCurveTo(0, -41, 14, -47);
+                    ctx.quadraticCurveTo(0, -44, -14, -47);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Garis kilau melengkung di sisi kiri dan bawah
+                    ctx.strokeStyle = 'rgba(255, 195, 145, 0.45)';
+                    ctx.lineWidth = 3.2;
+                    ctx.beginPath();
+                    ctx.arc(0, 6, 53, Math.PI * 0.88, Math.PI * 1.24);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(155, 18, 5, 0.35)';
                     ctx.lineWidth = 4;
-                    ctx.fillStyle = '#22C55E';
                     ctx.beginPath();
-                    ctx.ellipse(24, -48, 20, 10, -0.4, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.arc(0, 6, 53, Math.PI * 0.25, Math.PI * 0.72);
                     ctx.stroke();
 
-                } else if (id === 'bola') {
-    // Bola Sepak Klasik: Putih, Pentagon Hitam & Garis Jahitan
+                    // Sorotan putih/krem khas di kiri atas
+                    ctx.save();
+                    ctx.translate(-35, -24);
+                    ctx.rotate(-0.62);
+                    ctx.fillStyle = CREAM_SHINE;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, 15, 6.2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+
+                    ctx.save();
+                    ctx.translate(-44, -8);
+                    ctx.rotate(-0.88);
+                    ctx.fillStyle = WHITE;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, 9.5, 4.4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+
+                    ctx.fillStyle = WHITE;
+                    ctx.beginPath();
+                    ctx.ellipse(-22, -26, 3.2, 2.2, -0.4, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 4. Wajah imut
+                    ctx.fillStyle = CHEEK;
+                    ctx.beginPath();
+                    ctx.ellipse(-30, 17, 8.2, 5.2, -0.1, 0, Math.PI * 2);
+                    ctx.ellipse(30, 17, 8.2, 5.2, 0.1, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    const drawEye = (ex, ey) => {
+                        if (blink) {
+                            ctx.strokeStyle = OUTLINE;
+                            ctx.lineWidth = 4.2;
+                            ctx.beginPath();
+                            ctx.moveTo(ex - 7.5, ey + 1);
+                            ctx.quadraticCurveTo(ex, ey + 5, ex + 7.5, ey + 1);
+                            ctx.stroke();
+                            return;
+                        }
+                        ctx.fillStyle = OUTLINE;
+                        ctx.beginPath();
+                        ctx.arc(ex, ey, 8.6, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = WHITE;
+                        ctx.beginPath();
+                        ctx.arc(ex - 3.0, ey - 3.0, 2.7, 0, Math.PI * 2);
+                        ctx.fill();
+                    };
+                    drawEye(-20, 5);
+                    drawEye(20, 5);
+
+                    ctx.strokeStyle = OUTLINE;
+                    ctx.lineWidth = 4.2;
+                    ctx.beginPath();
+                    ctx.arc(0, 10, 9.5, 0.16 * Math.PI, 0.84 * Math.PI);
+                    ctx.stroke();
+
+                    ctx.restore(); // clip tubuh apel
+
+                    bodyPath();
+                    ctx.lineWidth = 4.8;
+                    ctx.strokeStyle = OUTLINE;
+                    ctx.stroke();
+
+                    ctx.restore();
+                }
+
+              } else if (id === 'bola') {
+    // Bola sepak imut bergaya referensi (panel gelap lembut, kilau, mata berbinar, blush & mulut 'w')
+    const time = (typeof t === 'number') ? t : (performance.now() / 1000);
     const ballRadius = 48;
+    const S = ballRadius / 58;
+    const bobY = Math.sin(time * 2.8) * 1.8;
+    const tilt = Math.sin(time * 2.0) * 0.03;
+    const blink = (time % 4.0) < 0.14;
+    const rollAngle = (typeof tr !== 'undefined' && tr && typeof tr.angle === 'number') ? tr.angle : 0;
 
-    // Bola dasar putih
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(0, 0, ballRadius, 0, Math.PI * 2);
-    ctx.fill();
+    const OUTLINE = '#1B1A1E';
+    const PANEL_DARK = '#3E3C42';
+    const PANEL_MID = '#54515A';
+    const WHITE_MAIN = '#FFFFFF';
+    const SHADE_SOFT = '#D9DDE3';
+    const SHADE_DEEP = '#B7BEC8';
+    const BLUSH_BASE = 'rgba(255, 118, 92, 0.45)';
+    const BLUSH_LINE = 'rgba(235, 78, 58, 0.72)';
+    const R = 58;
 
-    ctx.strokeStyle = '#1E293B';
-    ctx.lineWidth = 4;
-    ctx.stroke();
+    ctx.save();
+    ctx.translate(0, bobY);
+    ctx.scale(S, S);
+    ctx.rotate(tilt);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
-    // Bayangan lembut di bagian bawah bola
+    // 1. Dasar bola & bayangan halus di dalam lingkaran
     ctx.save();
     ctx.beginPath();
-    ctx.arc(0, 0, ballRadius, 0, Math.PI * 2);
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fillStyle = WHITE_MAIN;
+    ctx.fill();
     ctx.clip();
 
-    const shade = ctx.createRadialGradient(-14, -18, 6, 0, 0, ballRadius + 10);
-    shade.addColorStop(0, 'rgba(255, 255, 255, 0.35)');
-    shade.addColorStop(0.65, 'rgba(255, 255, 255, 0)');
-    shade.addColorStop(1, 'rgba(15, 23, 42, 0.22)');
+    const sphereGrad = ctx.createRadialGradient(-16, -20, 8, 2, 6, R * 1.18);
+    sphereGrad.addColorStop(0, WHITE_MAIN);
+    sphereGrad.addColorStop(0.62, '#F7F8FA');
+    sphereGrad.addColorStop(0.88, SHADE_SOFT);
+    sphereGrad.addColorStop(1, SHADE_DEEP);
+    ctx.fillStyle = sphereGrad;
+    ctx.fillRect(-R - 4, -R - 4, (R + 4) * 2, (R + 4) * 2);
 
-    ctx.fillStyle = shade;
-    ctx.fillRect(-ballRadius, -ballRadius, ballRadius * 2, ballRadius * 2);
+    // 2. Panel bola sepak
+    ctx.save();
+    ctx.rotate(rollAngle);
 
-    // Pentagon hitam di tengah
-    const drawPentagon = (cx, cy, radius, rotation = 0) => {
+    const drawPanel = (pts, fill, lw = 2.8) => {
         ctx.beginPath();
-
-        for (let p = 0; p < 5; p++) {
-            const angle = rotation + (p * 2 * Math.PI) / 5 - Math.PI / 2;
-            const px = cx + Math.cos(angle) * radius;
-            const py = cy + Math.sin(angle) * radius;
-
-            if (p === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+            ctx.lineTo(pts[i][0], pts[i][1]);
         }
-
         ctx.closePath();
+        ctx.fillStyle = fill;
         ctx.fill();
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = OUTLINE;
         ctx.stroke();
     };
 
-    ctx.fillStyle = '#1E293B';
-    ctx.strokeStyle = '#1E293B';
-    ctx.lineWidth = 3;
+    // Panel gelap di sekitar tepi bola
+    drawPanel([[-17, -62], [17, -62], [12, -39], [0, -33], [-12, -39]], PANEL_DARK, 2.8);
+    drawPanel([[-63, -24], [-42, -28], [-33, -12], [-39, 10], [-62, 12]], PANEL_DARK, 2.8);
+    drawPanel([[63, -24], [42, -28], [33, -12], [39, 10], [62, 12]], PANEL_DARK, 2.8);
+    drawPanel([[-52, 26], [-32, 22], [-22, 39], [-36, 58], [-58, 42]], PANEL_MID, 2.8);
+    drawPanel([[52, 26], [32, 22], [22, 39], [36, 58], [58, 42]], PANEL_MID, 2.8);
+    drawPanel([[-18, 46], [18, 46], [14, 64], [-14, 64]], SHADE_SOFT, 2.6);
 
-    drawPentagon(0, 0, 17);
+    // Garis jahitan antar panel
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.6;
+    const seams = [
+        [[0, -18], [0, -33]],
+        [[18, -6], [33, -12]],
+        [[12, 17], [22, 39]],
+        [[-12, 17], [-22, 39]],
+        [[-18, -6], [-33, -12]],
+        [[-12, -39], [-34, -52]],
+        [[12, -39], [34, -52]],
+        [[-39, 10], [-52, 26]],
+        [[39, 10], [52, 26]],
+        [[-22, 39], [-18, 46]],
+        [[22, 39], [18, 46]]
+    ];
+    for (const [p1, p2] of seams) {
+        ctx.beginPath();
+        ctx.moveTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+        ctx.stroke();
+    }
 
-    // Pentagon hitam di sekitar tengah
-    drawPentagon(-34, -22, 12, Math.PI / 5);
-    drawPentagon(34, -22, 12, Math.PI / 5);
-    drawPentagon(-20, 34, 12, Math.PI / 5);
-    drawPentagon(20, 34, 12, Math.PI / 5);
-    drawPentagon(0, -42, 10, Math.PI / 5);
+    // Panel segi lima di tengah wajah
+    drawPanel([
+        [0, -18],
+        [18, -6],
+        [12, 17],
+        [-12, 17],
+        [-18, -6]
+    ], PANEL_DARK, 3.0);
 
-    // Garis penghubung antar pentagon
-    ctx.strokeStyle = '#1E293B';
-    ctx.lineWidth = 3.5;
+    ctx.restore(); // rollAngle
+
+    // 3. Kilau putih di bagian atas & kiri
+    ctx.save();
+    ctx.translate(6, -47);
+    ctx.rotate(0.28);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.beginPath();
+    ctx.ellipse(0, 0, 7.5, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
-    ctx.moveTo(0, -17);
-    ctx.lineTo(0, -32);
+    ctx.save();
+    ctx.translate(-44, -14);
+    ctx.rotate(-0.95);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 14, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-14, -7, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
-    ctx.moveTo(-15, -9);
-    ctx.lineTo(-27, -17);
+    // 4. Blush pipi kiri & kanan
+    const drawBlush = (bx, by, tiltAngle) => {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(tiltAngle);
 
-    ctx.moveTo(15, -9);
-    ctx.lineTo(27, -17);
+        ctx.fillStyle = BLUSH_BASE;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10.5, 6.2, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-    ctx.moveTo(-10, 15);
-    ctx.lineTo(-18, 27);
+        ctx.strokeStyle = BLUSH_LINE;
+        ctx.lineWidth = 1.6;
+        for (let i = -2; i <= 2; i++) {
+            const lx = i * 3.1;
+            ctx.beginPath();
+            ctx.moveTo(lx - 1.5, 3.5);
+            ctx.lineTo(lx + 1.5, -3.5);
+            ctx.stroke();
+        }
+        ctx.restore();
+    };
+    drawBlush(-28, 12, -0.18);
+    drawBlush(28, 12, 0.18);
 
-    ctx.moveTo(10, 15);
-    ctx.lineTo(18, 27);
+    // 5. Mata bulat berbinar
+    const drawCuteEye = (ex, ey) => {
+        if (blink) {
+            ctx.strokeStyle = OUTLINE;
+            ctx.lineWidth = 3.6;
+            ctx.beginPath();
+            ctx.moveTo(ex - 8, ey + 1);
+            ctx.quadraticCurveTo(ex, ey + 5, ex + 8, ey + 1);
+            ctx.stroke();
+            return;
+        }
 
+        ctx.fillStyle = OUTLINE;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 9.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kilau utama kiri-atas & kilau kecil kanan-bawah
+        ctx.fillStyle = WHITE_MAIN;
+        ctx.beginPath();
+        ctx.arc(ex - 3.3, ey - 3.2, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(ex + 3.2, ey + 2.8, 1.45, 0, Math.PI * 2);
+        ctx.fill();
+    };
+    drawCuteEye(-19, 2);
+    drawCuteEye(19, 2);
+
+    // 6. Mulut imut berbentuk 'w'
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(-9.5, 6.5);
+    ctx.quadraticCurveTo(-5.2, 13.5, 0, 8.2);
+    ctx.quadraticCurveTo(5.2, 13.5, 9.5, 6.5);
+    ctx.stroke();
+
+    ctx.restore(); // clip lingkaran bola
+
+    // 7. Outline luar bola
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.lineWidth = 4.4;
+    ctx.strokeStyle = OUTLINE;
     ctx.stroke();
 
     ctx.restore();
-
-    // Garis luar bola digambar ulang agar tetap tegas
-    ctx.strokeStyle = '#1E293B';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(0, 0, ballRadius, 0, Math.PI * 2);
-    ctx.stroke();
 
                  } else if (id === 'cicak') {
                     // Cicak Merayap Krem/Tan (tampak atas, badan-leher-ekor menyatu)
