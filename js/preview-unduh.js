@@ -92,7 +92,7 @@
         const STORAGE_KEY_CHAR_SPACING = 'counting_numbers_char_spacing_v1';
         
         function applyCharSpacingUI(val, opts = {}) {
-            const v = MathUtil.clamp(parseFloat(val) || 0, -0.5, 3);
+            const v = MathUtil.clamp(parseFloat(val) || 0, -10, 5); 
             CharSpacingState.spacing = v;
             if (charSpacingSlider) charSpacingSlider.value = v.toFixed(2);
             if (charSpacingValue)  charSpacingValue.textContent = v.toFixed(2) + 'x';
