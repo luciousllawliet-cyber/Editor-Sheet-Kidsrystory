@@ -6871,227 +6871,1091 @@ const CollageTiger = {
 
                
 
-                } else if (id === 'zebra') {
-    // Zebra Belang Hitam-Putih Collage (versi lucu)
-    const shape = (fill, fn) => {
-        ctx.fillStyle = fill;
+               } else if (id === 'zebra') {
+    // Zebra semi-realistis tapi imut: badan panjang, leher naik, kaki bersendi, surai berdiri.
+    // Pose dasar menghadap ke kiri.
+    const moveDir = (typeof tr !== 'undefined' && tr && typeof tr.vx === 'number' && Math.abs(tr.vx) > 0.01)
+        ? Math.sign(tr.vx)
+        : 1;
+    const flipX = moveDir > 0 ? -1 : 1;
+
+    const outline = '#14181B';
+    const white = '#F7F6F1';
+    const farWhite = '#D9D7CE';
+    const stripe = '#1E2327';
+    const farStripe = '#363C40';
+    const muzzleC = '#4B5155';
+    const muzzleDark = '#16191B';
+    const earPink = '#E9A596';
+    const cheek = '#EF9A86';
+    const hoofC = '#22272A';
+
+    const walkPhase = t * 5.2;
+    const bob = Math.sin(walkPhase * 2) * -1.3;
+    const tailWave = Math.sin(walkPhase * 0.9) * 0.22;
+    const earWave = Math.sin(t * 3.6) * 0.07;
+    const nod = Math.sin(walkPhase) * 0.035;
+    const blink = (t * 0.72) % 2.8 > 2.62;
+
+    const bz = (f, a, b, c, d) => {
+        const m = 1 - f;
+        return m * m * m * a + 3 * m * m * f * b + 3 * m * f * f * c + f * f * f * d;
+    };
+
+    ctx.save();
+    ctx.translate(0, bob);
+    ctx.scale(flipX, 1);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Bayangan (tidak ikut naik turun)
+    ctx.save();
+    ctx.translate(0, -bob);
+    ctx.fillStyle = 'rgba(20, 25, 28, 0.17)';
+    ctx.beginPath();
+    ctx.ellipse(-2, 62, 64, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // ===== Ekor (digambar sebelum badan supaya pangkalnya tersembunyi) =====
+    ctx.save();
+    ctx.translate(45, -17);
+    ctx.rotate(tailWave);
+    const tailPath = () => {
         ctx.beginPath();
-        fn();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(9, 5, 12, 18, 9, 31);
+    };
+    ctx.strokeStyle = outline; ctx.lineWidth = 7; tailPath(); ctx.stroke();
+    ctx.strokeStyle = white; ctx.lineWidth = 3.6; tailPath(); ctx.stroke();
+    ctx.strokeStyle = stripe; ctx.lineWidth = 3.6; ctx.lineCap = 'butt';
+    [10, 19].forEach(y => {
+        ctx.beginPath();
+        ctx.moveTo(8 + y * 0.12, y - 1);
+        ctx.lineTo(13 + y * 0.12, y + 1);
+        ctx.stroke();
+    });
+    ctx.lineCap = 'round';
+    // Jumbai ekor
+    ctx.translate(9, 32);
+    ctx.rotate(0.1 + tailWave * 0.6);
+    ctx.fillStyle = stripe;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-3, -3);
+    ctx.bezierCurveTo(-9, 6, -6, 17, 0, 20);
+    ctx.bezierCurveTo(6, 17, 9, 6, 3, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // ===== Kaki bersendi (paha, lutut, kuku) =====
+    const drawLeg = (hx, hy, phase, near, hind) => {
+        const th1 = Math.sin(phase) * 0.32;          // sudut paha (positif = maju)
+        const fwd = Math.cos(phase);                 // >0 sedang diayun ke depan
+        const bend = Math.max(0, fwd) * (hind ? 0.8 : 1.0);
+        const th2 = th1 - bend;                      // lutut/hock menekuk ke belakang
+        const L1 = hind ? 25 : 24;
+        const w1 = hind ? 13 : 11;
+        const w2 = hind ? 7.5 : 7;
+
+        const kx = hx - Math.sin(th1) * L1;
+        const ky = hy + Math.cos(th1) * L1;
+
+        // Saat menapak, panjang betis disesuaikan agar kuku tetap menyentuh tanah
+        const k = Math.max(0, Math.min(1, 1 - bend * 5));
+        const reach = (56 - ky) / Math.max(0.6, Math.cos(th2));
+        const L2 = 27 * (1 - k) + Math.max(20, Math.min(34, reach)) * k;
+        const fx = kx - Math.sin(th2) * L2;
+        const fy = ky + Math.cos(th2) * L2;
+
+        const bodyCol = near ? white : farWhite;
+        const stripeCol = near ? stripe : farStripe;
+
+        const line = (x1, y1, x2, y2, w) => {
+            ctx.lineWidth = w;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+        };
+
+        // Outline lalu isi
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = outline;
+        line(hx, hy, kx, ky, w1 + 5);
+        line(kx, ky, fx, fy, w2 + 5);
+        ctx.strokeStyle = bodyCol;
+        line(hx, hy, kx, ky, w1);
+        line(kx, ky, fx, fy, w2);
+
+        // Belang melintang kaki
+        const bands = (x1, y1, x2, y2, w, n, startF) => {
+            const dx = x2 - x1, dy = y2 - y1;
+            const len = Math.hypot(dx, dy) || 1;
+            const ux = dx / len, uy = dy / len;
+            const px = -uy, py = ux;
+            ctx.strokeStyle = stripeCol;
+            ctx.lineCap = 'butt';
+            ctx.lineWidth = 3.4;
+            for (let i = 0; i < n; i++) {
+                const f = startF + (1 - startF) * (i + 0.5) / n;
+                const cx = x1 + dx * f, cy = y1 + dy * f;
+                ctx.beginPath();
+                ctx.moveTo(cx - px * w / 2, cy - py * w / 2);
+                ctx.lineTo(cx + px * w / 2, cy + py * w / 2);
+                ctx.stroke();
+            }
+        };
+        bands(hx, hy, kx, ky, w1, 3, 0.35);
+        bands(kx, ky, fx, fy, w2, 4, 0.1);
+        ctx.lineCap = 'round';
+
+        // Sendi lutut
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath();
+        ctx.arc(kx, ky, w2 / 2 + 0.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kuku
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(th2 * 0.35);
+        ctx.fillStyle = hoofC;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-5, -1);
+        ctx.lineTo(5, -1);
+        ctx.quadraticCurveTo(8, 3, 6, 6);
+        ctx.lineTo(-6, 6);
+        ctx.quadraticCurveTo(-8, 3, -5, -1);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
+        ctx.restore();
     };
-    const blink = (Date.now() % 3200) > 3050;
-    const ear = Math.sin(Date.now() / 450) * 0.12;
-    const sway = Math.sin(Date.now() / 350) * 0.25;
 
-    // Ekor (bergoyang)
-    ctx.save();
-    ctx.translate(-42, -2);
-    ctx.rotate(sway);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-10, 12);
-    ctx.stroke();
-    shape('#1E293B', () => ctx.ellipse(-12, 16, 5, 8, 0.4, 0, Math.PI * 2));
-    ctx.restore();
+    // Gait berurutan: belakang-jauh, depan-jauh, belakang-dekat, depan-dekat
+    const pi2 = Math.PI * 2;
+    // Dua kaki jauh
+    drawLeg(30, 3, walkPhase, false, true);
+    drawLeg(-26, 3, walkPhase + pi2 * 0.25, false, false);
+    // Dua kaki dekat
+    drawLeg(24, 3, walkPhase + pi2 * 0.5, true, true);
+    drawLeg(-32, 3, walkPhase + pi2 * 0.75, true, false);
 
-    // Kaki putih + kuku hitam
-    [[-26, 34], [26, 34]].forEach(([lx]) => {
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(lx - 6, 10, 12, 38);
-        ctx.strokeRect(lx - 6, 10, 12, 38);
-        ctx.fillStyle = '#1E293B';
-        ctx.fillRect(lx - 6, 38, 12, 10);
-        ctx.fillRect(lx - 6, 22, 12, 4);
-    });
-
-    // Badan, belang dipotong mengikuti bentuk badan
-    shape('#FFFFFF', () => ctx.ellipse(-4, 4, 40, 24, 0, 0, Math.PI * 2));
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(-4, 4, 40, 24, 0, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.fillStyle = '#1E293B';
-    [-30, -16, -2, 12, 26].forEach((sx) => {
-        ctx.fillRect(sx, -22, 6, 52);
-    });
-    ctx.restore();
-    ctx.beginPath();
-    ctx.ellipse(-4, 4, 40, 24, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Surai
-    [[26, -38], [32, -42], [38, -44]].forEach(([mx, my]) => {
-        shape('#1E293B', () => ctx.ellipse(mx - 6, my + 6, 5, 9, -0.3, 0, Math.PI * 2));
-    });
-
-    // Telinga
-    ctx.save();
-    ctx.translate(30, -38);
-    ctx.rotate(-0.25 + ear);
-    shape('#FFFFFF', () => ctx.ellipse(0, -6, 5, 10, 0, 0, Math.PI * 2));
-    shape('#FBA5B3', () => ctx.ellipse(0, -5, 2.5, 6, 0, 0, Math.PI * 2));
-    ctx.restore();
-    ctx.save();
-    ctx.translate(46, -38);
-    ctx.rotate(0.25 - ear);
-    shape('#FFFFFF', () => ctx.ellipse(0, -6, 5, 10, 0, 0, Math.PI * 2));
-    shape('#FBA5B3', () => ctx.ellipse(0, -5, 2.5, 6, 0, 0, Math.PI * 2));
-    ctx.restore();
-
-    // Kepala
-    shape('#FFFFFF', () => ctx.ellipse(38, -22, 22, 18, 0, 0, Math.PI * 2));
-    ctx.fillStyle = '#1E293B';
-    [[34, -38], [42, -38]].forEach(([fx, fy]) => {
+    // ===== Badan =====
+    const bodyPath = () => {
         ctx.beginPath();
-        ctx.ellipse(fx, fy + 4, 2.2, 5, 0, 0, Math.PI * 2);
+        ctx.moveTo(-24, -29);
+        ctx.bezierCurveTo(-8, -31, 14, -31, 30, -28);
+        ctx.bezierCurveTo(44, -26, 51, -12, 47, 0);
+        ctx.bezierCurveTo(45, 10, 38, 15, 28, 15);
+        ctx.bezierCurveTo(10, 19, -14, 19, -30, 15);
+        ctx.bezierCurveTo(-42, 12, -48, 0, -44, -12);
+        ctx.bezierCurveTo(-42, -22, -34, -28, -24, -29);
+        ctx.closePath();
+    };
+
+    ctx.save();
+    bodyPath();
+    ctx.fillStyle = white;
+    ctx.fill();
+    ctx.clip();
+
+    // Belang badan: lebar di punggung, meruncing ke arah perut
+    ctx.fillStyle = stripe;
+    [-36, -25, -14, -3].forEach((x, i) => {
+        const lean = 2 + i * 1.5;
+        const hw = 3.6 + (i % 2) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x - hw, -34);
+        ctx.bezierCurveTo(x - hw - 1, -14, x - 3 + lean, 0, x + lean, 11);
+        ctx.bezierCurveTo(x + 3 + lean, 0, x + hw + 1, -14, x + hw, -34);
+        ctx.closePath();
         ctx.fill();
     });
 
-    // Moncong
-    shape('#94A3B8', () => ctx.ellipse(52, -14, 10, 8, 0, 0, Math.PI * 2));
-    ctx.fillStyle = '#1E293B';
-    ctx.beginPath();
-    ctx.arc(55, -15, 1.6, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Mata (berkedip)
-    [[32, -24], [46, -24]].forEach(([ex, ey]) => {
-        if (blink) {
-            ctx.beginPath();
-            ctx.moveTo(ex - 4, ey);
-            ctx.lineTo(ex + 4, ey);
-            ctx.stroke();
-        } else {
-            shape('#FFFFFF', () => ctx.arc(ex, ey, 5.5, 0, Math.PI * 2));
-            ctx.fillStyle = '#0F172A';
-            ctx.beginPath();
-            ctx.arc(ex + 1, ey + 1, 3, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.arc(ex + 2.2, ey - 0.6, 1.1, 0, Math.PI * 2);
-            ctx.fill();
-        }
+    // Belang paha belakang melengkung mengikuti otot
+    ctx.strokeStyle = stripe;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'butt';
+    [12, 23, 34].forEach(r => {
+        ctx.beginPath();
+        ctx.arc(40, -2, r, Math.PI * 0.7, Math.PI * 1.35);
+        ctx.stroke();
     });
+    ctx.lineCap = 'round';
 
-    // Pipi merona & senyum
-    ctx.fillStyle = 'rgba(251,146,160,0.85)';
+    // Bayangan perut dan kilau punggung
+    ctx.fillStyle = 'rgba(120, 128, 130, 0.22)';
+    ctx.fillRect(-60, 7, 120, 20);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
     ctx.beginPath();
-    ctx.ellipse(34, -12, 4.5, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(-2, -26, 34, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(48, -8);
-    ctx.quadraticCurveTo(53, -4, 58, -8);
+    ctx.restore();
+
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 4;
+    bodyPath();
     ctx.stroke();
+
+    // ===== Leher =====
+    const neckPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(-26, -28);
+        ctx.bezierCurveTo(-32, -46, -38, -62, -45, -74);
+        ctx.lineTo(-61, -58);
+        ctx.bezierCurveTo(-59, -46, -54, -34, -51, -22);
+        ctx.bezierCurveTo(-49, -10, -46, 0, -40, 8);
+        ctx.lineTo(-24, 8);
+        ctx.closePath();
+    };
+
+    ctx.save();
+    neckPath();
+    ctx.fillStyle = white;
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = stripe;
+    ctx.save();
+    ctx.translate(-42, -30);
+    ctx.rotate(-0.38);
+    for (let y = -70, i = 0; y < 50; y += 11, i++) {
+        ctx.fillRect(-48, y, 96, 5.6 + (i % 2) * 0.8);
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(120, 128, 130, 0.16)';
+    ctx.fillRect(-70, -80, 14, 110);
+    ctx.restore();
+
+    // Outline leher (hanya sisi, tanpa garis pangkal)
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-26, -28);
+    ctx.bezierCurveTo(-32, -46, -38, -62, -45, -74);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-61, -58);
+    ctx.bezierCurveTo(-59, -46, -54, -34, -51, -22);
+    ctx.bezierCurveTo(-49, -10, -46, 0, -40, 8);
+    ctx.stroke();
+
+    // ===== Surai berdiri =====
+    for (let i = 0; i <= 9; i++) {
+        const f = i / 9;
+        const px = bz(f, -26, -32, -38, -45);
+        const py = bz(f, -28, -46, -62, -74);
+        const sway = Math.sin(walkPhase * 2 + i * 0.6) * 1.2;
+        const len = 9 + Math.sin(i * 1.7) * 1.5;
+        const ex = px + len * 0.7 + sway;
+        const ey = py - len * 0.75;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 7.6;
+        ctx.beginPath();
+        ctx.moveTo(px - 1, py + 1);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+    }
+    for (let i = 0; i <= 9; i++) {
+        const f = i / 9;
+        const px = bz(f, -26, -32, -38, -45);
+        const py = bz(f, -28, -46, -62, -74);
+        const sway = Math.sin(walkPhase * 2 + i * 0.6) * 1.2;
+        const len = 9 + Math.sin(i * 1.7) * 1.5;
+        const ex = px + len * 0.7 + sway;
+        const ey = py - len * 0.75;
+        ctx.strokeStyle = stripe;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(px - 1, py + 1);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        if (i % 2 === 0) {
+            ctx.strokeStyle = white;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(px + len * 0.2, py - len * 0.2);
+            ctx.lineTo(px + len * 0.5 + sway * 0.6, py - len * 0.55);
+            ctx.stroke();
+        }
+    }
+
+    // ===== Kepala =====
+    ctx.save();
+    ctx.translate(-50, -69);
+    ctx.rotate(-0.28 + nod);
+
+    // Telinga (di belakang kepala)
+    const drawEar = (x, y, rot, far) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot + earWave);
+        ctx.fillStyle = far ? farWhite : white;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-6, 2);
+        ctx.bezierCurveTo(-9, -10, -4, -21, 2, -26);
+        ctx.bezierCurveTo(8, -20, 10, -9, 7, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = earPink;
+        ctx.beginPath();
+        ctx.moveTo(-3, 0);
+        ctx.bezierCurveTo(-5, -9, -1, -16, 2, -19);
+        ctx.bezierCurveTo(5, -14, 6, -7, 4, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = stripe;
+        ctx.beginPath();
+        ctx.moveTo(-1, -19);
+        ctx.quadraticCurveTo(2, -27, 5, -19);
+        ctx.quadraticCurveTo(2, -17, -1, -19);
+        ctx.fill();
+        ctx.restore();
+    };
+    drawEar(10, -13, 0.42, true);
+    drawEar(2, -15, 0.3, false);
+
+    const headPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(8, -14);
+        ctx.bezierCurveTo(0, -20, -10, -19, -18, -14);
+        ctx.bezierCurveTo(-28, -10, -36, -9, -39, -2);
+        ctx.bezierCurveTo(-42, 4, -38, 10, -31, 11);
+        ctx.bezierCurveTo(-24, 12, -18, 15, -10, 17);
+        ctx.bezierCurveTo(2, 20, 13, 12, 14, 0);
+        ctx.bezierCurveTo(15, -8, 13, -12, 8, -14);
+        ctx.closePath();
+    };
+
+    ctx.save();
+    headPath();
+    ctx.fillStyle = white;
+    ctx.fill();
+    ctx.clip();
+
+    // Belang kepala
+    ctx.fillStyle = stripe;
+    ctx.beginPath(); // dahi
+    ctx.moveTo(1, -24); ctx.lineTo(8, -24); ctx.lineTo(11, -7); ctx.lineTo(4, -5);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); // di atas mata
+    ctx.moveTo(-14, -22); ctx.lineTo(-7, -22); ctx.lineTo(-7, -14); ctx.lineTo(-13, -13);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); // batang hidung
+    ctx.moveTo(-26, -18); ctx.lineTo(-20, -18); ctx.lineTo(-19, -4); ctx.lineTo(-25, -3);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); // pipi
+    ctx.moveTo(4, 8); ctx.lineTo(14, 3); ctx.lineTo(15, 10); ctx.lineTo(7, 17);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); // rahang
+    ctx.moveTo(-14, 12); ctx.lineTo(-8, 12); ctx.lineTo(-6, 20); ctx.lineTo(-13, 20);
+    ctx.closePath(); ctx.fill();
+
+    // Moncong gelap
+    ctx.fillStyle = muzzleC;
+    ctx.beginPath();
+    ctx.ellipse(-35, 3, 12, 11, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(-36, -3, 6, 3, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 4;
+    headPath();
+    ctx.stroke();
+
+    // Pipi merona
+    ctx.fillStyle = cheek;
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ctx.ellipse(-4, 6, 5.5, 3.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Lubang hidung dan mulut
+    ctx.fillStyle = muzzleDark;
+    ctx.beginPath();
+    ctx.ellipse(-36, -1, 3.2, 2.4, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = muzzleDark;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-36, 7);
+    ctx.quadraticCurveTo(-29, 12, -21, 7);
+    ctx.stroke();
+
+    // Mata besar imut
+    const ex = -10, ey = -5;
+    if (blink) {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(ex - 5.5, ey);
+        ctx.quadraticCurveTo(ex, ey + 3.5, ex + 5.5, ey);
+        ctx.stroke();
+    } else {
+        ctx.fillStyle = '#101417';
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 5.8, 6.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(ex - 1.8, ey - 2.6, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ex + 2, ey + 2.2, 1, 0, Math.PI * 2);
+        ctx.fill();
+        // Bulu mata
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ex + 4.5, ey - 4);
+        ctx.lineTo(ex + 8, ey - 6);
+        ctx.stroke();
+    }
+
+    // Jambul kecil di antara telinga
+    ctx.fillStyle = stripe;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-3, -17);
+    ctx.quadraticCurveTo(-6, -25, 1, -22);
+    ctx.quadraticCurveTo(3, -26, 6, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore(); // kepala
+    ctx.restore(); // flip + bob
 
 } else if (id === 'jerapah') {
-    // Jerapah Leher Tinggi Collage (versi lucu)
-    const shape = (fill, fn) => {
-        ctx.fillStyle = fill;
+    // Jerapah tampak samping: satu mata, leher menyatu ke badan, pola bercak rapat,
+    // keempat kaki melangkah aktif, mulut tersenyum manis, dan visual mata ekspresif.
+    // Menghadap ke kiri secara bawaan.
+
+    const velX =
+        (typeof tr !== 'undefined' && tr && typeof tr.vx === 'number') ? tr.vx
+        : (typeof tr !== 'undefined' && tr && typeof tr.dx === 'number') ? tr.dx
+        : 0;
+
+    const cacheKey = (typeof tr !== 'undefined' && tr && (tr.id || tr._uid))
+        ? `jerapah_${tr.id || tr._uid}`
+        : 'jerapah_default';
+    if (!window.__jerapahDirState) window.__jerapahDirState = {};
+    const dirState = window.__jerapahDirState;
+
+    if (typeof dirState[cacheKey] !== 'number') {
+        if (typeof tr !== 'undefined' && tr && typeof tr.facing === 'number' && Math.abs(tr.facing) > 0.01) {
+            dirState[cacheKey] = Math.sign(tr.facing);
+        } else if (typeof tr !== 'undefined' && tr && typeof tr.dir === 'number' && Math.abs(tr.dir) > 0.01) {
+            dirState[cacheKey] = Math.sign(tr.dir);
+        } else {
+            dirState[cacheKey] = -1;
+        }
+    }
+
+    const turnThreshold = 0.12;
+    if (velX > turnThreshold) {
+        dirState[cacheKey] = 1;   // berjalan ke kanan
+    } else if (velX < -turnThreshold) {
+        dirState[cacheKey] = -1;  // berjalan ke kiri
+    }
+
+    const moveDir = dirState[cacheKey];
+    const flipX = moveDir > 0 ? -1 : 1;
+
+    if (typeof tr !== 'undefined' && tr && typeof tr === 'object') {
+        tr.facing = moveDir;
+    }
+
+    // Ukuran diperbesar; garis tanah lokal tetap di y = 62
+    const GS = 0.98;
+    const groundY = 62;
+    const lift = 13;
+
+    const outline = '#5A2D12';
+    const goldBase = '#F3BD48';
+    const lineCream = '#F8DC94';
+    const maneDark = '#6D3314';
+    const hoofDark = '#5C2B10';
+    const earInner = '#E89764';
+    const muzzleCol = '#F4D8A2';
+    const noseCol = '#C98A6A';
+
+    // Kecepatan langkah selalu aktif agar keempat kaki terlihat jalan
+    const speedMag = Math.abs(velX);
+    const walkRate = speedMag > 0.03 ? Math.min(2.0, Math.max(0.85, speedMag * 1.25)) : 1.0;
+    const walkPhase = t * 4.4 * walkRate;
+
+    const stepBounce = Math.abs(Math.sin(walkPhase * 0.5));
+    const bob = stepBounce * 2.0 - 1.0;
+    const tailSwing = Math.sin(walkPhase * 0.5 + 0.4) * 0.24 + Math.sin(t * 2.1) * 0.04;
+    const earFlick = Math.sin(t * 2.8) * 0.08;
+    const neckSway = Math.cos(walkPhase * 0.5) * 2.3;
+    const headNod = Math.sin(walkPhase - 0.5) * 0.05;
+    const blink = (t * 0.6) % 3.4 > 3.22;
+    const mouthOpen = 2.4 + Math.sin(walkPhase * 0.5 + 0.6) * 0.7;
+
+    const bz = (f, a, b, c, d) => {
+        const m = 1 - f;
+        return m * m * m * a + 3 * m * m * f * b + 3 * m * f * f * c + f * f * f * d;
+    };
+    const bzd = (f, a, b, c, d) => {
+        const m = 1 - f;
+        return 3 * m * m * (b - a) + 6 * m * f * (c - b) + 3 * f * f * (d - c);
+    };
+    const hash = n => {
+        const s = Math.sin(n * 12.9898 + 4.1) * 43758.5453;
+        return s - Math.floor(s);
+    };
+
+    const tones = [
+        ['#A94F18', '#C26A24'], ['#B85A1E', '#CF7A2C'], ['#9E4718', '#B85A1E'],
+        ['#B2561C', '#C86E26'], ['#A5501A', '#BC6322']
+    ];
+    const patch = (cx, cy, R, seed, rot = 0) => {
+        const n = 7;
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+            const a = rot + (i + (hash(seed + i) - 0.5) * 0.45) * Math.PI * 2 / n;
+            const rr = R * (0.78 + 0.3 * hash(seed * 3 + i * 7));
+            pts.push([cx + Math.cos(a) * rr * 1.08, cy + Math.sin(a) * rr * 0.92]);
+        }
+        const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const m0 = mid(pts[n - 1], pts[0]);
         ctx.beginPath();
-        fn();
+        ctx.moveTo(m0[0], m0[1]);
+        for (let i = 0; i < n; i++) {
+            const p = pts[i];
+            const m = mid(p, pts[(i + 1) % n]);
+            ctx.quadraticCurveTo(p[0], p[1], m[0], m[1]);
+        }
+        ctx.closePath();
+        const tone = tones[Math.floor(hash(seed) * tones.length)];
+        const g = ctx.createLinearGradient(0, cy - R, 0, cy + R);
+        g.addColorStop(0, tone[0]);
+        g.addColorStop(1, tone[1]);
+        ctx.fillStyle = g;
         ctx.fill();
+        ctx.strokeStyle = lineCream;
+        ctx.lineWidth = 2;
         ctx.stroke();
     };
-    const blink = (Date.now() % 3600) > 3450;
-    const ear = Math.sin(Date.now() / 500) * 0.15;
-    const sway = Math.sin(Date.now() / 380) * 0.25;
 
-    // Ekor dengan jumbai cokelat
     ctx.save();
-    ctx.translate(-38, 2);
-    ctx.rotate(sway);
+    const baseYOffset = groundY * (1 - GS) + bob;
+    ctx.translate(0, baseYOffset);
+    ctx.scale(GS * flipX, GS);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Bayangan tanah organik
+    ctx.save();
+    ctx.translate(0, -bob / GS);
+    ctx.fillStyle = 'rgba(130, 122, 108, 0.34)';
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-8, 14);
-    ctx.stroke();
-    shape('#92400E', () => ctx.ellipse(-9, 17, 4, 6, 0.4, 0, Math.PI * 2));
-    ctx.restore();
-
-    // Leher panjang (digambar dulu, badan menutup pangkalnya)
-    shape('#FBBF24', () => ctx.roundRect(16, -78, 22, 86, 10));
-
-    // Kaki + kuku cokelat
-    [[-22, 36], [22, 36]].forEach(([lx]) => {
-        ctx.fillStyle = '#F59E0B';
-        ctx.fillRect(lx - 6, 10, 12, 42);
-        ctx.strokeRect(lx - 6, 10, 12, 42);
-        ctx.fillStyle = '#92400E';
-        ctx.fillRect(lx - 6, 42, 12, 10);
-    });
-
-    // Badan
-    shape('#FBBF24', () => ctx.ellipse(-4, 6, 36, 22, 0, 0, Math.PI * 2));
-
-    // Bercak cokelat
-    ctx.fillStyle = '#92400E';
-    [[-14, 2, 6], [2, 12, 5], [-4, -8, 4.5], [27, -22, 5.5], [27, -46, 5.5], [27, -64, 4.5]].forEach(([px, py, r]) => {
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fill();
-    });
-
-    // Tanduk kecil berbola
-    [[30, -98], [44, -98]].forEach(([hx, hy]) => {
-        ctx.beginPath();
-        ctx.moveTo(hx, hy + 6);
-        ctx.lineTo(hx, hy - 6);
-        ctx.stroke();
-        shape('#92400E', () => ctx.arc(hx, hy - 8, 3.5, 0, Math.PI * 2));
-    });
-
-    // Telinga
-    ctx.save();
-    ctx.translate(18, -88);
-    ctx.rotate(-0.5 + ear);
-    shape('#FBBF24', () => ctx.ellipse(-6, 0, 9, 5, 0, 0, Math.PI * 2));
-    ctx.restore();
-    ctx.save();
-    ctx.translate(54, -90);
-    ctx.rotate(0.5 - ear);
-    shape('#FBBF24', () => ctx.ellipse(6, 0, 9, 5, 0, 0, Math.PI * 2));
-    ctx.restore();
-
-    // Kepala
-    shape('#FBBF24', () => ctx.ellipse(36, -84, 22, 17, 0.1, 0, Math.PI * 2));
-
-    // Moncong
-    shape('#FDE68A', () => ctx.ellipse(52, -78, 10, 8, 0, 0, Math.PI * 2));
-    ctx.fillStyle = '#92400E';
-    ctx.beginPath();
-    ctx.arc(55, -80, 1.6, 0, Math.PI * 2);
+    ctx.moveTo(-48, groundY - 2);
+    ctx.bezierCurveTo(-54, groundY + 5, -24, groundY + 10, 4, groundY + 9);
+    ctx.bezierCurveTo(30, groundY + 9, 48, groundY + 5, 42, groundY - 1);
+    ctx.bezierCurveTo(26, groundY - 5, -30, groundY - 6, -48, groundY - 2);
+    ctx.closePath();
     ctx.fill();
+    ctx.restore();
 
-    // Mata (berkedip)
-    [[30, -88], [44, -88]].forEach(([ex, ey]) => {
-        if (blink) {
-            ctx.beginPath();
-            ctx.moveTo(ex - 4, ey);
-            ctx.lineTo(ex + 4, ey);
-            ctx.stroke();
+    // ===== Ekor tipis berjumbai =====
+    ctx.save();
+    ctx.translate(39, -10 - lift);
+    ctx.rotate(tailSwing);
+    const tailCurve = () => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(13, 3, 20, 18, 17, 38);
+    };
+    ctx.strokeStyle = outline; ctx.lineWidth = 5; tailCurve(); ctx.stroke();
+    ctx.strokeStyle = goldBase; ctx.lineWidth = 2.4; tailCurve(); ctx.stroke();
+    ctx.translate(17, 38);
+    ctx.rotate(0.12 + tailSwing * 0.7);
+    ctx.fillStyle = maneDark;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-2.5, -2);
+    ctx.bezierCurveTo(-8, 6, -7, 14, -4, 20);
+    ctx.lineTo(-2, 16);
+    ctx.lineTo(0, 24);
+    ctx.lineTo(2, 16);
+    ctx.lineTo(5, 20);
+    ctx.bezierCurveTo(8, 12, 8, 4, 2.5, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // ===== Keempat kaki bersendi dengan ayunan maju-mundur & angkatan jelas =====
+    const effectiveGroundY = (groundY - baseYOffset) / GS - 4;
+
+    const drawLeg = (hx, hy, phase, near, hind) => {
+        const p = ((phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const stanceCut = Math.PI * 1.25;
+        const isSwing = p > stanceCut;
+
+        const swingSpan = hind ? 0.44 : 0.48;
+        let th1, th2, liftAmt;
+
+        if (!isSwing) {
+            // Fase menapak: mendorong ke belakang (th1 bergerak dari +0.5*span ke -0.5*span)
+            const u = p / stanceCut;
+            th1 = (0.5 - u) * swingSpan;
+            const midBend = Math.sin(u * Math.PI) * (hind ? 0.16 : 0.22);
+            th2 = th1 - midBend;
+            liftAmt = 0;
         } else {
-            shape('#FFFFFF', () => ctx.arc(ex, ey, 5.5, 0, Math.PI * 2));
-            ctx.fillStyle = '#0F172A';
+            // Fase mengayun: mengangkat kaki & melangkah ke depan
+            const v = (p - stanceCut) / (Math.PI * 2 - stanceCut);
+            const arc = Math.sin(v * Math.PI);
+            th1 = (-0.5 + Math.pow(v, 0.8)) * swingSpan;
+            const flex = arc * (hind ? 0.85 : 0.95);
+            th2 = th1 - flex;
+            liftAmt = arc * (hind ? 10.5 : 12.5);
+        }
+
+        const L1 = 32;
+        const wTop = hind ? 12 : 10;
+        const wMid = 6;
+
+        const kx = hx - Math.sin(th1) * L1;
+        const ky = hy + Math.cos(th1) * L1;
+
+        const desiredFootY = effectiveGroundY - liftAmt;
+        const dyNeeded = Math.max(15, desiredFootY - ky);
+        const cos2 = Math.max(0.5, Math.cos(th2));
+        const L2 = Math.max(18, Math.min(41, dyNeeded / cos2));
+
+        const fx = kx - Math.sin(th2) * L2;
+        const fy = ky + Math.cos(th2) * L2;
+
+        const upCol = near ? goldBase : '#D79B30';
+        const lowCol = near ? '#F7D27E' : '#D9B060';
+
+        const seg = (x1, y1, x2, y2, w) => {
+            ctx.lineWidth = w;
             ctx.beginPath();
-            ctx.arc(ex + 1, ey + 1, 3, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.arc(ex + 2.2, ey - 0.6, 1.1, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+        };
+        ctx.strokeStyle = outline;
+        seg(hx, hy, kx, ky, wTop + 3.6);
+        seg(kx, ky, fx, fy, wMid + 3.4);
+        ctx.strokeStyle = upCol;
+        seg(hx, hy, kx, ky, wTop);
+        ctx.strokeStyle = lowCol;
+        seg(kx, ky, fx, fy, wMid);
+
+        ctx.strokeStyle = 'rgba(255, 244, 208, 0.5)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(hx - 2, hy + 4);
+        ctx.lineTo(kx - 1.6, ky);
+        ctx.lineTo(fx - 1.2, fy - 3);
+        ctx.stroke();
+
+        if (near) {
+            const px = hx + (kx - hx) * 0.45, py = hy + (ky - hy) * 0.45;
+            patch(px, py, hind ? 4.4 : 3.8, hind ? 21 : 33, th1);
+            patch(hx + (kx - hx) * 0.82, hy + (ky - hy) * 0.82, 2.8, hind ? 22 : 34, th1);
+        }
+
+        ctx.fillStyle = near ? '#D9902A' : '#B97C24';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(kx, ky, 4.4, 5.4, th1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(th2 * 0.35);
+        ctx.fillStyle = hoofDark;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-4.2, -1);
+        ctx.lineTo(4.2, -1);
+        ctx.quadraticCurveTo(7, 3.5, 5.6, 6.2);
+        ctx.lineTo(-5.4, 6.2);
+        ctx.quadraticCurveTo(-7.4, 3.2, -4.2, -1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    const pi2 = Math.PI * 2;
+    drawLeg(30, 3 - lift, walkPhase, false, true);
+    drawLeg(-22, 4 - lift, walkPhase + pi2 * 0.5, false, false);
+    drawLeg(24, 3 - lift, walkPhase + pi2 * 0.25, true, true);
+    drawLeg(-28, 4 - lift, walkPhase + pi2 * 0.75, true, false);
+
+    // ===== Badan, leher, kepala (diangkat) =====
+    ctx.save();
+    ctx.translate(0, -lift);
+
+    const P = [
+        [-22, -6],
+        [-29 + neckSway * 0.35, -50],
+        [-42 + neckSway * 0.85, -78],
+        [-50 + neckSway * 1.15, -100]
+    ];
+    const N = 22;
+    const neckAt = f => {
+        const x = bz(f, P[0][0], P[1][0], P[2][0], P[3][0]);
+        const y = bz(f, P[0][1], P[1][1], P[2][1], P[3][1]);
+        let tx = bzd(f, P[0][0], P[1][0], P[2][0], P[3][0]);
+        let ty = bzd(f, P[0][1], P[1][1], P[2][1], P[3][1]);
+        const len = Math.hypot(tx, ty) || 1;
+        tx /= len; ty /= len;
+        return { x, y, tx, ty, nx: -ty, ny: tx, w: 28 - 15.5 * Math.pow(f, 0.8) };
+    };
+    const nk = [];
+    for (let i = 0; i <= N; i++) nk.push(neckAt(i / N));
+
+    // Surai bergerigi di belakang leher
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+        const q = nk[i];
+        const bx = q.x + q.nx * (q.w * 0.42), by = q.y + q.ny * (q.w * 0.42);
+        if (i === 0) ctx.moveTo(bx, by); else ctx.lineTo(bx, by);
+    }
+    for (let i = N; i >= 0; i--) {
+        const q = nk[i];
+        const sway = Math.sin(walkPhase * 0.5 + i * 0.7) * 0.9;
+        const out = q.w * 0.5 + (i % 2 === 0 ? 5.6 : 3) - (i / N) * 1.4;
+        ctx.lineTo(q.x + q.nx * out + sway, q.y + q.ny * out - (i % 2 === 0 ? 1.6 : 0));
+    }
+    ctx.closePath();
+    ctx.fillStyle = maneDark;
+    ctx.fill();
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Isi leher & bercak (menyatu ke dalam badan)
+    const neckPath = () => {
+        ctx.beginPath();
+        nk.forEach((q, i) => {
+            const px = q.x + q.nx * (q.w * 0.5), py = q.y + q.ny * (q.w * 0.5);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        for (let i = N; i >= 0; i--) {
+            const q = nk[i];
+            ctx.lineTo(q.x - q.nx * (q.w * 0.5), q.y - q.ny * (q.w * 0.5));
+        }
+        ctx.closePath();
+    };
+
+    ctx.save();
+    neckPath();
+    ctx.fillStyle = lineCream;
+    ctx.fill();
+    ctx.clip();
+    for (let r = 0; r < 14; r++) {
+        const f = 0.03 + r * 0.074;
+        const q = neckAt(Math.min(f, 1));
+        const R = q.w * 0.25 + 0.6;
+        const offs = r % 2 === 0 ? [-0.27, 0.27] : [-0.52, 0, 0.52];
+        offs.forEach((o, j) => {
+            const sd = 100 + r * 11 + j * 3;
+            patch(q.x + q.nx * o * q.w, q.y + q.ny * o * q.w, R, sd, r * 0.4);
+        });
+    }
+    ctx.strokeStyle = 'rgba(255, 244, 208, 0.4)';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    nk.forEach((q, i) => {
+        const px = q.x - q.nx * (q.w * 0.4), py = q.y - q.ny * (q.w * 0.4);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    // Outline leher hanya pada sisi kiri & kanan
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    nk.forEach((q, i) => {
+        const px = q.x + q.nx * (q.w * 0.5), py = q.y + q.ny * (q.w * 0.5);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.beginPath();
+    nk.forEach((q, i) => {
+        const px = q.x - q.nx * (q.w * 0.5), py = q.y - q.ny * (q.w * 0.5);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    // Badan miring ke belakang
+    const bodyPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(-26, -25);
+        ctx.bezierCurveTo(-12, -31, 6, -24, 28, -18);
+        ctx.bezierCurveTo(38, -16, 44, -6, 41, 4);
+        ctx.bezierCurveTo(39, 11, 32, 15, 24, 14);
+        ctx.bezierCurveTo(10, 12, -6, 16, -20, 14);
+        ctx.bezierCurveTo(-32, 12, -38, -2, -34, -14);
+        ctx.bezierCurveTo(-32, -20, -29, -23, -26, -25);
+        ctx.closePath();
+    };
+
+    ctx.save();
+    bodyPath();
+    ctx.fillStyle = lineCream;
+    ctx.fill();
+    ctx.clip();
+    [-26, -14, -2, 9, 19].forEach((y, row) => {
+        for (let x = -36 + (row % 2) * 7; x < 52; x += 14) {
+            const sd = row * 17 + x * 0.37;
+            patch(x + (hash(sd) - 0.5) * 3, y + (hash(sd + 5) - 0.5) * 3, 7.9, sd);
         }
     });
-
-    // Pipi merona & senyum
-    ctx.fillStyle = 'rgba(251,146,160,0.85)';
+    const belly = ctx.createLinearGradient(0, -2, 0, 16);
+    belly.addColorStop(0, 'rgba(251, 229, 166, 0)');
+    belly.addColorStop(1, 'rgba(251, 229, 166, 0.8)');
+    ctx.fillStyle = belly;
+    ctx.fillRect(-45, -2, 100, 24);
+    ctx.fillStyle = 'rgba(255, 244, 208, 0.22)';
     ctx.beginPath();
-    ctx.ellipse(32, -76, 4.5, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(4, -24, 30, 3, 0.16, 0, Math.PI * 2);
     ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(47, -72);
-    ctx.quadraticCurveTo(52, -68, 57, -72);
+    ctx.restore();
+
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 3;
+    bodyPath();
     ctx.stroke();
+
+    // ===== Kepala (tampak samping, satu mata, mulut & visual mata diperbaiki) =====
+    ctx.save();
+    ctx.translate(P[3][0] - 1, P[3][1] - 5);
+    ctx.rotate(-0.14 + headNod);
+    ctx.scale(1.04, 1.04);
+
+    const drawOssicone = (x1, y1, x2, y2) => {
+        ctx.strokeStyle = outline; ctx.lineWidth = 6.4;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.strokeStyle = goldBase; ctx.lineWidth = 3.4;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.strokeStyle = maneDark; ctx.lineWidth = 1.6;
+        for (let i = -2; i <= 2; i++) {
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 + i * 1.8, y2 - 4.2 + Math.abs(i) * 0.6);
+            ctx.stroke();
+        }
+        ctx.fillStyle = maneDark;
+        ctx.beginPath();
+        ctx.arc(x2, y2, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+    };
+    drawOssicone(-3, -13, -6, -26);
+    drawOssicone(6, -13, 9, -26);
+
+    const drawEar = (x, y, rot, far) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.fillStyle = far ? '#DEA235' : goldBase;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-6, 2);
+        ctx.bezierCurveTo(-17, -5, -10, -19, 1, -24);
+        ctx.bezierCurveTo(9, -17, 9, -5, 5, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = earInner;
+        ctx.beginPath();
+        ctx.moveTo(-3, 0);
+        ctx.bezierCurveTo(-11, -5, -6, -15, 1, -19);
+        ctx.bezierCurveTo(6, -14, 6, -5, 3, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    };
+    drawEar(-7, -9, -1.0 - earFlick, true);
+    drawEar(10, -9, 1.12 + earFlick, false);
+
+    const headPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(13, -8);
+        ctx.bezierCurveTo(11, -17, -2, -20, -12, -15);
+        ctx.bezierCurveTo(-22, -13, -34, -9, -40, -3);
+        ctx.bezierCurveTo(-44, 2, -42, 10, -35, 13);
+        ctx.bezierCurveTo(-26, 16, -16, 15, -8, 17);
+        ctx.bezierCurveTo(2, 19, 12, 10, 14, 0);
+        ctx.bezierCurveTo(15, -3, 14, -6, 13, -8);
+        ctx.closePath();
+    };
+
+    ctx.save();
+    headPath();
+    ctx.fillStyle = goldBase;
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = muzzleCol;
+    ctx.beginPath();
+    ctx.ellipse(-30, 5, 15, 11, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = noseCol;
+    ctx.beginPath();
+    ctx.ellipse(-40, 3, 6, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    patch(3, -13, 3.6, 201);
+    patch(-5, -14, 2.8, 202);
+    patch(9, 0, 3, 203);
+    ctx.restore();
+
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.8;
+    headPath();
+    ctx.stroke();
+
+    // Pipi merona halus
+    ctx.fillStyle = '#F29A7E';
+    ctx.globalAlpha = 0.52;
+    ctx.beginPath();
+    ctx.ellipse(-3, 7.5, 5.2, 3.1, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Lubang hidung
+    ctx.fillStyle = maneDark;
+    ctx.beginPath();
+    ctx.ellipse(-40, 0, 1.8, 2.6, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mulut tersenyum rapi (bibir atas melengkung ke senyum, rongga mulut & lidah halus)
+    ctx.save();
+    ctx.strokeStyle = outline;
+    ctx.fillStyle = '#7A222E';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(-37.5, 6.8);
+    ctx.quadraticCurveTo(-27, 9.8, -16.5, 5.2);
+    ctx.bezierCurveTo(-18, 9.2, -23, 11.2 + mouthOpen * 0.45, -29.5, 10.6 + mouthOpen * 0.4);
+    ctx.quadraticCurveTo(-36.5, 10.0, -37.5, 6.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Lidah merah muda di dalam mulut
+    ctx.fillStyle = '#EE7B8A';
+    ctx.beginPath();
+    ctx.ellipse(-26.5, 9.4 + mouthOpen * 0.25, 5.2, 2.1, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Garis sudut senyum ke atas
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(-16.5, 5.2);
+    ctx.quadraticCurveTo(-14.2, 4.2, -13.6, 2.4);
+    ctx.stroke();
+    ctx.restore();
+
+    // Visual mata cokelat besar tampak samping
+    const drawEye = (x, y, r, lash) => {
+        if (blink) {
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(x - r * 0.95, y + 1);
+            ctx.quadraticCurveTo(x, y + 4, x + r * 0.95, y + 1);
+            ctx.stroke();
+            return;
+        }
+
+        // Sclera putih
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 0.94, r * 1.12, -0.06, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Iris cokelat hangat-ke-gelap dengan gradasi radial
+        const irisX = x - r * 0.14;
+        const irisY = y + r * 0.08;
+        const ig = ctx.createRadialGradient(
+            irisX - r * 0.25, irisY - r * 0.25, r * 0.08,
+            irisX, irisY, r * 0.85
+        );
+        ig.addColorStop(0, '#7E4622');
+        ig.addColorStop(0.55, '#4A2411');
+        ig.addColorStop(1, '#241007');
+        ctx.fillStyle = ig;
+        ctx.beginPath();
+        ctx.ellipse(irisX, irisY, r * 0.74, r * 0.88, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pupil pekat
+        ctx.fillStyle = '#0B0604';
+        ctx.beginPath();
+        ctx.ellipse(irisX, irisY, r * 0.36, r * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dua titik kilau (highlight) mata
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(x - r * 0.36, y - r * 0.34, r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + r * 0.24, y + r * 0.34, r * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kelopak atas melengkung tegas
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.7;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 0.96, r * 1.14, -0.06, Math.PI * 1.08, Math.PI * 1.96);
+        ctx.stroke();
+
+        // Bulu mata melengkung keluar
+        if (lash) {
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 1.85;
+            ctx.beginPath();
+            ctx.moveTo(x - r * 0.78, y - r * 0.82);
+            ctx.quadraticCurveTo(x - r * 1.25, y - r * 1.15, x - r * 1.55, y - r * 1.28);
+            ctx.moveTo(x - r * 0.28, y - r * 1.08);
+            ctx.quadraticCurveTo(x - r * 0.52, y - r * 1.55, x - r * 0.65, y - r * 1.82);
+            ctx.moveTo(x + r * 0.28, y - r * 1.06);
+            ctx.quadraticCurveTo(x + r * 0.45, y - r * 1.52, x + r * 0.56, y - r * 1.78);
+            ctx.stroke();
+        }
+    };
+    drawEye(-10, -5, 6.4, true);
+
+    ctx.restore(); // kepala
+    ctx.restore(); // angkat badan
+    ctx.restore(); // skala, flip, dan bob
 
 }
 
