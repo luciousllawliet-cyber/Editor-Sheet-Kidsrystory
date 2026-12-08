@@ -51,6 +51,36 @@
         const btnUncheckAllDigits = document.getElementById('btnUncheckAllDigits');
         const btnCheckAllLetters = document.getElementById('btnCheckAllLetters');
         const btnUncheckAllLetters = document.getElementById('btnUncheckAllLetters');
+        // === State & referensi slider ukuran karakter angka & huruf (0.4x – 10x) ===
+        const charScaleSlider = document.getElementById('charScaleSlider');
+        const charScaleValue  = document.getElementById('charScaleValue');
+        
+        const CharScaleState = {
+            scale: 1.0
+        };
+        
+        const STORAGE_KEY_CHAR_SCALE = 'counting_numbers_char_scale_v1';
+        
+        function applyCharScaleUI(val, opts = {}) {
+            const v = MathUtil.clamp(parseFloat(val) || 1, 0.4, 10);
+            CharScaleState.scale = v;
+            if (charScaleSlider) charScaleSlider.value = v.toFixed(2);
+            if (charScaleValue)  charScaleValue.textContent = v.toFixed(2) + 'x';
+            if (opts.persist !== false) {
+                try { localStorage.setItem(STORAGE_KEY_CHAR_SCALE, String(v)); } catch (e) {}
+            }
+        }
+        
+        // Muat nilai tersimpan saat halaman dibuka
+        (function restoreCharScale() {
+            let saved = 1.0;
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_CHAR_SCALE);
+                if (raw !== null) saved = parseFloat(raw);
+            } catch (e) {}
+            applyCharScaleUI(saved, { persist: false });
+        })();
+
 
         btnCheckAllDigits.addEventListener('click', () => {
             document.querySelectorAll('.digit-chk').forEach(cb => cb.checked = true);
@@ -504,6 +534,7 @@
                 version: 2,
                 bpm: TransportState.bpm,
                 fps: TransportState.fps,
+                charScale: CharScaleState.scale,
                 beats,
                 events: eventMap
             };
@@ -531,6 +562,9 @@
                         eventMap = parsed.events.sort((a, b) => a.t - b.t);
                         if (Array.isArray(parsed.beats)) beats = parsed.beats;
                     }
+                        if (parsed && parsed.charScale !== undefined) {
+                            applyCharScaleUI(parsed.charScale);
+                        }
                     syncEditorsFromData();
                     renderSceneAtTime(getMasterTime());
                     audioStatusLabel.textContent = `✅ Project "${file.name}" dimuat & disimpan!`;
@@ -544,6 +578,7 @@
         btnResetDefaultEvents.addEventListener('click', () => {
             pushEventHistory();
             eventMap = JSON.parse(JSON.stringify(DEFAULT_EVENT_MAP));
+                applyCharScaleUI(1.0);
             syncEditorsFromData();
             renderSceneAtTime(getMasterTime());
         });
@@ -669,6 +704,16 @@
             TransportState.bpm = parseInt(bpmSlider.value, 10) || 126;
             bpmValueLabel.textContent = TransportState.bpm;
         });
+
+        if (charScaleSlider) {
+            charScaleSlider.addEventListener('input', (e) => {
+                applyCharScaleUI(e.target.value);
+                // Render ulang agar perubahan langsung terlihat saat pause
+                if (typeof renderSceneAtTime === 'function') {
+                    renderSceneAtTime(getMasterTime());
+                }
+            });
+        }
 
         let manualPlaybackRate = 1;
         document.querySelectorAll('.speed-btn').forEach((btn) => {
