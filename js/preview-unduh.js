@@ -52,6 +52,25 @@ const btnUncheckAllDigits = document.getElementById('btnUncheckAllDigits');
 const btnCheckAllLetters = document.getElementById('btnCheckAllLetters');
 const btnUncheckAllLetters = document.getElementById('btnUncheckAllLetters');
 
+// === Debounce helper agar localStorage tidak membuat patah-patah saat geser slider ===
+let _persistScaleTimer = null;
+let _persistSpacingTimer = null;
+let _syncStorageTimer = null;
+
+function schedulePersist(key, value, timerRefName) {
+    if (timerRefName === 'scale') {
+        clearTimeout(_persistScaleTimer);
+        _persistScaleTimer = setTimeout(() => {
+            try { localStorage.setItem(key, String(value)); } catch (e) {}
+        }, 250);
+    } else {
+        clearTimeout(_persistSpacingTimer);
+        _persistSpacingTimer = setTimeout(() => {
+            try { localStorage.setItem(key, String(value)); } catch (e) {}
+        }, 250);
+    }
+}
+
 // === State & referensi slider ukuran karakter per Event Mark (0.4x – 10x) ===
 const charScaleSlider = document.getElementById('charScaleSlider');
 const charScaleValue  = document.getElementById('charScaleValue');
@@ -64,11 +83,12 @@ const STORAGE_KEY_CHAR_SCALE = 'counting_numbers_char_scale_v1';
 
 function applyCharScaleUI(val, opts = {}) {
     const v = MathUtil.clamp(parseFloat(val) || 1, 0.4, 10);
+    if (Math.abs(CharScaleState.scale - v) < 0.001 && !opts.force) return;
     CharScaleState.scale = v;
     if (charScaleSlider) charScaleSlider.value = v.toFixed(2);
     if (charScaleValue)  charScaleValue.textContent = v.toFixed(2) + 'x';
     if (opts.persist !== false) {
-        try { localStorage.setItem(STORAGE_KEY_CHAR_SCALE, String(v)); } catch (e) {}
+        schedulePersist(STORAGE_KEY_CHAR_SCALE, v, 'scale');
     }
 }
 
@@ -78,7 +98,7 @@ function applyCharScaleUI(val, opts = {}) {
         const raw = localStorage.getItem(STORAGE_KEY_CHAR_SCALE);
         if (raw !== null) saved = parseFloat(raw);
     } catch (e) {}
-    applyCharScaleUI(saved, { persist: false });
+    applyCharScaleUI(saved, { persist: false, force: true });
 })();
 
 // === State jarak antar karakter (spacing) per Event Mark ===
@@ -94,11 +114,12 @@ const STORAGE_KEY_CHAR_SPACING = 'counting_numbers_char_spacing_v1';
 function applyCharSpacingUI(val, opts = {}) {
     const parsed = parseFloat(val);
     const v = MathUtil.clamp(isFinite(parsed) ? parsed : 0, -10, 5);
+    if (Math.abs(CharSpacingState.spacing - v) < 0.001 && !opts.force) return;
     CharSpacingState.spacing = v;
     if (charSpacingSlider) charSpacingSlider.value = v.toFixed(2);
     if (charSpacingValue)  charSpacingValue.textContent = v.toFixed(2) + 'x';
     if (opts.persist !== false) {
-        try { localStorage.setItem(STORAGE_KEY_CHAR_SPACING, String(v)); } catch (e) {}
+        schedulePersist(STORAGE_KEY_CHAR_SPACING, v, 'spacing');
     }
 }
 
@@ -108,30 +129,30 @@ function applyCharSpacingUI(val, opts = {}) {
         const raw = localStorage.getItem(STORAGE_KEY_CHAR_SPACING);
         if (raw !== null) saved = parseFloat(raw);
     } catch (e) {}
-    applyCharSpacingUI(saved, { persist: false });
+    applyCharSpacingUI(saved, { persist: false, force: true });
 })();
 
-// Helper untuk mendapatkan index event yang sedang aktif pada waktu t
-function getActiveEventIndexAt(t) {
-    if (!Array.isArray(eventMap) || eventMap.length === 0) return -1;
-    let idx = 0;
-    for (let i = 0; i < eventMap.length; i++) {
-        if (t >= eventMap[i].t) idx = i;
-        else break;
-    }
-    return idx;
+// RequestAnimationFrame throttle untuk input slider agar 60fps mulus tanpa antrian render menumpuk
+let _sliderRafPending = false;
+function requestSmoothPreviewRender() {
+    if (typeof markSceneDirty === 'function') markSceneDirty();
+    if (_sliderRafPending) return;
+    _sliderRafPending = true;
+    requestAnimationFrame(() => {
+        _sliderRafPending = false;
+        if (typeof renderSceneAtTime === 'function') {
+            renderSceneAtTime(getMasterTime(), true);
+        }
+    });
 }
 
 if (charSpacingSlider) {
     charSpacingSlider.addEventListener('input', (e) => {
         applyCharSpacingUI(e.target.value);
-        // Jika sedang mengedit event tertentu, ubah hanya event tersebut
         if (editingEventIndex !== null && eventMap[editingEventIndex]) {
             eventMap[editingEventIndex].charSpacing = CharSpacingState.spacing;
         }
-        if (typeof renderSceneAtTime === 'function') {
-            renderSceneAtTime(getMasterTime());
-        }
+        requestSmoothPreviewRender();
     });
 }
 
@@ -151,7 +172,7 @@ btnUncheckAllLetters.addEventListener('click', () => {
 const collageItemsPanel = document.getElementById('collageItemsPanel');
 function buildCollageItemsUI() {
     if (!collageItemsPanel) return;
-    collageItemsPanel.innerHTML = '';
+    const frag = document.createDocumentFragment();
     COLLAGE_CATALOG.forEach((item) => {
         const row = document.createElement('div');
         row.className = 'collage-item-row';
@@ -195,8 +216,10 @@ function buildCollageItemsUI() {
         });
 
         row.append(nameLabel, scaleWrap, motionSel);
-        collageItemsPanel.appendChild(row);
+        frag.appendChild(row);
     });
+    collageItemsPanel.innerHTML = '';
+    collageItemsPanel.appendChild(frag);
 }
 buildCollageItemsUI();
 
@@ -291,16 +314,15 @@ function highlightActiveEventMark(activeIdx) {
     lastHighlightedEventIndex = activeIdx;
 
     const cards = eventVisualList ? eventVisualList.querySelectorAll('.event-item-card') : [];
-    cards.forEach((card, i) => {
-        card.classList.toggle('active-playing-mark', i === activeIdx);
-    });
+    for (let i = 0; i < cards.length; i++) {
+        cards[i].classList.toggle('active-playing-mark', i === activeIdx);
+    }
 
     const bars = beatTicksLayer ? beatTicksLayer.querySelectorAll('.event-span-bar') : [];
-    bars.forEach((bar, i) => {
-        bar.classList.toggle('active-mark', i === activeIdx);
-    });
+    for (let i = 0; i < bars.length; i++) {
+        bars[i].classList.toggle('active-mark', i === activeIdx);
+    }
 
-    // Sinkronkan slider UI dengan nilai scale & spacing milik event yang sedang diputar (jika tidak sedang edit manual)
     if (editingEventIndex === null && activeIdx >= 0 && eventMap[activeIdx]) {
         const activeEv = eventMap[activeIdx];
         const evScale = (activeEv.charScale !== undefined && isFinite(Number(activeEv.charScale)))
@@ -314,26 +336,73 @@ function highlightActiveEventMark(activeIdx) {
     }
 }
 
+// Update HUD dengan diff-checking (hanya menulis ke DOM jika nilai berubah)
 function updateHUDReadout(state) {
     const maxDur = getDuration();
-    const frameNum = Math.floor(state.t * TransportState.fps);
-    const totalFrames = Math.floor(maxDur * TransportState.fps);
+    const fps = TransportState.fps || 60;
+    const frameNum = Math.floor(state.t * fps);
+    const totalFrames = Math.floor(maxDur * fps);
     const beatIdx = state.beatInfo.beatIndex;
     const barNum = Math.floor(beatIdx / 4) + 1;
 
-    timelineSlider.max = maxDur.toFixed(4);
-    timelineSlider.value = state.t;
-    clockReadout.textContent = `${formatMinSec(state.t)} / ${formatMinSec(maxDur)}`;
-    telTime.textContent = `${state.t.toFixed(3)}s`;
-    telFrame.textContent = frameNum;
-    telTotalFrames.textContent = totalFrames;
-    telBeat.textContent = beatIdx;
-    telBar.textContent = barNum;
-    telScene.textContent = state.sceneName;
-    telCam.textContent = state.camType;
-    telEventRem.textContent = state.isEventExpired
-        ? 'Selesai (Idle)'
-        : `${state.remainingEventSec.toFixed(2)}s`;
+    if (typeof _hudCache !== 'undefined') {
+        if (_hudCache.maxDur !== maxDur) {
+            _hudCache.maxDur = maxDur;
+            timelineSlider.max = maxDur.toFixed(4);
+        }
+        // Jangan timpa posisi slider saat user sedang menariknya secara manual
+        if (!timelineSlider.matches(':active')) {
+            timelineSlider.value = state.t;
+        }
+
+        const clockStr = `${formatMinSec(state.t)} / ${formatMinSec(maxDur)}`;
+        if (_hudCache.clock !== clockStr) {
+            _hudCache.clock = clockStr;
+            clockReadout.textContent = clockStr;
+        }
+
+        const timeStr = `${state.t.toFixed(2)}s`;
+        if (_hudCache.time !== timeStr) {
+            _hudCache.time = timeStr;
+            telTime.textContent = timeStr;
+        }
+
+        if (_hudCache.frame !== frameNum) {
+            _hudCache.frame = frameNum;
+            telFrame.textContent = frameNum;
+        }
+
+        if (_hudCache.totalFrames !== totalFrames) {
+            _hudCache.totalFrames = totalFrames;
+            telTotalFrames.textContent = totalFrames;
+        }
+
+        if (_hudCache.beat !== beatIdx) {
+            _hudCache.beat = beatIdx;
+            telBeat.textContent = beatIdx;
+        }
+
+        if (_hudCache.bar !== barNum) {
+            _hudCache.bar = barNum;
+            telBar.textContent = barNum;
+        }
+
+        if (_hudCache.scene !== state.sceneName) {
+            _hudCache.scene = state.sceneName;
+            telScene.textContent = state.sceneName;
+        }
+
+        if (_hudCache.cam !== state.camType) {
+            _hudCache.cam = state.camType;
+            telCam.textContent = state.camType;
+        }
+
+        const remStr = state.isEventExpired ? 'Selesai (Idle)' : `${state.remainingEventSec.toFixed(1)}s`;
+        if (_hudCache.rem !== remStr) {
+            _hudCache.rem = remStr;
+            telEventRem.textContent = remStr;
+        }
+    }
 
     const activeIdx = state.isEventExpired ? -1 : state.activeIndex;
     highlightActiveEventMark(activeIdx);
@@ -341,16 +410,20 @@ function updateHUDReadout(state) {
 
 function renderBeatTicksOnTimeline() {
     lastHighlightedEventIndex = -1;
-    beatTicksLayer.innerHTML = '';
     const maxDur = getDuration();
-    if (maxDur <= 0) return;
+    if (maxDur <= 0) {
+        beatTicksLayer.innerHTML = '';
+        return;
+    }
+
+    const frag = document.createDocumentFragment();
 
     beats.forEach((bTime, i) => {
         if (bTime < 0 || bTime > maxDur) return;
         const tick = document.createElement('div');
         tick.className = (i % 4 === 0) ? 'beat-tick bar-start' : 'beat-tick';
         tick.style.left = `${(bTime / maxDur) * 100}%`;
-        beatTicksLayer.appendChild(tick);
+        frag.appendChild(tick);
     });
 
     eventMap.forEach((ev, idx) => {
@@ -373,8 +446,11 @@ function renderBeatTicksOnTimeline() {
         bar.style.left = `${(ev.t / maxDur) * 100}%`;
         bar.style.width = `${widthPct}%`;
         bar.title = `#${idx + 1} [${valLabel}] (${ev.action} | Scale: ${(ev.charScale ?? 1).toFixed(2)}x | Jarak: ${(ev.charSpacing ?? 0).toFixed(2)}x) | ${ev.t.toFixed(2)}s - ${endT.toFixed(2)}s`;
-        beatTicksLayer.appendChild(bar);
+        frag.appendChild(bar);
     });
+
+    beatTicksLayer.innerHTML = '';
+    beatTicksLayer.appendChild(frag);
 }
 
 const eventVisualList = document.getElementById('eventVisualList');
@@ -399,7 +475,6 @@ function startEditEvent(idx) {
     const ev = eventMap[idx];
     if (!ev) return;
 
-    // Jika sebelumnya sedang mengedit event lain tanpa save, kembalikan dulu backup-nya
     if (editingEventIndex !== null && editingEventBackup && eventMap[editingEventIndex]) {
         eventMap[editingEventIndex] = editingEventBackup;
     }
@@ -419,7 +494,6 @@ function startEditEvent(idx) {
     const dVal = (ev.duration !== undefined && ev.duration !== null && ev.duration !== '') ? Number(ev.duration) : 0;
     document.getElementById('markDuration').value = dVal > 0 ? dVal : '';
 
-    // Muat slider Scale & Jarak khusus milik event yang sedang diedit
     const evScale = (ev.charScale !== undefined && isFinite(Number(ev.charScale))) ? Number(ev.charScale) : 1.0;
     const evSpacing = (ev.charSpacing !== undefined && isFinite(Number(ev.charSpacing))) ? Number(ev.charSpacing) : 0.0;
     applyCharScaleUI(evScale, { persist: false });
@@ -428,7 +502,7 @@ function startEditEvent(idx) {
     editEventBanner.style.display = 'flex';
     editEventStatusText.textContent = `✏️ Mengedit Event #${idx + 1} (${Number(ev.t).toFixed(2)}s)`;
     setMasterTime(Number(ev.t) || 0);
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
     renderVisualEventList();
 }
 
@@ -440,13 +514,12 @@ function cancelEditEvent() {
     editingEventBackup = null;
     editEventBanner.style.display = 'none';
     renderVisualEventList();
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 }
 
 function saveEditedEvent() {
     if (editingEventIndex === null || !eventMap[editingEventIndex]) return;
     if (editingEventBackup) {
-        // Simpan kondisi sebelum diedit ke history undo
         const tempCurrent = JSON.parse(JSON.stringify(eventMap[editingEventIndex]));
         eventMap[editingEventIndex] = editingEventBackup;
         pushEventHistory();
@@ -482,8 +555,8 @@ function saveEditedEvent() {
 
     syncEditorsFromData();
     setMasterTime(keepTime);
-    renderSceneAtTime(keepTime);
-    audioStatusLabel.textContent = '✅ Perubahan event (termasuk ukuran & jarak) berhasil disimpan!';
+    requestSmoothPreviewRender();
+    audioStatusLabel.textContent = '✅ Perubahan event berhasil disimpan!';
 }
 
 btnSaveEditedEvent.addEventListener('click', saveEditedEvent);
@@ -492,8 +565,8 @@ btnCancelEditEvent.addEventListener('click', cancelEditEvent);
 function renderVisualEventList() {
     lastHighlightedEventIndex = -1;
     if (!eventVisualList) return;
-    eventVisualList.innerHTML = '';
     const maxDur = getDuration();
+    const frag = document.createDocumentFragment();
 
     eventMap.forEach((ev, idx) => {
         const nextT = (idx + 1 < eventMap.length) ? eventMap[idx + 1].t : maxDur;
@@ -537,7 +610,7 @@ function renderVisualEventList() {
             ev.t = Math.max(0, parseFloat(startInput.value) || 0);
             eventMap.sort((a, b) => a.t - b.t);
             syncEditorsFromData();
-            renderSceneAtTime(getMasterTime());
+            requestSmoothPreviewRender();
         });
 
         const durLbl = document.createElement('span');
@@ -557,7 +630,7 @@ function renderVisualEventList() {
             ev.duration = (!isNaN(parsed) && parsed > 0) ? Number(parsed.toFixed(2)) : null;
             delete ev.end;
             syncEditorsFromData();
-            renderSceneAtTime(getMasterTime());
+            requestSmoothPreviewRender();
         });
 
         const jumpBtn = document.createElement('button');
@@ -566,7 +639,7 @@ function renderVisualEventList() {
         jumpBtn.title = 'Lompat ke waktu event ini';
         jumpBtn.addEventListener('click', () => {
             setMasterTime(ev.t);
-            renderSceneAtTime(ev.t);
+            requestSmoothPreviewRender();
         });
 
         const editBtn = document.createElement('button');
@@ -587,13 +660,16 @@ function renderVisualEventList() {
             pushEventHistory();
             eventMap.splice(idx, 1);
             syncEditorsFromData();
-            renderSceneAtTime(getMasterTime());
+            requestSmoothPreviewRender();
         });
 
         controls.append(startLbl, startInput, durLbl, durInput, jumpBtn, editBtn, delBtn);
         card.append(label, controls);
-        eventVisualList.appendChild(card);
+        frag.appendChild(card);
     });
+
+    eventVisualList.innerHTML = '';
+    eventVisualList.appendChild(frag);
 }
 
 function updateLoopRegionUI() {
@@ -608,20 +684,25 @@ function updateLoopRegionUI() {
 }
 
 function syncEditorsFromData() {
-    beatMapInput.value = JSON.stringify(beats);
-    eventMapInput.value = JSON.stringify(eventMap, null, 2);
-    try {
-        localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(eventMap));
-        localStorage.setItem(STORAGE_KEY_BEATS, JSON.stringify(beats));
-        const hint = document.getElementById('saveStatusHint');
-        if (hint) {
-            const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            hint.textContent = `✅ Tersimpan otomatis (${nowStr})`;
-        }
-    } catch (e) {}
     renderVisualEventList();
     renderBeatTicksOnTimeline();
     updateLoopRegionUI();
+
+    // Tunda serialisasi JSON berat & localStorage agar UI tetap instan tanpa freeze
+    clearTimeout(_syncStorageTimer);
+    _syncStorageTimer = setTimeout(() => {
+        beatMapInput.value = JSON.stringify(beats);
+        eventMapInput.value = JSON.stringify(eventMap, null, 2);
+        try {
+            localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(eventMap));
+            localStorage.setItem(STORAGE_KEY_BEATS, JSON.stringify(beats));
+            const hint = document.getElementById('saveStatusHint');
+            if (hint) {
+                const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                hint.textContent = `✅ Tersimpan otomatis (${nowStr})`;
+            }
+        } catch (e) {}
+    }, 150);
 }
 
 const btnExportProject = document.getElementById('btnExportProject');
@@ -646,6 +727,7 @@ btnExportProject.addEventListener('click', () => {
     document.body.appendChild(a);
     a.click();
     a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 importProjectInput.addEventListener('change', (e) => {
@@ -669,7 +751,7 @@ importProjectInput.addEventListener('change', (e) => {
                 applyCharSpacingUI(parsed.charSpacing);
             }
             syncEditorsFromData();
-            renderSceneAtTime(getMasterTime());
+            requestSmoothPreviewRender();
             audioStatusLabel.textContent = `✅ Project "${file.name}" dimuat & disimpan!`;
         } catch (err) {
             audioStatusLabel.textContent = '⚠️ File JSON project tidak valid.';
@@ -685,7 +767,7 @@ btnResetDefaultEvents.addEventListener('click', () => {
     applyCharScaleUI(1.0);
     applyCharSpacingUI(0.0);
     syncEditorsFromData();
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 audioFileInput.addEventListener('change', (e) => {
@@ -703,7 +785,7 @@ bgmAudio.addEventListener('loadedmetadata', () => {
         audioStatusLabel.textContent = `✅ Audio Aktif (${bgmAudio.duration.toFixed(2)}s)`;
         beats = generateBeatsFromBpm(TransportState.bpm, bgmAudio.duration);
         syncEditorsFromData();
-        renderSceneAtTime(0);
+        renderSceneAtTime(0, true);
     }
 });
 
@@ -731,6 +813,9 @@ function pauseAudio() {
         bgmAudio.pause();
     }
     syncPlayButtonsUI(false);
+    if (isRecordingVideo) {
+        stopVideoExport();
+    }
 }
 
 function playAudio() {
@@ -775,34 +860,34 @@ btnStepBack.addEventListener('click', () => {
     pauseAudio();
     const step = 1 / TransportState.fps;
     setMasterTime(getMasterTime() - step);
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 btnStepFwd.addEventListener('click', () => {
     pauseAudio();
     const step = 1 / TransportState.fps;
     setMasterTime(getMasterTime() + step);
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 btnMinus1s.addEventListener('click', () => {
     setMasterTime(getMasterTime() - 1.0);
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 btnPlus1s.addEventListener('click', () => {
     setMasterTime(getMasterTime() + 1.0);
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 timelineSlider.addEventListener('input', () => {
     setMasterTime(parseFloat(timelineSlider.value));
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 fpsSelect.addEventListener('change', () => {
     TransportState.fps = parseInt(fpsSelect.value, 10) || 60;
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 bpmSlider.addEventListener('input', () => {
@@ -813,14 +898,10 @@ bpmSlider.addEventListener('input', () => {
 if (charScaleSlider) {
     charScaleSlider.addEventListener('input', (e) => {
         applyCharScaleUI(e.target.value);
-        // Jika sedang mengedit event tertentu, ubah hanya event tersebut
         if (editingEventIndex !== null && eventMap[editingEventIndex]) {
             eventMap[editingEventIndex].charScale = CharScaleState.scale;
         }
-        // Render ulang agar perubahan langsung terlihat saat pause
-        if (typeof renderSceneAtTime === 'function') {
-            renderSceneAtTime(getMasterTime());
-        }
+        requestSmoothPreviewRender();
     });
 }
 
@@ -879,7 +960,7 @@ function recordBeatTap() {
     beats.sort((a, b) => a - b);
     beats = beats.filter((val, idx, arr) => idx === 0 || val - arr[idx - 1] > 0.08);
     syncEditorsFromData();
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 }
 
 btnTapBeat.addEventListener('click', () => {
@@ -894,21 +975,21 @@ btnUndoBeat.addEventListener('click', () => {
         beats.pop();
     }
     syncEditorsFromData();
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 btnAutoBpm.addEventListener('click', () => {
     pushBeatHistory();
     beats = generateBeatsFromBpm(TransportState.bpm, getDuration());
     syncEditorsFromData();
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 btnClearBeats.addEventListener('click', () => {
     pushBeatHistory();
     beats = [];
     syncEditorsFromData();
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 btnApplyBeats.addEventListener('click', () => {
@@ -918,7 +999,7 @@ btnApplyBeats.addEventListener('click', () => {
             pushBeatHistory();
             beats = parsed.map(Number).filter(n => isFinite(n)).sort((a, b) => a - b);
             syncEditorsFromData();
-            renderSceneAtTime(getMasterTime());
+            requestSmoothPreviewRender();
         }
     } catch (err) {
         audioStatusLabel.textContent = '⚠️ Format JSON Beat Map tidak valid.';
@@ -930,6 +1011,7 @@ btnMarkEvent.addEventListener('click', () => {
     pushEventHistory();
     const selectedValues = collectCheckedCharacters();
     const rawDur = parseFloat(document.getElementById('markDuration').value);
+    const collageList = collectCollageItemsFromUI();
 
     const newEv = {
         t: Number(getMasterTime().toFixed(3)),
@@ -941,17 +1023,17 @@ btnMarkEvent.addEventListener('click', () => {
         action2: document.getElementById('markAction2').value,
         charScale: Number(CharScaleState.scale.toFixed(2)),
         charSpacing: Number(CharSpacingState.spacing.toFixed(2)),
-        collageItems: collectCollageItemsFromUI(),
-        bunny: collectCollageItemsFromUI().some(i => i.id === 'bunny'),
-        elephant: collectCollageItemsFromUI().some(i => i.id === 'elephant'),
-        tiger: collectCollageItemsFromUI().some(i => i.id === 'tiger'),
+        collageItems: collageList,
+        bunny: collageList.some(i => i.id === 'bunny'),
+        elephant: collageList.some(i => i.id === 'elephant'),
+        tiger: collageList.some(i => i.id === 'tiger'),
         scene: document.getElementById('markScene').value,
         cam: document.getElementById('markCam').value
     };
     eventMap.push(newEv);
     eventMap.sort((a, b) => a.t - b.t);
     syncEditorsFromData();
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 btnUndoEvent.addEventListener('click', () => {
@@ -962,7 +1044,7 @@ btnUndoEvent.addEventListener('click', () => {
         eventMap.pop();
     }
     syncEditorsFromData();
-    renderSceneAtTime(getMasterTime());
+    requestSmoothPreviewRender();
 });
 
 btnApplyEvents.addEventListener('click', () => {
@@ -972,7 +1054,7 @@ btnApplyEvents.addEventListener('click', () => {
             pushEventHistory();
             eventMap = parsed.sort((a, b) => a.t - b.t);
             syncEditorsFromData();
-            renderSceneAtTime(getMasterTime());
+            requestSmoothPreviewRender();
         }
     } catch (err) {
         audioStatusLabel.textContent = '⚠️ Format JSON Event Map tidak valid.';
@@ -982,30 +1064,54 @@ btnApplyEvents.addEventListener('click', () => {
 // Unduh 1 Frame PNG Super HD 1920x1080
 btnDownloadHDFrame.addEventListener('click', () => {
     const t = getMasterTime();
-    renderSceneAtTime(t);
-    const dataUrl = canvas.toDataURL('image/png', 1.0);
-    const link = document.createElement('a');
-    const frameNum = Math.floor(t * TransportState.fps);
-    link.download = `Counting_Numbers_SuperHD_1080p_Frame_${frameNum}.png`;
-    link.href = dataUrl;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    renderSceneAtTime(t, true);
+    canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const frameNum = Math.floor(t * TransportState.fps);
+        link.download = `Counting_Numbers_SuperHD_1080p_Frame_${frameNum}.png`;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'image/png', 1.0);
 });
 
-// Rekam & Unduh Video MP4/WebM Super HD 1920x1080
+// =========================================================================
+// REKAM & UNDUH VIDEO MP4/WEBM SUPER HD MULUS (ANTI PATAH-PATAH)
+// =========================================================================
 let mediaRecorder = null;
 let recordedChunks = [];
 let isRecordingVideo = false;
+let activeVideoTrack = null;
 let exportAudioCtx = null;
 let exportAudioDest = null;
 let exportMediaSourceConnected = false;
 
+// Dipanggil otomatis dari renderloop.js setiap kali 1 frame selesai digambar
+function pushVideoRecordFrame() {
+    if (!isRecordingVideo || !activeVideoTrack) return;
+    if (typeof activeVideoTrack.requestFrame === 'function') {
+        activeVideoTrack.requestFrame();
+    }
+    // Otomatis berhenti saat mencapai akhir durasi agar file video tersimpan rapi
+    const curT = getMasterTime();
+    const maxD = getDuration();
+    if (maxD > 0 && curT >= maxD - 0.03) {
+        stopVideoExport();
+        pauseAudio();
+    }
+}
+
 function stopVideoExport() {
     if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        try { mediaRecorder.requestData(); } catch (e) {}
         mediaRecorder.stop();
     }
     isRecordingVideo = false;
+    activeVideoTrack = null;
     exportStatusBanner.style.display = 'none';
     btnExportVideoHD.textContent = '🎥 Unduh MP4 Super HD (1080p)';
 }
@@ -1018,9 +1124,20 @@ btnExportVideoHD.addEventListener('click', () => {
     }
 
     try {
+        // Batalkan mode edit jika masih terbuka agar UI ringan selama proses rekam
+        if (editingEventIndex !== null) cancelEditEvent();
+
         const captureFps = TransportState.fps || 60;
-        const canvasStream = canvas.captureStream(captureFps);
-        const tracks = [...canvasStream.getVideoTracks()];
+        // Gunakan captureStream(0) + manual requestFrame() bila didukung browser untuk frame-pacing presisi tanpa jitter
+        const supportsManualFrame = ('CanvasCaptureMediaStreamTrack' in window) &&
+            typeof CanvasCaptureMediaStreamTrack.prototype.requestFrame === 'function';
+        const canvasStream = supportsManualFrame
+            ? canvas.captureStream(0)
+            : canvas.captureStream(captureFps);
+
+        const videoTracks = canvasStream.getVideoTracks();
+        activeVideoTrack = videoTracks[0] || null;
+        const tracks = [...videoTracks];
 
         if (TransportState.hasLoadedAudio) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1041,16 +1158,22 @@ btnExportVideoHD.addEventListener('click', () => {
         }
 
         const combinedStream = new MediaStream(tracks);
-        const mimeType = MediaRecorder.isTypeSupported('video/mp4')
-            ? 'video/mp4'
-            : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-                ? 'video/webm;codecs=vp9,opus'
-                : 'video/webm');
+
+        // Prioritaskan codec hardware-accelerated H.264 / VP8 / VP9 yang paling ringan & mulus di browser
+        const mimeCandidates = [
+            'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+            'video/mp4',
+            'video/webm;codecs=h264,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm;codecs=vp9,opus',
+            'video/webm'
+        ];
+        const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
 
         recordedChunks = [];
         mediaRecorder = new MediaRecorder(combinedStream, {
             mimeType,
-            videoBitsPerSecond: 12000000
+            videoBitsPerSecond: 10000000 // 10 Mbps: tajam 1080p namun tidak membebani CPU encoder
         });
 
         mediaRecorder.ondataavailable = (ev) => {
@@ -1067,22 +1190,31 @@ btnExportVideoHD.addEventListener('click', () => {
             document.body.appendChild(a);
             a.click();
             a.remove();
-            audioStatusLabel.textContent = '✅ Video Super HD 1080p berhasil diunduh!';
+            recordedChunks = [];
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            audioStatusLabel.textContent = '✅ Video Super HD 1080p mulus berhasil diunduh!';
         };
 
         TransportState.loopABEnabled = false;
         btnToggleLoopAB.textContent = '🔁 Loop: OFF';
         btnToggleLoopAB.classList.remove('active-toggle');
 
+        // Reset kecepatan ke 1x saat rekam
+        bgmAudio.playbackRate = 1;
+        manualPlaybackRate = 1;
+
         setMasterTime(0);
-        renderSceneAtTime(0);
         isRecordingVideo = true;
         exportStatusBanner.style.display = 'block';
         btnExportVideoHD.textContent = '⏹ Stop & Simpan Video';
 
-        mediaRecorder.start(250);
+        renderSceneAtTime(0, true);
+        // Timeslice 1000ms mengurangi overhead memory allocation dibanding 250ms
+        mediaRecorder.start(1000);
         playAudio();
     } catch (err) {
+        isRecordingVideo = false;
+        activeVideoTrack = null;
         audioStatusLabel.textContent = '⚠️ Gagal memulai perekaman video di browser ini.';
     }
 });
@@ -1101,11 +1233,11 @@ window.addEventListener('keydown', (e) => {
         e.preventDefault();
         pauseAudio();
         setMasterTime(getMasterTime() - (1 / TransportState.fps));
-        renderSceneAtTime(getMasterTime());
+        requestSmoothPreviewRender();
     } else if (e.code === 'ArrowRight') {
         e.preventDefault();
         pauseAudio();
         setMasterTime(getMasterTime() + (1 / TransportState.fps));
-        renderSceneAtTime(getMasterTime());
+        requestSmoothPreviewRender();
     }
 });
