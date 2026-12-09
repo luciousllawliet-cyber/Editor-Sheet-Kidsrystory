@@ -10,7 +10,8 @@ function stateAt(t) {
     let activeIndex = 0;
     let activeEvent = eventMap[0] || {
         t: 0, duration: null, type: "number", value: [1], expression: "happy",
-        action: "wave", action2: "", bunny: true, elephant: true, tiger: true,
+        action: "wave", action2: "", charScale: 1.0, charSpacing: 0.0,
+        bunny: true, elephant: true, tiger: true,
         scene: "meadow_collage", cam: "wide"
     };
     for (let i = 0; i < eventMap.length; i++) {
@@ -68,16 +69,22 @@ function stateAt(t) {
     const blinkCycle = (safeT * 0.65) % 1;
     const blinkAmount = blinkCycle > 0.93 ? Math.sin(((blinkCycle - 0.93) / 0.07) * Math.PI) : 0;
 
-    // Skala karakter aktif
-    const charScale = (typeof CharScaleState !== 'undefined' && isFinite(Number(CharScaleState.scale)))
-        ? Number(CharScaleState.scale)
-        : 1;
+    // Ambil Scale & Spacing khusus milik Event Mark aktif (atau dari UI saat event tersebut sedang diedit)
+    const isEditingThisEvent = (typeof editingEventIndex !== 'undefined' && editingEventIndex === activeIndex);
 
-    // Normalisasi jarak dari [-10, 5]
-    const rawSpacing = (typeof CharSpacingState !== 'undefined' && isFinite(Number(CharSpacingState.spacing)))
+    const rawCharScale = isEditingThisEvent && typeof CharScaleState !== 'undefined'
+        ? Number(CharScaleState.scale)
+        : (activeEvent.charScale !== undefined && activeEvent.charScale !== null && isFinite(Number(activeEvent.charScale))
+            ? Number(activeEvent.charScale)
+            : 1.0);
+    const charScale = MathUtil.clamp(isFinite(rawCharScale) ? rawCharScale : 1.0, 0.4, 10);
+
+    const rawSpacing = isEditingThisEvent && typeof CharSpacingState !== 'undefined'
         ? Number(CharSpacingState.spacing)
-        : 0;
-    const clampedSpacing = MathUtil.clamp(rawSpacing, -10, 5);
+        : (activeEvent.charSpacing !== undefined && activeEvent.charSpacing !== null && isFinite(Number(activeEvent.charSpacing))
+            ? Number(activeEvent.charSpacing)
+            : 0.0);
+    const clampedSpacing = MathUtil.clamp(isFinite(rawSpacing) ? rawSpacing : 0.0, -10, 5);
 
     const count = digits.length;
     const hasWideDigits = digits.some(d => typeof d === 'number' && d >= 10);
@@ -91,15 +98,19 @@ function stateAt(t) {
     }
     const uniformGap = baseCharWidth * gapMultiplier;
 
+    // Anchor lantai (groundY = 825) agar saat karakter di-scale, kakinya tetap menapak tanah/properti dengan pas
+    const groundY = 825;
+    const baseFootOffset = 125; // jarak pusat karakter (y=700) ke telapak kaki (y=825) pada scale 1.0
+    const standY = groundY - baseFootOffset * charScale;
+
     const clapEffects = [];
     const poses = {};
 
     digits.forEach((digit, idx) => {
-        // Posisi X dasar tiap karakter selalu berjarak sama persis (uniformGap)
         const baseX = CANVAS_W / 2 + (idx - (count - 1) / 2) * uniformGap;
 
         let x = baseX;
-        let y = 700;
+        let y = standY;
         let scaleX = charScale;
         let scaleY = charScale;
         let rotation = 0;
@@ -115,9 +126,8 @@ function stateAt(t) {
 
         if (action === 'pop_in' && elapsed < 0.65) {
             const p = MathUtil.easeOutElastic(elapsed / 0.65);
-            const popFactor = 0.25 + 0.75 * p;
-            scaleX *= popFactor;
-            scaleY *= popFactor;
+            scaleX = charScale * (0.25 + 0.75 * p);
+            scaleY = charScale * (0.25 + 0.75 * p);
             eyeFloatOffset += (1 - p) * 35 * charScale;
         }
 
@@ -151,20 +161,20 @@ function stateAt(t) {
                 const clapWave = Math.abs(Math.sin(safeT * Math.PI * 4));
                 if (!isBlend) {
                     y -= clapWave * 30 * charScale;
-                    scaleX *= 1 + (1 - clapWave) * 0.08;
-                    scaleY *= 1 - (1 - clapWave) * 0.06;
+                    scaleX = charScale * (1 + (1 - clapWave) * 0.08);
+                    scaleY = charScale * (1 - (1 - clapWave) * 0.06);
                 }
                 leftArmAngle = 1.05 - clapWave * 0.65;
                 rightArmAngle = -1.05 + clapWave * 0.65;
                 if (clapWave < 0.28) {
-                    clapEffects.push({ x, y: y - 35 * charScale, pulse: 1 - clapWave / 0.28, scale: charScale });
+                    clapEffects.push({ x, y: y - 35 * charScale, pulse: 1 - clapWave / 0.28 });
                 }
             } else if (actName === 'bunny_hop') {
                 const hopCycle = (safeT * 2.2 + idx * 0.25) % 1;
                 const hopArc = Math.sin(hopCycle * Math.PI);
                 y -= hopArc * (isBlend ? 75 : 145) * charScale;
-                scaleY *= 1 + hopArc * 0.16;
-                scaleX *= 1 - hopArc * 0.1;
+                scaleY = charScale * (1 + hopArc * 0.16);
+                scaleX = charScale * (1 - hopArc * 0.1);
                 eyeFloatOffset += hopArc * 24 * charScale;
                 leftArmAngle = 0.75;
                 rightArmAngle = -0.75;
@@ -182,7 +192,7 @@ function stateAt(t) {
             } else if (actName === 'hands_high') {
                 if (!isBlend) {
                     y -= bounceOnBeat * 48 * charScale;
-                    scaleY *= 1.08;
+                    scaleY = charScale * 1.08;
                 }
                 leftArmAngle = -2.55 + Math.sin(safeT * 8 + idx) * 0.18;
                 rightArmAngle = 2.55 - Math.sin(safeT * 8 + idx) * 0.18;
@@ -196,17 +206,18 @@ function stateAt(t) {
                 leftLegAngle = cheer * 0.4;
                 rightLegAngle = -cheer * 0.4;
             } else if (actName === 'sleep') {
-                y = 755;
+                y = groundY - 70 * charScale;
                 rotation = Math.PI / 2;
                 isSitting = false;
                 leftArmAngle = -0.2;
                 rightArmAngle = 0.2;
                 expression = 'sleepy';
-                scaleX *= 1 + Math.sin(safeT * 2.5) * 0.04;
-                scaleY *= 1 - Math.sin(safeT * 2.5) * 0.03;
+                scaleX = charScale * (1 + Math.sin(safeT * 2.5) * 0.04);
+                scaleY = charScale * (1 - Math.sin(safeT * 2.5) * 0.03);
                 eyeFloatOffset = 4 * charScale;
             } else if (actName === 'sit') {
-                y = 700 - 35 * charScale;
+                // Duduk di bangku yang juga ikut di-scale sebesar charScale (permukaan dudukan bangku ~160px dari lantai pada 1x)
+                y = groundY - 160 * charScale;
                 isSitting = true;
                 leftLegAngle = Math.sin(safeT * Math.PI * 2 + idx) * 0.35;
                 rightLegAngle = -Math.sin(safeT * Math.PI * 2 + idx) * 0.35;
@@ -215,18 +226,18 @@ function stateAt(t) {
             } else if (actName === 'push') {
                 const pushCycle = Math.sin(safeT * Math.PI * 2);
                 x = baseX + pushCycle * 18 * charScale;
-                y = 705 - Math.abs(pushCycle) * 14 * charScale;
+                y = standY + (5 - Math.abs(pushCycle) * 14) * charScale;
                 rotation = 0.24;
                 leftArmAngle = 0.35;
                 rightArmAngle = -0.15;
                 leftLegAngle = -0.45 + pushCycle * 0.3;
                 rightLegAngle = 0.45 - pushCycle * 0.3;
-                scaleX *= 1.06;
-                scaleY *= 0.94;
+                scaleX = charScale * 1.06;
+                scaleY = charScale * 0.94;
             } else if (actName === 'fall') {
                 const fallProg = MathUtil.clamp(elapsed / 0.55, 0, 1);
                 const easedFall = MathUtil.easeOutBack(fallProg);
-                y = 700 + easedFall * 52 * charScale;
+                y = standY + easedFall * 52 * charScale;
                 rotation = easedFall * (idx % 2 === 0 ? -1.42 : 1.42);
                 leftArmAngle = -2.3;
                 rightArmAngle = 2.3;
@@ -236,7 +247,7 @@ function stateAt(t) {
             } else if (actName === 'roll') {
                 const rollCycle = (elapsed * 0.45) % 1;
                 x = baseX + Math.sin(rollCycle * Math.PI * 2) * 36 * charScale;
-                y = 735 - Math.abs(Math.sin(rollCycle * Math.PI * 4)) * 35 * charScale;
+                y = groundY - (90 + Math.abs(Math.sin(rollCycle * Math.PI * 4)) * 35) * charScale;
                 rotation = rollCycle * Math.PI * 4;
                 leftArmAngle = -1.8;
                 rightArmAngle = 1.8;
@@ -262,7 +273,7 @@ function stateAt(t) {
                 expression = 'happy';
             } else if (actName === 'cry') {
                 const sob = Math.abs(Math.sin(safeT * 9 + idx));
-                y = 706 - sob * 12 * charScale;
+                y = standY + (6 - sob * 12) * charScale;
                 rotation = Math.sin(safeT * 7 + idx) * 0.07;
                 leftArmAngle = -1.9 + sob * 0.25;
                 rightArmAngle = 1.9 - sob * 0.25;
@@ -273,8 +284,8 @@ function stateAt(t) {
                     const subPhase = (elapsed / beatInfo.beatDuration) % 1;
                     const arc = Math.sin(subPhase * Math.PI);
                     y -= arc * 155 * charScale;
-                    scaleY *= 1 + arc * 0.15;
-                    scaleX *= 1 - arc * 0.1;
+                    scaleY = charScale * (1 + arc * 0.15);
+                    scaleX = charScale * (1 - arc * 0.1);
                     eyeFloatOffset += arc * 22 * charScale;
                     leftArmAngle = -2.1;
                     rightArmAngle = 2.1;
@@ -299,7 +310,7 @@ function stateAt(t) {
                 rightArmAngle = Math.sin(safeT * Math.PI * 6) * 0.75;
             } else if (actName === 'bike_in') {
                 x = baseX + Math.sin(safeT * Math.PI * 2) * 24 * charScale;
-                y = 700 - (35 + bounceOnBeat * 8) * charScale;
+                y = groundY - (160 + bounceOnBeat * 8) * charScale;
                 isSitting = true;
                 leftLegAngle = Math.sin(safeT * Math.PI * 5) * 0.6;
                 rightLegAngle = -Math.sin(safeT * Math.PI * 5) * 0.6;
@@ -308,15 +319,9 @@ function stateAt(t) {
             } else if (actName === 'seesaw') {
                 const tilt = Math.sin(safeT * Math.PI * 2) * 0.28;
                 const side = idx % 2 === 0 ? -1 : 1;
-                const seatOffsetX = (uniformGap * 0.5) * Math.cos(tilt);
-                const seatOffsetY = (uniformGap * 0.5) * Math.sin(tilt);
-                x = CANVAS_W / 2 + side * seatOffsetX + Math.floor(idx / 2) * uniformGap * 2;
-                if (count <= 2) {
-                    x = CANVAS_W / 2 + side * (uniformGap * 0.5) * Math.cos(tilt);
-                } else {
-                    x = baseX;
-                }
-                y = 780 + side * seatOffsetY - 85 * charScale;
+                const dist = Math.min(90 * charScale, uniformGap * 0.45);
+                x = baseX + side * Math.cos(tilt) * dist;
+                y = groundY - (120 - side * Math.sin(tilt) * 90 + 85) * charScale;
                 isSitting = true;
                 const isUp = (side * tilt) < 0;
                 leftArmAngle = isUp ? -2.1 : -0.4;
@@ -326,8 +331,8 @@ function stateAt(t) {
                 const slideProg = (elapsed * 0.5) % 1;
                 if (slideProg < 0.7) {
                     const sp = MathUtil.easeInOutCubic(slideProg / 0.7);
-                    x = baseX + (sp - 0.5) * 80 * charScale;
-                    y = 780 - (390 * (1 - sp) + 85) * charScale;
+                    x = baseX + (sp - 0.5) * 60 * charScale;
+                    y = groundY - (435 - sp * 305) * charScale;
                     rotation = 0.28 * (1 - sp);
                     isSitting = true;
                     leftArmAngle = -2.2;
@@ -335,8 +340,8 @@ function stateAt(t) {
                     eyeFloatOffset += 18 * charScale;
                 } else {
                     const lp = (slideProg - 0.7) / 0.3;
-                    x = baseX + (40 + lp * 25) * charScale;
-                    y = 700 - Math.sin(lp * Math.PI) * 90 * charScale;
+                    x = baseX + (30 + lp * 20) * charScale;
+                    y = standY - Math.sin(lp * Math.PI) * 90 * charScale;
                     leftArmAngle = -2.0;
                     rightArmAngle = 2.0;
                 }
@@ -349,8 +354,8 @@ function stateAt(t) {
                 const groove = Math.sin(safeT * Math.PI * 2 + idx * 0.85);
                 if (!isBlend) {
                     y -= Math.abs(groove) * 62 * charScale;
-                    scaleY *= 1 + Math.abs(groove) * 0.1;
-                    scaleX *= 1 - Math.abs(groove) * 0.06;
+                    scaleY = charScale * (1 + Math.abs(groove) * 0.1);
+                    scaleX = charScale * (1 - Math.abs(groove) * 0.06);
                     leftArmAngle = -1.7 + groove * 0.6;
                     rightArmAngle = 1.7 + groove * 0.6;
                     leftLegAngle = groove * 0.45;
@@ -372,8 +377,6 @@ function stateAt(t) {
         const palIdx = typeof digit === 'number' ? (digit + 3) : (String(digit).charCodeAt(0) + 3);
         poses[digit] = {
             x, y, scaleX, scaleY, rotation,
-            charScale,
-            uniformGap,
             leftArmAngle, rightArmAngle, leftLegAngle, rightLegAngle,
             isSitting,
             eyeLookX: Math.sin(safeT * 2.5 + idx),
@@ -424,6 +427,8 @@ function stateAt(t) {
         activeEvent,
         action,
         action2,
+        charScale,
+        charSpacing: clampedSpacing,
         showBunny,
         bunnyState: { x: bunnyX, y: 745, hopPhase: bunnyHopPhase, facing: bunnyFacing },
         showElephant,
@@ -438,8 +443,6 @@ function stateAt(t) {
         camType,
         digits,
         poses,
-        camera,
-        charScale,
-        uniformGap
+        camera
     };
 }
