@@ -52,9 +52,9 @@ const btnUncheckAllDigits = document.getElementById('btnUncheckAllDigits');
 const btnCheckAllLetters = document.getElementById('btnCheckAllLetters');
 const btnUncheckAllLetters = document.getElementById('btnUncheckAllLetters');
 
-// === State & referensi slider ukuran karakter angka & huruf (0.4x – 10x) ===
+// === State & referensi slider ukuran karakter per Event Mark (0.4x – 10x) ===
 const charScaleSlider = document.getElementById('charScaleSlider');
-const charScaleValue = document.getElementById('charScaleValue');
+const charScaleValue  = document.getElementById('charScaleValue');
 
 const CharScaleState = {
     scale: 1.0
@@ -66,7 +66,7 @@ function applyCharScaleUI(val, opts = {}) {
     const v = MathUtil.clamp(parseFloat(val) || 1, 0.4, 10);
     CharScaleState.scale = v;
     if (charScaleSlider) charScaleSlider.value = v.toFixed(2);
-    if (charScaleValue) charScaleValue.textContent = v.toFixed(2) + 'x';
+    if (charScaleValue)  charScaleValue.textContent = v.toFixed(2) + 'x';
     if (opts.persist !== false) {
         try { localStorage.setItem(STORAGE_KEY_CHAR_SCALE, String(v)); } catch (e) {}
     }
@@ -81,21 +81,22 @@ function applyCharScaleUI(val, opts = {}) {
     applyCharScaleUI(saved, { persist: false });
 })();
 
-// === State jarak antar karakter (spacing: -10 s.d. 5) ===
+// === State jarak antar karakter (spacing) per Event Mark ===
 const CharSpacingState = {
     spacing: 0.0
 };
 
 const charSpacingSlider = document.getElementById('charSpacingSlider');
-const charSpacingValue = document.getElementById('charSpacingValue');
+const charSpacingValue  = document.getElementById('charSpacingValue');
 
 const STORAGE_KEY_CHAR_SPACING = 'counting_numbers_char_spacing_v1';
 
 function applyCharSpacingUI(val, opts = {}) {
-    const v = MathUtil.clamp(parseFloat(val) || 0, -10, 5);
+    const parsed = parseFloat(val);
+    const v = MathUtil.clamp(isFinite(parsed) ? parsed : 0, -10, 5);
     CharSpacingState.spacing = v;
     if (charSpacingSlider) charSpacingSlider.value = v.toFixed(2);
-    if (charSpacingValue) charSpacingValue.textContent = v.toFixed(2) + 'x';
+    if (charSpacingValue)  charSpacingValue.textContent = v.toFixed(2) + 'x';
     if (opts.persist !== false) {
         try { localStorage.setItem(STORAGE_KEY_CHAR_SPACING, String(v)); } catch (e) {}
     }
@@ -110,9 +111,24 @@ function applyCharSpacingUI(val, opts = {}) {
     applyCharSpacingUI(saved, { persist: false });
 })();
 
+// Helper untuk mendapatkan index event yang sedang aktif pada waktu t
+function getActiveEventIndexAt(t) {
+    if (!Array.isArray(eventMap) || eventMap.length === 0) return -1;
+    let idx = 0;
+    for (let i = 0; i < eventMap.length; i++) {
+        if (t >= eventMap[i].t) idx = i;
+        else break;
+    }
+    return idx;
+}
+
 if (charSpacingSlider) {
     charSpacingSlider.addEventListener('input', (e) => {
         applyCharSpacingUI(e.target.value);
+        // Jika sedang mengedit event tertentu, ubah hanya event tersebut
+        if (editingEventIndex !== null && eventMap[editingEventIndex]) {
+            eventMap[editingEventIndex].charSpacing = CharSpacingState.spacing;
+        }
         if (typeof renderSceneAtTime === 'function') {
             renderSceneAtTime(getMasterTime());
         }
@@ -283,6 +299,19 @@ function highlightActiveEventMark(activeIdx) {
     bars.forEach((bar, i) => {
         bar.classList.toggle('active-mark', i === activeIdx);
     });
+
+    // Sinkronkan slider UI dengan nilai scale & spacing milik event yang sedang diputar (jika tidak sedang edit manual)
+    if (editingEventIndex === null && activeIdx >= 0 && eventMap[activeIdx]) {
+        const activeEv = eventMap[activeIdx];
+        const evScale = (activeEv.charScale !== undefined && isFinite(Number(activeEv.charScale)))
+            ? Number(activeEv.charScale)
+            : 1.0;
+        const evSpacing = (activeEv.charSpacing !== undefined && isFinite(Number(activeEv.charSpacing)))
+            ? Number(activeEv.charSpacing)
+            : 0.0;
+        applyCharScaleUI(evScale, { persist: false });
+        applyCharSpacingUI(evSpacing, { persist: false });
+    }
 }
 
 function updateHUDReadout(state) {
@@ -343,7 +372,7 @@ function renderBeatTicksOnTimeline() {
         bar.className = 'event-span-bar';
         bar.style.left = `${(ev.t / maxDur) * 100}%`;
         bar.style.width = `${widthPct}%`;
-        bar.title = `#${idx + 1} [${valLabel}] (${ev.action} | ${ev.scene || 'meadow_collage'} | ${ev.cam || 'wide'}) | ${ev.t.toFixed(2)}s - ${endT.toFixed(2)}s`;
+        bar.title = `#${idx + 1} [${valLabel}] (${ev.action} | Scale: ${(ev.charScale ?? 1).toFixed(2)}x | Jarak: ${(ev.charSpacing ?? 0).toFixed(2)}x) | ${ev.t.toFixed(2)}s - ${endT.toFixed(2)}s`;
         beatTicksLayer.appendChild(bar);
     });
 }
@@ -354,6 +383,7 @@ const editEventStatusText = document.getElementById('editEventStatusText');
 const btnSaveEditedEvent = document.getElementById('btnSaveEditedEvent');
 const btnCancelEditEvent = document.getElementById('btnCancelEditEvent');
 let editingEventIndex = null;
+let editingEventBackup = null;
 
 function setCharacterCheckboxes(charsArr) {
     const set = new Set((Array.isArray(charsArr) ? charsArr : [charsArr]).map(v => typeof v === 'string' ? v.toUpperCase() : String(v)));
@@ -368,7 +398,14 @@ function setCharacterCheckboxes(charsArr) {
 function startEditEvent(idx) {
     const ev = eventMap[idx];
     if (!ev) return;
+
+    // Jika sebelumnya sedang mengedit event lain tanpa save, kembalikan dulu backup-nya
+    if (editingEventIndex !== null && editingEventBackup && eventMap[editingEventIndex]) {
+        eventMap[editingEventIndex] = editingEventBackup;
+    }
+
     editingEventIndex = idx;
+    editingEventBackup = JSON.parse(JSON.stringify(ev));
 
     const resolvedChars = resolveCharactersFromEventValue(ev.value, ev.scene || 'meadow_collage');
     setCharacterCheckboxes(resolvedChars);
@@ -382,6 +419,12 @@ function startEditEvent(idx) {
     const dVal = (ev.duration !== undefined && ev.duration !== null && ev.duration !== '') ? Number(ev.duration) : 0;
     document.getElementById('markDuration').value = dVal > 0 ? dVal : '';
 
+    // Muat slider Scale & Jarak khusus milik event yang sedang diedit
+    const evScale = (ev.charScale !== undefined && isFinite(Number(ev.charScale))) ? Number(ev.charScale) : 1.0;
+    const evSpacing = (ev.charSpacing !== undefined && isFinite(Number(ev.charSpacing))) ? Number(ev.charSpacing) : 0.0;
+    applyCharScaleUI(evScale, { persist: false });
+    applyCharSpacingUI(evSpacing, { persist: false });
+
     editEventBanner.style.display = 'flex';
     editEventStatusText.textContent = `✏️ Mengedit Event #${idx + 1} (${Number(ev.t).toFixed(2)}s)`;
     setMasterTime(Number(ev.t) || 0);
@@ -390,14 +433,27 @@ function startEditEvent(idx) {
 }
 
 function cancelEditEvent() {
+    if (editingEventIndex !== null && editingEventBackup && eventMap[editingEventIndex]) {
+        eventMap[editingEventIndex] = editingEventBackup;
+    }
     editingEventIndex = null;
+    editingEventBackup = null;
     editEventBanner.style.display = 'none';
     renderVisualEventList();
+    renderSceneAtTime(getMasterTime());
 }
 
 function saveEditedEvent() {
     if (editingEventIndex === null || !eventMap[editingEventIndex]) return;
-    pushEventHistory();
+    if (editingEventBackup) {
+        // Simpan kondisi sebelum diedit ke history undo
+        const tempCurrent = JSON.parse(JSON.stringify(eventMap[editingEventIndex]));
+        eventMap[editingEventIndex] = editingEventBackup;
+        pushEventHistory();
+        eventMap[editingEventIndex] = tempCurrent;
+    } else {
+        pushEventHistory();
+    }
 
     const ev = eventMap[editingEventIndex];
     const selectedValues = collectCheckedCharacters();
@@ -414,17 +470,20 @@ function saveEditedEvent() {
     ev.scene = document.getElementById('markScene').value;
     ev.cam = document.getElementById('markCam').value;
     ev.duration = (!isNaN(rawDur) && rawDur > 0) ? Number(rawDur.toFixed(2)) : null;
+    ev.charScale = Number(CharScaleState.scale.toFixed(2));
+    ev.charSpacing = Number(CharSpacingState.spacing.toFixed(2));
     delete ev.end;
 
     const keepTime = ev.t;
     eventMap.sort((a, b) => a.t - b.t);
     editingEventIndex = null;
+    editingEventBackup = null;
     editEventBanner.style.display = 'none';
 
     syncEditorsFromData();
     setMasterTime(keepTime);
     renderSceneAtTime(keepTime);
-    audioStatusLabel.textContent = '✅ Perubahan event berhasil disimpan!';
+    audioStatusLabel.textContent = '✅ Perubahan event (termasuk ukuran & jarak) berhasil disimpan!';
 }
 
 btnSaveEditedEvent.addEventListener('click', saveEditedEvent);
@@ -452,11 +511,14 @@ function renderVisualEventList() {
 
         const valStr = Array.isArray(ev.value) ? ev.value.join(',') : ev.value;
         const expStr = ev.expression || 'happy';
+        const scVal = (ev.charScale !== undefined && isFinite(Number(ev.charScale))) ? Number(ev.charScale) : 1.0;
+        const spVal = (ev.charSpacing !== undefined && isFinite(Number(ev.charSpacing))) ? Number(ev.charSpacing) : 0.0;
+
         const label = document.createElement('span');
         label.className = 'event-card-title';
         label.style.fontWeight = '700';
         label.style.color = '#38bdf8';
-        label.textContent = `#${idx + 1} [${valStr}] ${expStr} • ${ev.action}`;
+        label.textContent = `#${idx + 1} [${valStr}] ${expStr} • ${ev.action} (Scale: ${scVal.toFixed(2)}x | Jarak: ${spVal.toFixed(2)}x)`;
 
         const controls = document.createElement('div');
         controls.className = 'row';
@@ -511,7 +573,7 @@ function renderVisualEventList() {
         editBtn.textContent = '✏️ Edit';
         editBtn.className = editingEventIndex === idx ? 'btn-accent' : '';
         editBtn.style.padding = '3px 7px';
-        editBtn.title = 'Edit ekspresi, angka/huruf, aksi, environment & kamera event ini';
+        editBtn.title = 'Edit ekspresi, angka/huruf, aksi, ukuran, jarak, environment & kamera event ini';
         editBtn.addEventListener('click', () => {
             startEditEvent(idx);
         });
@@ -617,6 +679,7 @@ importProjectInput.addEventListener('change', (e) => {
 });
 
 btnResetDefaultEvents.addEventListener('click', () => {
+    if (editingEventIndex !== null) cancelEditEvent();
     pushEventHistory();
     eventMap = JSON.parse(JSON.stringify(DEFAULT_EVENT_MAP));
     applyCharScaleUI(1.0);
@@ -750,6 +813,11 @@ bpmSlider.addEventListener('input', () => {
 if (charScaleSlider) {
     charScaleSlider.addEventListener('input', (e) => {
         applyCharScaleUI(e.target.value);
+        // Jika sedang mengedit event tertentu, ubah hanya event tersebut
+        if (editingEventIndex !== null && eventMap[editingEventIndex]) {
+            eventMap[editingEventIndex].charScale = CharScaleState.scale;
+        }
+        // Render ulang agar perubahan langsung terlihat saat pause
         if (typeof renderSceneAtTime === 'function') {
             renderSceneAtTime(getMasterTime());
         }
@@ -857,6 +925,7 @@ btnApplyBeats.addEventListener('click', () => {
     }
 });
 
+// Mark Event dengan Multi-Angka & Huruf A-Z, Ekspresi, Paduan Aksi, Ukuran Karakter, Jarak, Environment & Shot Angle
 btnMarkEvent.addEventListener('click', () => {
     pushEventHistory();
     const selectedValues = collectCheckedCharacters();
@@ -870,6 +939,8 @@ btnMarkEvent.addEventListener('click', () => {
         expression: document.getElementById('markExpression').value,
         action: document.getElementById('markAction').value,
         action2: document.getElementById('markAction2').value,
+        charScale: Number(CharScaleState.scale.toFixed(2)),
+        charSpacing: Number(CharSpacingState.spacing.toFixed(2)),
         collageItems: collectCollageItemsFromUI(),
         bunny: collectCollageItemsFromUI().some(i => i.id === 'bunny'),
         elephant: collectCollageItemsFromUI().some(i => i.id === 'elephant'),
@@ -908,6 +979,7 @@ btnApplyEvents.addEventListener('click', () => {
     }
 });
 
+// Unduh 1 Frame PNG Super HD 1920x1080
 btnDownloadHDFrame.addEventListener('click', () => {
     const t = getMasterTime();
     renderSceneAtTime(t);
@@ -921,6 +993,7 @@ btnDownloadHDFrame.addEventListener('click', () => {
     link.remove();
 });
 
+// Rekam & Unduh Video MP4/WebM Super HD 1920x1080
 let mediaRecorder = null;
 let recordedChunks = [];
 let isRecordingVideo = false;
