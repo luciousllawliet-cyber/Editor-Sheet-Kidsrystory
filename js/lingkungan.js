@@ -1640,6 +1640,7 @@ const drawPalmTree = (px, py, scale, lean) => {
         ctx.beginPath(); ctx.arc(15, -2, 2.5, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
+}
                } else if (sceneName === 'savanna') {
     // =====================================================================
     // 14. PADANG SAVANA PAPERCUT (Versi Lengkap)
@@ -2149,6 +2150,7 @@ const drawPalmTree = (px, py, scale, lean) => {
         ctx.beginPath(); ctx.arc(kx, ky, 2.5 + (k % 3), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
+}
                 } else if (sceneName === 'cloud_peak') {
                     // 15. Puncak Awan (Langit Biru Cerah & Awan Melayang Empuk)
                     const g = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
