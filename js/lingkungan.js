@@ -2165,7 +2165,23 @@ const drawPalmTree = (px, py, scale, lean) => {
         ctx.shadowColor = '#FDE68A'; ctx.shadowBlur = 10;
         ctx.fillStyle = '#FEF3C7';
         ctx.beginPath(); ctx.arc(kx, ky, 2.5 + (k % 3), 0, Math.PI * 2); ctx.fill();
-    
+        ctx.restore();
+    }
+
+    // 14. CAHAYA SENJA HANGAT + VINYET
+    {
+        ctx.save();
+        const wg = ctx.createRadialGradient(sunX, sunY, 100, sunX, sunY, CANVAS_H * 1.3);
+        wg.addColorStop(0, 'rgba(253,186,116,0.22)');
+        wg.addColorStop(1, 'rgba(253,186,116,0)');
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        const vg = ctx.createRadialGradient(CANVAS_W / 2, CANVAS_H / 2, CANVAS_H * 0.55,
+                                            CANVAS_W / 2, CANVAS_H / 2, CANVAS_H * 1.05);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, 'rgba(124,45,18,0.35)');
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
         ctx.restore();
     }
                 } else if (sceneName === 'cloud_peak') {
