@@ -3,6 +3,37 @@
          * (E) SCENE BUILDER — 30 ENVIRONMENT CERAH & ANIMASI BERGERAK
          * =========================================================================
          */
+        const EnvironmentCache = (() => {
+            const bgSprites = new Map();
+            const MAX_BG = 24;
+        
+            function getBackgroundSprite(key, width, height, drawFn) {
+                if (bgSprites.has(key)) {
+                    return bgSprites.get(key);
+                }
+                const off = document.createElement('canvas');
+                off.width = width;
+                off.height = height;
+                const octx = off.getContext('2d');
+                octx.imageSmoothingEnabled = true;
+                octx.imageSmoothingQuality = 'high';
+                drawFn(octx, width, height);
+        
+                if (bgSprites.size >= MAX_BG) {
+                    const oldestKey = bgSprites.keys().next().value;
+                    bgSprites.delete(oldestKey);
+                }
+                bgSprites.set(key, off);
+                return off;
+            }
+        
+            function clear() {
+                bgSprites.clear();
+            }
+        
+            return { getBackgroundSprite, clear };
+        })();
+
         const SceneBuilder = {
             drawBackground(ctx, sceneName, t, beatInfo, camState) {
                 const parallax = camState.targetX - CANVAS_W / 2;
@@ -628,28 +659,74 @@ const drawPalmTree = (px, py, scale, lean) => {
 
                 } else if (sceneName === 'magic_forest') {
     // =====================================================================
-    // 11. HUTAN DONGENG PAPERCUT 3D (Super Lengkap & Ajaib)
+    // 11. HUTAN DONGENG PAPERCUT 3D (Super Lengkap & Ajaib - Optimized)
     // =====================================================================
-    
-    // --- LAYER 1: LANGIT & BINTANG ---
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
-    bgGrad.addColorStop(0, '#2E1065');    // Dark Purple
-    bgGrad.addColorStop(0.4, '#831843');  // Deep Pink
-    bgGrad.addColorStop(0.8, '#0F766E');  // Teal
-    bgGrad.addColorStop(1, '#064E3B');    // Dark Green
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(-500, -500, CANVAS_W + 1000, CANVAS_H + 1000);
 
-    // [FIX E2] Bintang Kertas Berkedip
+    // [ADDED / OPTIMIZED] Helper offscreen canvas untuk cache layer statis/berulang
+    const createOffscreen = (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.ceil(w));
+        c.height = Math.max(1, Math.ceil(h));
+        return c;
+    };
+
+    // [ADDED / OPTIMIZED] Cache 1: Langit gradien + Pegunungan + Siluet Cemara (tanpa shadowBlur tiap frame)
+    const pSky = Math.round(parallax * 0.05);
+    const pPine = Math.round(parallax * 0.08);
+    const bgLayer = EnvironmentCache.getOrCreate(
+        `magic_forest_bg_${CANVAS_W}_${CANVAS_H}_${pSky}_${pPine}`,
+        () => {
+            const off = createOffscreen(CANVAS_W, CANVAS_H);
+            const octx = off.getContext('2d');
+
+            const bgGrad = octx.createLinearGradient(0, 0, 0, CANVAS_H);
+            bgGrad.addColorStop(0, '#2E1065');
+            bgGrad.addColorStop(0.4, '#831843');
+            bgGrad.addColorStop(0.8, '#0F766E');
+            bgGrad.addColorStop(1, '#064E3B');
+            octx.fillStyle = bgGrad;
+            octx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+            // Pegunungan (digambar sekali ke cache)
+            octx.save();
+            octx.fillStyle = '#4C1D95';
+            octx.beginPath();
+            octx.moveTo(-100, CANVAS_H);
+            octx.bezierCurveTo(200, 600, 400, 400 - pSky, 700, 600);
+            octx.bezierCurveTo(900, 750, 1100, 450 - pSky, 1400, 600);
+            octx.bezierCurveTo(1700, 750, 1900, 500, 2100, CANVAS_H);
+            octx.closePath();
+            octx.fill();
+            octx.restore();
+
+            // Siluet Cemara (digambar sekali ke cache)
+            for (let p = 0; p < 14; p++) {
+                const px = p * 150 - 60 - pPine;
+                const py = 760 + (p % 3) * 20;
+                const h = 150 + (p % 4) * 30;
+                octx.fillStyle = p % 2 === 0 ? '#3B0764' : '#4A044E';
+                octx.beginPath();
+                octx.moveTo(px - 45, py);
+                octx.lineTo(px, py - h);
+                octx.lineTo(px + 45, py);
+                octx.closePath();
+                octx.fill();
+            }
+
+            return off;
+        }
+    );
+    if (bgLayer) {
+        ctx.drawImage(bgLayer, 0, 0);
+    }
+
+    // [FIX E2] Bintang Kertas Berkedip (tanpa shadowBlur per bintang agar tetap halus)
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.3)';
-    ctx.shadowBlur = 5;
-    ctx.shadowOffsetY = 3;
-    ctx.fillStyle = '#FDE047'; 
-    for(let i=0; i<15; i++) {
-        let sx = (i * 157 + Math.sin(t*0.5+i)*20) % CANVAS_W;
-        let sy = 50 + (i * 83) % 300;
-        ctx.globalAlpha = 0.5 + Math.sin(t * 3 + i) * 0.5; // Efek kelap-kelip
+    ctx.fillStyle = '#FDE047';
+    for (let i = 0; i < 15; i++) {
+        const sx = (i * 157 + Math.sin(t * 0.5 + i) * 20) % CANVAS_W;
+        const sy = 50 + (i * 83) % 300;
+        ctx.globalAlpha = 0.5 + Math.sin(t * 3 + i) * 0.5;
         ctx.beginPath();
         ctx.moveTo(sx, sy - 10);
         ctx.quadraticCurveTo(sx, sy, sx + 10, sy);
@@ -663,165 +740,169 @@ const drawPalmTree = (px, py, scale, lean) => {
     // --- TAMBAHAN [A1]: BULAN TIDUR LUCU ---
     {
         const mX = 1500 - parallax * 0.02, mY = 170;
-        ctx.save();
-        const glow = ctx.createRadialGradient(mX, mY, 40, mX, mY, 280);
-        glow.addColorStop(0, 'rgba(254,249,195,0.55)');
-        glow.addColorStop(1, 'rgba(254,249,195,0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath(); ctx.arc(mX, mY, 280, 0, Math.PI * 2); ctx.fill();
+        // [ADDED / OPTIMIZED] Cache sprite bulan tidur lucu
+        const moonSprite = EnvironmentCache.getOrCreate('magic_forest_moon_sprite', () => {
+            const off = createOffscreen(600, 600);
+            const octx = off.getContext('2d');
+            const cx = 300, cy = 300;
 
-        ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 6;
-        ctx.fillStyle = '#FEF9C3';
-        ctx.beginPath(); ctx.arc(mX, mY, 95, 0, Math.PI * 2); ctx.fill();
-        
-        ctx.shadowColor = 'transparent';
-        // Kawah kertas
-        ctx.fillStyle = '#FDE68A';
-        ctx.beginPath(); ctx.arc(mX + 35, mY - 40, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(mX - 45, mY + 30, 10, 0, Math.PI * 2); ctx.fill();
-        
-        // Wajah tidur
-        ctx.strokeStyle = '#B45309'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(mX - 30, mY - 5, 12, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-        ctx.beginPath(); ctx.arc(mX + 30, mY - 5, 12, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-        ctx.beginPath(); ctx.arc(mX, mY + 18, 14, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-        
-        // Pipi merona
-        ctx.fillStyle = 'rgba(251,113,133,0.55)';
-        ctx.beginPath(); ctx.arc(mX - 52, mY + 15, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(mX + 52, mY + 15, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+            const glow = octx.createRadialGradient(cx, cy, 40, cx, cy, 280);
+            glow.addColorStop(0, 'rgba(254,249,195,0.55)');
+            glow.addColorStop(1, 'rgba(254,249,195,0)');
+            octx.fillStyle = glow;
+            octx.beginPath();
+            octx.arc(cx, cy, 280, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.fillStyle = '#FEF9C3';
+            octx.beginPath();
+            octx.arc(cx, cy, 95, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.fillStyle = '#FDE68A';
+            octx.beginPath();
+            octx.arc(cx + 35, cy - 40, 14, 0, Math.PI * 2);
+            octx.arc(cx - 45, cy + 30, 10, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.strokeStyle = '#B45309';
+            octx.lineWidth = 5;
+            octx.lineCap = 'round';
+            octx.beginPath();
+            octx.arc(cx - 30, cy - 5, 12, 0.1 * Math.PI, 0.9 * Math.PI);
+            octx.stroke();
+            octx.beginPath();
+            octx.arc(cx + 30, cy - 5, 12, 0.1 * Math.PI, 0.9 * Math.PI);
+            octx.stroke();
+            octx.beginPath();
+            octx.arc(cx, cy + 18, 14, 0.15 * Math.PI, 0.85 * Math.PI);
+            octx.stroke();
+
+            octx.fillStyle = 'rgba(251,113,133,0.55)';
+            octx.beginPath();
+            octx.arc(cx - 52, cy + 15, 11, 0, Math.PI * 2);
+            octx.arc(cx + 52, cy + 15, 11, 0, Math.PI * 2);
+            octx.fill();
+
+            return off;
+        });
+
+        if (moonSprite) {
+            ctx.drawImage(moonSprite, mX - 300, mY - 300);
+        }
     }
 
     // --- TAMBAHAN [A2]: AWAN KERTAS BERGERAK ---
+    // [ADDED / OPTIMIZED] Cache 2 variasi sprite awan agar tidak loop path + shadowBlur tiap frame
+    const cloudSprites = [0, 1].map((idx) =>
+        EnvironmentCache.getOrCreate(`magic_forest_cloud_${idx}`, () => {
+            const off = createOffscreen(260, 140);
+            const octx = off.getContext('2d');
+            octx.fillStyle = idx === 0 ? '#F5D0FE' : '#FBCFE8';
+            [[80, 70, 38], [125, 56, 48], [175, 70, 38], [128, 84, 40]].forEach(([x, y, r]) => {
+                octx.beginPath();
+                octx.arc(x, y, r, 0, Math.PI * 2);
+                octx.fill();
+            });
+            return off;
+        })
+    );
+
     for (let c = 0; c < 4; c++) {
         const cw = CANVAS_W + 500;
         const cx = ((c * 520 + t * 12 - parallax * 0.04) % cw + cw) % cw - 250;
         const cy = 120 + (c % 2) * 90 + Math.sin(t * 0.6 + c) * 6;
         const s = 0.9 + (c % 3) * 0.2;
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 8;
-        ctx.fillStyle = c % 2 === 0 ? '#F5D0FE' : '#FBCFE8';
-        [[0, 0, 38], [45, -14, 48], [95, 0, 38], [48, 14, 40]].forEach(([dx, dy, r]) => {
-            ctx.beginPath(); ctx.arc(cx + dx * s, cy + dy * s, r * s, 0, Math.PI * 2); ctx.fill();
+        const sprite = cloudSprites[c % 2];
+        if (sprite) {
+            ctx.drawImage(sprite, cx - 125 * s, cy - 70 * s, 260 * s, 140 * s);
+        }
+    }
+
+    // --- LAYER 3: POHON LUCU (BACKGROUND, MIDGROUND & FOREGROUND) ---
+    // [ADDED / OPTIMIZED] Cache tiap tipe pohon menjadi sprite agar sway tinggal menggeser X saja (tanpa shadowBlur tiap frame)
+    function getCuteTreeSprite(key, scale, baseColor, leafColor1, leafColor2) {
+        return EnvironmentCache.getOrCreate(key, () => {
+            const pad = Math.ceil(160 * scale);
+            const w = pad * 2;
+            const h = Math.ceil(260 * scale) + pad;
+            const off = createOffscreen(w, h);
+            const octx = off.getContext('2d');
+            const ox = pad;
+            const oy = h - pad;
+
+            octx.fillStyle = baseColor;
+            octx.beginPath();
+            octx.moveTo(ox - 20 * scale, oy);
+            octx.quadraticCurveTo(ox - 10 * scale, oy - 100 * scale, ox, oy - 150 * scale);
+            octx.quadraticCurveTo(ox + 10 * scale, oy - 100 * scale, ox + 20 * scale, oy);
+            octx.fill();
+
+            octx.beginPath();
+            octx.moveTo(ox - 10 * scale, oy - 80 * scale);
+            octx.quadraticCurveTo(ox - 40 * scale, oy - 110 * scale, ox - 60 * scale, oy - 130 * scale);
+            octx.lineTo(ox - 50 * scale, oy - 140 * scale);
+            octx.quadraticCurveTo(ox - 30 * scale, oy - 120 * scale, ox - 5 * scale, oy - 90 * scale);
+            octx.fill();
+
+            octx.beginPath();
+            octx.moveTo(ox + 10 * scale, oy - 100 * scale);
+            octx.quadraticCurveTo(ox + 40 * scale, oy - 120 * scale, ox + 60 * scale, oy - 160 * scale);
+            octx.lineTo(ox + 50 * scale, oy - 170 * scale);
+            octx.quadraticCurveTo(ox + 30 * scale, oy - 130 * scale, ox + 5 * scale, oy - 110 * scale);
+            octx.fill();
+
+            octx.fillStyle = leafColor1;
+            octx.beginPath();
+            octx.arc(ox, oy - 160 * scale, 65 * scale, 0, Math.PI * 2);
+            octx.arc(ox - 55 * scale, oy - 130 * scale, 45 * scale, 0, Math.PI * 2);
+            octx.arc(ox + 55 * scale, oy - 140 * scale, 50 * scale, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.fillStyle = leafColor2;
+            octx.beginPath();
+            octx.arc(ox - 25 * scale, oy - 180 * scale, 45 * scale, 0, Math.PI * 2);
+            octx.arc(ox + 30 * scale, oy - 190 * scale, 50 * scale, 0, Math.PI * 2);
+            octx.arc(ox, oy - 150 * scale, 55 * scale, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.fillStyle = '#FDE047';
+            octx.beginPath();
+            octx.arc(ox - 35 * scale, oy - 110 * scale, 8 * scale, 0, Math.PI * 2);
+            octx.arc(ox + 45 * scale, oy - 100 * scale, 10 * scale, 0, Math.PI * 2);
+            octx.arc(ox + 15 * scale, oy - 130 * scale, 7 * scale, 0, Math.PI * 2);
+            octx.fill();
+
+            return { off, ox, oy };
         });
-        ctx.restore();
     }
 
-    // --- LAYER 2: GUNUNG & SILUET HUTAN JAUH ---
-    // Pegunungan
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
-    ctx.shadowBlur = 20;
-    ctx.shadowOffsetY = 10;
-    ctx.fillStyle = '#4C1D95';
-    ctx.beginPath();
-    ctx.moveTo(-100, CANVAS_H);
-    ctx.bezierCurveTo(200, 600, 400, 400 - parallax * 0.05, 700, 600);
-    ctx.bezierCurveTo(900, 750, 1100, 450 - parallax * 0.05, 1400, 600);
-    ctx.bezierCurveTo(1700, 750, 1900, 500, 2100, CANVAS_H);
-    ctx.fill();
-    ctx.restore();
-
-    // [TAMBAHAN A3] Siluet Cemara
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 6;
-    for (let p = 0; p < 14; p++) {
-        const px = p * 150 - 60 - parallax * 0.08;
-        const py = 760 + (p % 3) * 20;
-        const h = 150 + (p % 4) * 30;
-        ctx.fillStyle = p % 2 === 0 ? '#3B0764' : '#4A044E';
-        ctx.beginPath();
-        ctx.moveTo(px - 45, py);
-        ctx.lineTo(px, py - h);
-        ctx.lineTo(px + 45, py);
-        ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
-
-    // --- LAYER 3: POHON LUCU (MIDGROUND) ---
-       // --- LAYER 3: POHON LUCU (BACKGROUND, MIDGROUND & FOREGROUND) ---
-    
-    // Fungsi Menggambar Pohon (Ditambah sedikit detail ranting)
     function drawCuteTree(tx, ty, scale, baseColor, leafColor1, leafColor2, swayOffset) {
         const sway = Math.sin(t * 2 + swayOffset) * 8;
-        const finalX = tx + sway;
-        
-        ctx.save();
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-        ctx.shadowBlur = 15;
-        ctx.shadowOffsetX = 10;
-        ctx.shadowOffsetY = 15;
-
-        // Batang & Ranting Utama
-        ctx.fillStyle = baseColor;
-        ctx.beginPath();
-        ctx.moveTo(finalX - 20 * scale, ty);
-        ctx.quadraticCurveTo(finalX - 10 * scale, ty - 100 * scale, finalX, ty - 150 * scale);
-        ctx.quadraticCurveTo(finalX + 10 * scale, ty - 100 * scale, finalX + 20 * scale, ty);
-        ctx.fill();
-
-        // Ranting Kiri
-        ctx.beginPath();
-        ctx.moveTo(finalX - 10 * scale, ty - 80 * scale);
-        ctx.quadraticCurveTo(finalX - 40 * scale, ty - 110 * scale, finalX - 60 * scale, ty - 130 * scale);
-        ctx.lineTo(finalX - 50 * scale, ty - 140 * scale);
-        ctx.quadraticCurveTo(finalX - 30 * scale, ty - 120 * scale, finalX - 5 * scale, ty - 90 * scale);
-        ctx.fill();
-
-        // Ranting Kanan
-        ctx.beginPath();
-        ctx.moveTo(finalX + 10 * scale, ty - 100 * scale);
-        ctx.quadraticCurveTo(finalX + 40 * scale, ty - 120 * scale, finalX + 60 * scale, ty - 160 * scale);
-        ctx.lineTo(finalX + 50 * scale, ty - 170 * scale);
-        ctx.quadraticCurveTo(finalX + 30 * scale, ty - 130 * scale, finalX + 5 * scale, ty - 110 * scale);
-        ctx.fill();
-
-        // Dedaunan Rimbun (Awan/Brokoli Kertas)
-        ctx.fillStyle = leafColor1;
-        ctx.beginPath();
-        ctx.arc(finalX, ty - 160 * scale, 65 * scale, 0, Math.PI * 2);
-        ctx.arc(finalX - 55 * scale, ty - 130 * scale, 45 * scale, 0, Math.PI * 2);
-        ctx.arc(finalX + 55 * scale, ty - 140 * scale, 50 * scale, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = leafColor2;
-        ctx.beginPath();
-        ctx.arc(finalX - 25 * scale, ty - 180 * scale, 45 * scale, 0, Math.PI * 2);
-        ctx.arc(finalX + 30 * scale, ty - 190 * scale, 50 * scale, 0, Math.PI * 2);
-        ctx.arc(finalX, ty - 150 * scale, 55 * scale, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Buah Gantung / Lampu Peri
-        ctx.shadowBlur = 8;
-        ctx.shadowOffsetX = 3;
-        ctx.shadowOffsetY = 5;
-        ctx.fillStyle = '#FDE047';
-        ctx.beginPath(); ctx.arc(finalX - 35 * scale, ty - 110 * scale, 8 * scale, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(finalX + 45 * scale, ty - 100 * scale, 10 * scale, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(finalX + 15 * scale, ty - 130 * scale, 7 * scale, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        const key = `tree_${scale}_${baseColor}_${leafColor1}_${leafColor2}`;
+        const sprite = getCuteTreeSprite(key, scale, baseColor, leafColor1, leafColor2);
+        if (sprite) {
+            ctx.drawImage(sprite.off, tx + sway - sprite.ox, ty - sprite.oy);
+        }
     }
 
-    // 1. POHON LATAR BELAKANG (Kecil, Gelap, Parallax Lambat)
-    // Menutup celah agar hutan terlihat sangat lebat
+    // 1. POHON LATAR BELAKANG
     drawCuteTree(350 - parallax * 0.15, 780, 0.6, '#4C1D95', '#7E22CE', '#A855F7', 0.5);
     drawCuteTree(650 - parallax * 0.15, 770, 0.7, '#831843', '#BE185D', '#F472B6', 1.2);
     drawCuteTree(950 - parallax * 0.15, 790, 0.65, '#0F766E', '#0D9488', '#14B8A6', 2.8);
     drawCuteTree(1250 - parallax * 0.15, 780, 0.75, '#064E3B', '#047857', '#10B981', 3.5);
 
-    // 2. POHON TENGAH (Sedang, Warna Cerah, Parallax Sedang)
-    drawCuteTree(150 - parallax * 0.3, 850, 1.1, '#9D174D', '#D946EF', '#F0ABFC', 4.0); // Ungu Kiri
-    drawCuteTree(550 - parallax * 0.28, 820, 0.9, '#065F46', '#059669', '#34D399', 5.0); // Hijau Tengah
-    drawCuteTree(800 - parallax * 0.3, 880, 1.0, '#0F766E', '#06B6D4', '#67E8F9', 1.5); // Cyan Kanan
-    drawCuteTree(1050 - parallax * 0.25, 810, 0.85, '#4C1D95', '#6D28D9', '#A78BFA', 6.5); // Ungu Kanan Belakang
-    drawCuteTree(1250 - parallax * 0.3, 860, 1.05, '#831843', '#EC4899', '#FBCFE8', 7.2); // Pink Kanan
+    // 2. POHON TENGAH
+    drawCuteTree(150 - parallax * 0.3, 850, 1.1, '#9D174D', '#D946EF', '#F0ABFC', 4.0);
+    drawCuteTree(550 - parallax * 0.28, 820, 0.9, '#065F46', '#059669', '#34D399', 5.0);
+    drawCuteTree(800 - parallax * 0.3, 880, 1.0, '#0F766E', '#06B6D4', '#67E8F9', 1.5);
+    drawCuteTree(1050 - parallax * 0.25, 810, 0.85, '#4C1D95', '#6D28D9', '#A78BFA', 6.5);
+    drawCuteTree(1250 - parallax * 0.3, 860, 1.05, '#831843', '#EC4899', '#FBCFE8', 7.2);
 
-    // 3. POHON LATAR DEPAN (Sangat Besar, Framing Kiri & Kanan, Parallax Cepat)
-    // Pohon ini sengaja diletakkan agak keluar layar (x minus dan x lebih besar dari CANVAS_W)
-    // agar berfungsi sebagai bingkai alami yang megah
-    drawCuteTree(-150 - parallax * 0.6, 1050, 1.6, '#831843', '#BE185D', '#F472B6', 8.0); // Raksasa Kiri
-    drawCuteTree(2000 - parallax * 0.6, 1080, 1.7, '#064E3B', '#047857', '#10B981', 9.1); // Raksasa Kanan
+    // 3. POHON LATAR DEPAN
+    drawCuteTree(-150 - parallax * 0.6, 1050, 1.6, '#831843', '#BE185D', '#F472B6', 8.0);
+    drawCuteTree(2000 - parallax * 0.6, 1080, 1.7, '#064E3B', '#047857', '#10B981', 9.1);
+
     // --- TAMBAHAN [B1]: SINAR BULAN (GOD RAYS) ---
     ctx.save();
     ctx.globalAlpha = 0.10 + Math.sin(t * 0.8) * 0.03;
@@ -829,143 +910,220 @@ const drawPalmTree = (px, py, scale, lean) => {
         const baseX = 1500 - parallax * 0.02;
         const gx = baseX - 420 + r * 180;
         const g = ctx.createLinearGradient(baseX, 200, gx, 950);
-        g.addColorStop(0, '#FEF9C3'); g.addColorStop(1, 'rgba(254,249,195,0)');
+        g.addColorStop(0, '#FEF9C3');
+        g.addColorStop(1, 'rgba(254,249,195,0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.moveTo(baseX - 25, 220); ctx.lineTo(baseX + 25, 220);
-        ctx.lineTo(gx + 70, 950); ctx.lineTo(gx - 70, 950);
-        ctx.closePath(); ctx.fill();
+        ctx.moveTo(baseX - 25, 220);
+        ctx.lineTo(baseX + 25, 220);
+        ctx.lineTo(gx + 70, 950);
+        ctx.lineTo(gx - 70, 950);
+        ctx.closePath();
+        ctx.fill();
     }
     ctx.restore();
 
     // --- TAMBAHAN [B2]: BURUNG HANTU LUCU ---
+    // [ADDED / OPTIMIZED] Cache 2 state burung hantu (mata terbuka & berkedip)
+    function getOwlSprite(isBlink) {
+        return EnvironmentCache.getOrCreate(`magic_forest_owl_${isBlink ? 'blink' : 'open'}`, () => {
+            const off = createOffscreen(160, 180);
+            const octx = off.getContext('2d');
+            const ox = 80, oy = 95;
+
+            octx.fillStyle = '#92400E';
+            octx.beginPath();
+            octx.ellipse(ox, oy, 38, 48, 0, 0, Math.PI * 2);
+            octx.fill();
+            octx.beginPath();
+            octx.moveTo(ox - 34, oy - 30);
+            octx.lineTo(ox - 30, oy - 62);
+            octx.lineTo(ox - 10, oy - 42);
+            octx.fill();
+            octx.beginPath();
+            octx.moveTo(ox + 34, oy - 30);
+            octx.lineTo(ox + 30, oy - 62);
+            octx.lineTo(ox + 10, oy - 42);
+            octx.fill();
+
+            octx.fillStyle = '#FDE68A';
+            octx.beginPath();
+            octx.ellipse(ox, oy + 14, 24, 30, 0, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.fillStyle = '#FFFFFF';
+            octx.beginPath();
+            octx.arc(ox - 17, oy - 16, 15, 0, Math.PI * 2);
+            octx.arc(ox + 17, oy - 16, 15, 0, Math.PI * 2);
+            octx.fill();
+
+            if (isBlink) {
+                octx.strokeStyle = '#451A03';
+                octx.lineWidth = 4;
+                octx.lineCap = 'round';
+                octx.beginPath();
+                octx.moveTo(ox - 26, oy - 16);
+                octx.lineTo(ox - 8, oy - 16);
+                octx.moveTo(ox + 8, oy - 16);
+                octx.lineTo(ox + 26, oy - 16);
+                octx.stroke();
+            } else {
+                octx.fillStyle = '#1E1B4B';
+                octx.beginPath();
+                octx.arc(ox - 17, oy - 16, 8, 0, Math.PI * 2);
+                octx.arc(ox + 17, oy - 16, 8, 0, Math.PI * 2);
+                octx.fill();
+
+                octx.fillStyle = '#FFFFFF';
+                octx.beginPath();
+                octx.arc(ox - 14, oy - 19, 3, 0, Math.PI * 2);
+                octx.arc(ox + 20, oy - 19, 3, 0, Math.PI * 2);
+                octx.fill();
+            }
+
+            octx.fillStyle = '#F97316';
+            octx.beginPath();
+            octx.moveTo(ox - 7, oy - 4);
+            octx.lineTo(ox + 7, oy - 4);
+            octx.lineTo(ox, oy + 9);
+            octx.fill();
+
+            return { off, ox, oy };
+        });
+    }
+
     function drawOwl(ox, oy, s) {
         const blink = Math.sin(t * 0.9) > 0.96;
         const tilt = Math.sin(t * 1.2) * 0.08;
-        ctx.save();
-        ctx.translate(ox, oy); ctx.rotate(tilt); ctx.scale(s, s);
-        ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 8; ctx.shadowOffsetX = 4; ctx.shadowOffsetY = 6;
-        ctx.fillStyle = '#92400E';
-        ctx.beginPath(); ctx.ellipse(0, 0, 38, 48, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(-34, -30); ctx.lineTo(-30, -62); ctx.lineTo(-10, -42); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(34, -30); ctx.lineTo(30, -62); ctx.lineTo(10, -42); ctx.fill();
-        
-        ctx.shadowColor = 'transparent';
-        ctx.fillStyle = '#FDE68A';
-        ctx.beginPath(); ctx.ellipse(0, 14, 24, 30, 0, 0, Math.PI * 2); ctx.fill();
-        
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(-17, -16, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(17, -16, 15, 0, Math.PI * 2); ctx.fill();
-        
-        if (blink) {
-            ctx.strokeStyle = '#451A03'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(-26, -16); ctx.lineTo(-8, -16); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(8, -16); ctx.lineTo(26, -16); ctx.stroke();
-        } else {
-            ctx.fillStyle = '#1E1B4B';
-            ctx.beginPath(); ctx.arc(-17, -16, 8, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(17, -16, 8, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath(); ctx.arc(-14, -19, 3, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(20, -19, 3, 0, Math.PI * 2); ctx.fill();
+        const sprite = getOwlSprite(blink);
+        if (sprite) {
+            ctx.save();
+            ctx.translate(ox, oy);
+            ctx.rotate(tilt);
+            ctx.scale(s, s);
+            ctx.drawImage(sprite.off, -sprite.ox, -sprite.oy);
+            ctx.restore();
         }
-        ctx.fillStyle = '#F97316';
-        ctx.beginPath(); ctx.moveTo(-7, -4); ctx.lineTo(7, -4); ctx.lineTo(0, 9); ctx.fill();
-        ctx.restore();
     }
     drawOwl(640 - parallax * 0.2, 640, 0.9);
-   
 
     // --- LAYER 4: BUKIT RUMPUT DEPAN ---
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-    ctx.shadowBlur = 15;
-    ctx.shadowOffsetY = -10;
-    ctx.fillStyle = '#065F46'; 
+    ctx.fillStyle = '#065F46';
     ctx.beginPath();
     ctx.moveTo(-500, CANVAS_H + 500);
     ctx.lineTo(-500, 880);
     ctx.quadraticCurveTo(300, 820 + Math.sin(t) * 5, 700, 900);
     ctx.quadraticCurveTo(1200, 800 + Math.cos(t) * 5, 2000, 880);
     ctx.lineTo(2000, CANVAS_H + 500);
+    ctx.closePath();
     ctx.fill();
-    ctx.restore();
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-    ctx.shadowBlur = 20;
-    ctx.shadowOffsetY = -15;
-    ctx.fillStyle = '#059669'; 
+    ctx.fillStyle = '#059669';
     ctx.beginPath();
     ctx.moveTo(-500, CANVAS_H + 500);
     ctx.lineTo(-500, 950);
-    ctx.quadraticCurveTo(400, 880 + Math.sin(t*1.2) * 8, 900, 980);
-    ctx.quadraticCurveTo(1400, 920 + Math.cos(t*1.2) * 8, 2000, 950);
+    ctx.quadraticCurveTo(400, 880 + Math.sin(t * 1.2) * 8, 900, 980);
+    ctx.quadraticCurveTo(1400, 920 + Math.cos(t * 1.2) * 8, 2000, 950);
     ctx.lineTo(2000, CANVAS_H + 500);
+    ctx.closePath();
     ctx.fill();
     ctx.restore();
 
     // --- JAMUR AJAIB UTAMA [FIX E1: Wrap coordinate] ---
+    // [ADDED / OPTIMIZED] Cache 2 sprite jamur (merah & biru) tanpa shadowBlur 30 tiap frame
+    const mushroomSprites = [0, 1].map((idx) =>
+        EnvironmentCache.getOrCreate(`magic_forest_mushroom_${idx}`, () => {
+            const off = createOffscreen(180, 210);
+            const octx = off.getContext('2d');
+            const mx = 90, my = 185;
+
+            octx.fillStyle = '#FEF3C7';
+            octx.beginPath();
+            octx.moveTo(mx - 15, my);
+            octx.quadraticCurveTo(mx - 10, my - 40, mx - 20, my - 70);
+            octx.lineTo(mx + 20, my - 70);
+            octx.quadraticCurveTo(mx + 10, my - 40, mx + 15, my);
+            octx.fill();
+
+            octx.fillStyle = idx === 0 ? '#E11D48' : '#0284C7';
+            octx.beginPath();
+            octx.moveTo(mx - 70, my - 60);
+            octx.quadraticCurveTo(mx, my - 170, mx + 70, my - 60);
+            octx.quadraticCurveTo(mx, my - 40, mx - 70, my - 60);
+            octx.fill();
+
+            octx.fillStyle = idx === 0 ? '#FB7185' : '#38BDF8';
+            octx.beginPath();
+            octx.moveTo(mx - 45, my - 70);
+            octx.quadraticCurveTo(mx, my - 140, mx + 25, my - 80);
+            octx.quadraticCurveTo(mx - 10, my - 60, mx - 45, my - 70);
+            octx.fill();
+
+            octx.fillStyle = '#FFFFFF';
+            octx.beginPath();
+            octx.arc(mx - 30, my - 80, 8, 0, Math.PI * 2);
+            octx.arc(mx + 25, my - 95, 12, 0, Math.PI * 2);
+            octx.arc(mx + 5, my - 65, 6, 0, Math.PI * 2);
+            octx.fill();
+
+            return { off, mx, my };
+        })
+    );
+
     const mw = CANVAS_W + 300;
     for (let m = 0; m < 5; m++) {
         const mx = (((200 + m * 400 - parallax * 0.8) % mw) + mw) % mw - 150;
         const my = 980 + (m % 2) * 30 + Math.sin(t * 3 + m) * 5;
-        
-        ctx.save();
-        ctx.shadowColor = m % 2 === 0 ? 'rgba(244, 63, 94, 0.9)' : 'rgba(56, 189, 248, 0.9)';
-        ctx.shadowBlur = 30;
-        
-        ctx.fillStyle = '#FEF3C7';
-        ctx.beginPath();
-        ctx.moveTo(mx - 15, my);
-        ctx.quadraticCurveTo(mx - 10, my - 40, mx - 20, my - 70);
-        ctx.lineTo(mx + 20, my - 70);
-        ctx.quadraticCurveTo(mx + 10, my - 40, mx + 15, my);
-        ctx.fill();
-
-        ctx.fillStyle = m % 2 === 0 ? '#E11D48' : '#0284C7';
-        ctx.beginPath();
-        ctx.moveTo(mx - 70, my - 60);
-        ctx.quadraticCurveTo(mx, my - 170, mx + 70, my - 60);
-        ctx.quadraticCurveTo(mx, my - 40, mx - 70, my - 60);
-        ctx.fill();
-
-        ctx.fillStyle = m % 2 === 0 ? '#FB7185' : '#38BDF8';
-        ctx.beginPath();
-        ctx.moveTo(mx - 45, my - 70);
-        ctx.quadraticCurveTo(mx, my - 140, mx + 25, my - 80);
-        ctx.quadraticCurveTo(mx - 10, my - 60, mx - 45, my - 70);
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(mx - 30, my - 80, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(mx + 25, my - 95, 12, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(mx + 5, my - 65, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        const sprite = mushroomSprites[m % 2];
+        if (sprite) {
+            ctx.drawImage(sprite.off, mx - sprite.mx, my - sprite.my);
+        }
     }
 
     // --- TAMBAHAN [C1]: BUNGA & RUMPUT KERTAS ---
+    // [ADDED / OPTIMIZED] Cache 4 warna kepala bunga agar tidak menggambar 5 kelopak + shadow tiap frame
+    const flowerHeadSprites = ['#FBCFE8', '#FDE047', '#C4B5FD', '#7DD3FC'].map((col, idx) =>
+        EnvironmentCache.getOrCreate(`magic_forest_flower_${idx}`, () => {
+            const off = createOffscreen(48, 48);
+            const octx = off.getContext('2d');
+            const fx = 24, fy = 24;
+            octx.fillStyle = col;
+            for (let pt = 0; pt < 5; pt++) {
+                const a = (pt / 5) * Math.PI * 2;
+                octx.beginPath();
+                octx.arc(fx + Math.cos(a) * 11, fy + Math.sin(a) * 11, 8, 0, Math.PI * 2);
+                octx.fill();
+            }
+            octx.fillStyle = '#F59E0B';
+            octx.beginPath();
+            octx.arc(fx, fy, 6, 0, Math.PI * 2);
+            octx.fill();
+            return off;
+        })
+    );
+
+    ctx.save();
+    ctx.strokeStyle = '#047857';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
     for (let f = 0; f < 18; f++) {
         const fw = CANVAS_W + 200;
         const fx = ((f * 113 - parallax * 0.9) % fw + fw) % fw - 100;
         const fy = 1000 + (f % 3) * 28;
         const sw = Math.sin(t * 2 + f) * 4;
-        const cols = ['#FBCFE8', '#FDE047', '#C4B5FD', '#7DD3FC'];
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
-        ctx.strokeStyle = '#047857'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(fx, fy + 40); ctx.quadraticCurveTo(fx + sw, fy + 15, fx + sw, fy); ctx.stroke();
-        ctx.fillStyle = cols[f % 4];
-        for (let pt = 0; pt < 5; pt++) {
-            const a = pt / 5 * Math.PI * 2;
-            ctx.beginPath(); ctx.arc(fx + sw + Math.cos(a) * 11, fy + Math.sin(a) * 11, 8, 0, Math.PI * 2); ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(fx, fy + 40);
+        ctx.quadraticCurveTo(fx + sw, fy + 15, fx + sw, fy);
+        ctx.stroke();
+
+        const head = flowerHeadSprites[f % 4];
+        if (head) {
+            ctx.drawImage(head, fx + sw - 24, fy - 24);
         }
-        ctx.fillStyle = '#F59E0B';
-        ctx.beginPath(); ctx.arc(fx + sw, fy, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
     }
+    ctx.restore();
 
     // --- TAMBAHAN [C2]: KUPU-KUPU BERKEPAK ---
     for (let b = 0; b < 4; b++) {
@@ -975,180 +1133,373 @@ const drawPalmTree = (px, py, scale, lean) => {
         const flap = Math.abs(Math.sin(t * 9 + b));
         ctx.save();
         ctx.translate(bx, by);
-        ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 3;
         ctx.fillStyle = b % 2 === 0 ? '#F472B6' : '#38BDF8';
-        ctx.beginPath(); ctx.ellipse(-14 * flap, -6, 16 * flap + 2, 20, -0.4, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(14 * flap, -6, 16 * flap + 2, 20, 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(-14 * flap, -6, 16 * flap + 2, 20, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(14 * flap, -6, 16 * flap + 2, 20, 0.4, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#4C1D95';
         ctx.fillRect(-2, -16, 4, 26);
         ctx.restore();
     }
 
     // --- LAYER 5: KUNANG-KUNANG (Fireflies) ---
+    // [ADDED / OPTIMIZED] Cache 2 sprite kunang-kunang (kuning & pink) tanpa shadowBlur 40x per frame
+    const fireflySprites = ['#FEF08A', '#FBCFE8'].map((col, idx) =>
+        EnvironmentCache.getOrCreate(`magic_forest_firefly_${idx}`, () => {
+            const off = createOffscreen(44, 44);
+            const octx = off.getContext('2d');
+            const grad = octx.createRadialGradient(22, 22, 1, 22, 22, 18);
+            grad.addColorStop(0, col);
+            grad.addColorStop(0.5, 'rgba(253, 224, 71, 0.45)');
+            grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            octx.fillStyle = grad;
+            octx.beginPath();
+            octx.arc(22, 22, 18, 0, Math.PI * 2);
+            octx.fill();
+            return off;
+        })
+    );
+
     for (let k = 0; k < 40; k++) {
         const kx = ((k * 173 + Math.sin(t * 1.2 + k) * 80 - parallax * 0.1) % (CANVAS_W + 300) + (CANVAS_W + 300)) % (CANVAS_W + 300) - 150;
         const ky = 200 + ((k * 97 + Math.cos(t * 1.8 + k) * 40 + t * 20) % 750);
-        
-        ctx.save();
-        ctx.shadowColor = '#FDE047';
-        ctx.shadowBlur = 15;
-        ctx.fillStyle = k % 3 === 0 ? '#FBCFE8' : '#FEF08A'; 
-        ctx.beginPath();
-        ctx.arc(kx, ky, 4 + Math.sin(t * 8 + k) * 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        const pulseScale = 0.75 + Math.sin(t * 8 + k) * 0.35;
+        const sprite = fireflySprites[k % 3 === 0 ? 1 : 0];
+        if (sprite) {
+            const sz = 44 * pulseScale;
+            ctx.drawImage(sprite, kx - sz / 2, ky - sz / 2, sz, sz);
+        }
     }
-
-               } else if (sceneName === 'underwater') {
+              } else if (sceneName === 'underwater') {
     // =====================================================================
-    // 12. BAWAH LAUT PAPERCUT (Versi Lengkap)
+    // 12. BAWAH LAUT PAPERCUT (Versi Lengkap - Optimized)
     // =====================================================================
 
-    // 1. GRADIEN LAUT
-    const g = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
-    g.addColorStop(0, '#06B6D4');
-    g.addColorStop(0.6, '#0284C7');
-    g.addColorStop(1, '#1E3A8A');
-    ctx.fillStyle = g;
-    ctx.fillRect(-500, -500, CANVAS_W + 1000, CANVAS_H + 1000);
+    // [ADDED / OPTIMIZED] Helper offscreen canvas untuk cache layer/sprite
+    const createUnderwaterOffscreen = (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.ceil(w));
+        c.height = Math.max(1, Math.ceil(h));
+        return c;
+    };
+
+    // [ADDED / OPTIMIZED] Cache 1: Gradien laut + siluet batu karang jauh
+    const pDeep = Math.round(parallax * 0.05);
+    const deepBgLayer = EnvironmentCache.getOrCreate(
+        `underwater_deep_bg_${CANVAS_W}_${CANVAS_H}_${pDeep}`,
+        () => {
+            const off = createUnderwaterOffscreen(CANVAS_W, CANVAS_H);
+            const octx = off.getContext('2d');
+
+            const g = octx.createLinearGradient(0, 0, 0, CANVAS_H);
+            g.addColorStop(0, '#06B6D4');
+            g.addColorStop(0.6, '#0284C7');
+            g.addColorStop(1, '#1E3A8A');
+            octx.fillStyle = g;
+            octx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+            octx.fillStyle = 'rgba(30, 58, 138, 0.55)';
+            for (let k = 0; k < 6; k++) {
+                const kx = k * 360 - 80 - pDeep;
+                octx.beginPath();
+                octx.moveTo(kx, 830);
+                octx.quadraticCurveTo(kx + 60, 640 - (k % 3) * 50, kx + 120, 830);
+                octx.fill();
+            }
+
+            return off;
+        }
+    );
+    if (deepBgLayer) {
+        ctx.drawImage(deepBgLayer, 0, 0);
+    }
 
     // 2. PERMUKAAN AIR (pita terang bergelombang di atas)
     ctx.save();
     ctx.fillStyle = 'rgba(165, 243, 252, 0.45)';
     ctx.beginPath();
     ctx.moveTo(-100, 0);
-    for (let x = -100; x <= CANVAS_W + 100; x += 40) {
+    for (let x = -100; x <= CANVAS_W + 100; x += 60) {
         ctx.lineTo(x, 40 + Math.sin(x * 0.012 + t * 1.5) * 14);
     }
     ctx.lineTo(CANVAS_W + 100, 0);
-    ctx.closePath(); ctx.fill();
+    ctx.closePath();
+    ctx.fill();
+
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.beginPath();
     ctx.moveTo(-100, 0);
-    for (let x = -100; x <= CANVAS_W + 100; x += 40) {
+    for (let x = -100; x <= CANVAS_W + 100; x += 60) {
         ctx.lineTo(x, 20 + Math.sin(x * 0.015 + t * 2 + 1) * 9);
     }
     ctx.lineTo(CANVAS_W + 100, 0);
-    ctx.closePath(); ctx.fill();
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
 
     // 3. SINAR MATAHARI menembus air
-    ctx.save();
-    ctx.globalAlpha = 0.13;
-    for (let r = 0; r < 7; r++) {
-        const topX = r * 300 - 100 + Math.sin(t * 0.6 + r) * 30 - parallax * 0.05;
-        const rg = ctx.createLinearGradient(topX, 0, topX - 200, 850);
-        rg.addColorStop(0, '#FFFFFF');
+    // [ADDED / OPTIMIZED] Cache 1 berkas sinar matahari agar tidak createLinearGradient 7x tiap frame
+    const raySprite = EnvironmentCache.getOrCreate('underwater_sun_ray', () => {
+        const off = createUnderwaterOffscreen(420, 850);
+        const octx = off.getContext('2d');
+        const rg = octx.createLinearGradient(260, 0, 120, 850);
+        rg.addColorStop(0, 'rgba(255,255,255,0.13)');
         rg.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = rg;
-        ctx.beginPath();
-        ctx.moveTo(topX - 50, 0); ctx.lineTo(topX + 50, 0);
-        ctx.lineTo(topX - 120, 850); ctx.lineTo(topX - 320, 850);
-        ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
+        octx.fillStyle = rg;
+        octx.beginPath();
+        octx.moveTo(210, 0);
+        octx.lineTo(310, 0);
+        octx.lineTo(140, 850);
+        octx.lineTo(-60, 850);
+        octx.closePath();
+        octx.fill();
+        return off;
+    });
 
-    // 4. LAUT DALAM JAUH: siluet batu karang + kawanan ikan samar
-    ctx.save();
-    ctx.fillStyle = 'rgba(30, 58, 138, 0.55)';
-    for (let k = 0; k < 6; k++) {
-        const kx = k * 360 - 80 - parallax * 0.05;
-        ctx.beginPath();
-        ctx.moveTo(kx, 830);
-        ctx.quadraticCurveTo(kx + 60, 640 - (k % 3) * 50, kx + 120, 830);
-        ctx.fill();
+    if (raySprite) {
+        for (let r = 0; r < 7; r++) {
+            const topX = r * 300 - 100 + Math.sin(t * 0.6 + r) * 30 - parallax * 0.05;
+            ctx.drawImage(raySprite, topX - 260, 0);
+        }
     }
+
+    // 4B. KAWANAN IKAN SAMAR
+    ctx.save();
     ctx.fillStyle = 'rgba(165, 243, 252, 0.35)';
     for (let s = 0; s < 8; s++) {
         const sw = CANVAS_W + 200;
         const sx = ((t * 40 + s * 70 - parallax * 0.05) % sw + sw) % sw - 100;
         const sy = 430 + Math.sin(t * 2 + s) * 20 + (s % 3) * 25;
-        ctx.beginPath(); ctx.ellipse(sx, sy, 14, 7, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(sx - 12, sy); ctx.lineTo(sx - 22, sy - 7); ctx.lineTo(sx - 22, sy + 7); ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 14, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(sx - 12, sy);
+        ctx.lineTo(sx - 22, sy - 7);
+        ctx.lineTo(sx - 22, sy + 7);
+        ctx.fill();
     }
     ctx.restore();
 
     // 5. GELEMBUNG UDARA NAIK (berkilau)
+    // [ADDED / OPTIMIZED] Cache 4 ukuran gelembung agar tidak loop path berkilau 24x tiap frame
+    const bubbleSprites = [0, 1, 2, 3].map((idx) =>
+        EnvironmentCache.getOrCreate(`underwater_bubble_${idx}`, () => {
+            const br = 10 + idx * 7;
+            const pad = 6;
+            const sz = (br + pad) * 2;
+            const off = createUnderwaterOffscreen(sz, sz);
+            const octx = off.getContext('2d');
+            const cx = sz / 2, cy = sz / 2;
+
+            octx.strokeStyle = 'rgba(224, 242, 254, 0.8)';
+            octx.lineWidth = 3;
+            octx.beginPath();
+            octx.arc(cx, cy, br, 0, Math.PI * 2);
+            octx.stroke();
+
+            octx.fillStyle = 'rgba(255,255,255,0.5)';
+            octx.beginPath();
+            octx.arc(cx - br * 0.35, cy - br * 0.35, br * 0.2, 0, Math.PI * 2);
+            octx.fill();
+
+            return { off, half: sz / 2 };
+        })
+    );
+
     for (let b = 0; b < 24; b++) {
         const by = CANVAS_H - (((t * 110 + b * 85) % (CANVAS_H + 120)));
         const bx = ((b * 197 + Math.sin(t * 2 + b) * (20 + by * 0.02)) % (CANVAS_W + 200) + (CANVAS_W + 200)) % (CANVAS_W + 200) - 100;
-        const br = 10 + (b % 4) * 7;
-        ctx.strokeStyle = 'rgba(224, 242, 254, 0.8)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(bx, by, br, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.5)';
-        ctx.beginPath();
-        ctx.arc(bx - br * 0.35, by - br * 0.35, br * 0.2, 0, Math.PI * 2);
-        ctx.fill();
+        const sprite = bubbleSprites[b % 4];
+        if (sprite) {
+            ctx.drawImage(sprite.off, bx - sprite.half, by - sprite.half);
+        }
     }
 
-    // 6. IKAN LUCU (mata, belang, sirip, ekor mengibas, senyum)
-    function drawFish(fx, fy, s, color, finColor, phase) {
+    // 6. IKAN LUCU
+    // [ADDED / OPTIMIZED] Cache badan ikan tanpa shadowBlur; ekor tetap mengibas halus
+    const fishColors = ['#FB923C', '#FACC15', '#F472B6', '#4ADE80', '#38BDF8'];
+    const finColors = ['#EA580C', '#CA8A04', '#DB2777', '#16A34A', '#0284C7'];
+
+    function getFishBodySprite(idx) {
+        return EnvironmentCache.getOrCreate(`underwater_fish_body_${idx}`, () => {
+            const off = createUnderwaterOffscreen(120, 90);
+            const octx = off.getContext('2d');
+            const fx = 55, fy = 48;
+            const color = fishColors[idx];
+            const finColor = finColors[idx];
+
+            octx.fillStyle = finColor;
+            octx.beginPath();
+            octx.moveTo(fx - 10, fy - 15);
+            octx.quadraticCurveTo(fx + 5, fy - 38, fx + 18, fy - 14);
+            octx.fill();
+
+            octx.fillStyle = color;
+            octx.beginPath();
+            octx.ellipse(fx, fy, 34, 20, 0, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.fillStyle = 'rgba(255,255,255,0.55)';
+            octx.beginPath();
+            octx.ellipse(fx - 6, fy, 5, 17, 0, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.fillStyle = '#FFFFFF';
+            octx.beginPath();
+            octx.arc(fx + 18, fy - 5, 7, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.fillStyle = '#0F172A';
+            octx.beginPath();
+            octx.arc(fx + 20, fy - 5, 3.5, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.strokeStyle = '#0F172A';
+            octx.lineWidth = 2;
+            octx.lineCap = 'round';
+            octx.beginPath();
+            octx.arc(fx + 24, fy + 5, 6, 0.1 * Math.PI, 0.6 * Math.PI);
+            octx.stroke();
+
+            return { off, fx, fy };
+        });
+    }
+
+    function drawFish(fx, fy, s, finColor, phase, idx) {
         const wag = Math.sin(t * 9 + phase) * 6 * s;
         ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 5;
         ctx.fillStyle = finColor;
         ctx.beginPath();
         ctx.moveTo(fx - 26 * s, fy);
         ctx.lineTo(fx - 50 * s, fy - 18 * s + wag);
         ctx.lineTo(fx - 50 * s, fy + 18 * s + wag);
-        ctx.closePath(); ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(fx - 10 * s, fy - 15 * s);
-        ctx.quadraticCurveTo(fx + 5 * s, fy - 38 * s, fx + 18 * s, fy - 14 * s);
+        ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.ellipse(fx, fy, 34 * s, 20 * s, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.beginPath(); ctx.ellipse(fx - 6 * s, fy, 5 * s, 17 * s, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(fx + 18 * s, fy - 5 * s, 7 * s, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0F172A';
-        ctx.beginPath(); ctx.arc(fx + 20 * s, fy - 5 * s, 3.5 * s, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2 * s; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(fx + 24 * s, fy + 5 * s, 6 * s, 0.1 * Math.PI, 0.6 * Math.PI); ctx.stroke();
+
+        const body = getFishBodySprite(idx);
+        if (body) {
+            ctx.drawImage(body.off, fx - body.fx * s, fy - body.fy * s, 120 * s, 90 * s);
+        }
         ctx.restore();
     }
+
     for (let fi = 0; fi < 5; fi++) {
         const fw = CANVAS_W + 300;
         const fx = ((t * (160 + fi * 25) + fi * 420 - parallax * 0.3) % fw + fw) % fw - 150;
         const fy = 220 + fi * 95 + Math.sin(t * 4 + fi) * 18;
-        drawFish(fx, fy, 1.0 + (fi % 2) * 0.25,
-            ['#FB923C', '#FACC15', '#F472B6', '#4ADE80', '#38BDF8'][fi],
-            ['#EA580C', '#CA8A04', '#DB2777', '#16A34A', '#0284C7'][fi], fi);
+        drawFish(fx, fy, 1.0 + (fi % 2) * 0.25, finColors[fi], fi, fi);
     }
 
     // 7. UBUR-UBUR BERCAHAYA
-    function drawJelly(jx, jy, s, color, ph) {
+    // [ADDED / OPTIMIZED] Cache kepala & mata ubur-ubur tanpa shadowBlur 30 tiap frame
+    function getJellyCapSprite(idx, color) {
+        return EnvironmentCache.getOrCreate(`underwater_jelly_cap_${idx}`, () => {
+            const off = createUnderwaterOffscreen(140, 100);
+            const octx = off.getContext('2d');
+            const cx = 70, cy = 65;
+
+            octx.globalAlpha = 0.9;
+            octx.fillStyle = color;
+            octx.beginPath();
+            octx.arc(cx, cy, 50, Math.PI, 0);
+            octx.quadraticCurveTo(cx, cy + 14, cx - 50, cy);
+            octx.fill();
+
+            octx.globalAlpha = 1;
+            octx.fillStyle = '#FFFFFF';
+            octx.beginPath();
+            octx.arc(cx - 16, cy - 14, 7, 0, Math.PI * 2);
+            octx.arc(cx + 16, cy - 14, 7, 0, Math.PI * 2);
+            octx.fill();
+
+            octx.fillStyle = '#1E1B4B';
+            octx.beginPath();
+            octx.arc(cx - 15, cy - 13, 3.5, 0, Math.PI * 2);
+            octx.arc(cx + 17, cy - 13, 3.5, 0, Math.PI * 2);
+            octx.fill();
+
+            return { off, cx, cy };
+        });
+    }
+
+    function drawJelly(jx, jy, s, color, ph, idx) {
         const bob = Math.sin(t * 1.6 + ph) * 25;
         const pulse = 1 + Math.sin(t * 3 + ph) * 0.06;
         ctx.save();
-        ctx.translate(jx, jy + bob); ctx.scale(s, s * pulse);
-        ctx.shadowColor = color; ctx.shadowBlur = 30;
-        ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.globalAlpha = 0.8;
+        ctx.translate(jx, jy + bob);
+        ctx.scale(s, s * pulse);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.8;
         for (let i = -2; i <= 2; i++) {
-            ctx.beginPath(); ctx.moveTo(i * 15, 0);
-            for (let y = 10; y <= 90; y += 10) ctx.lineTo(i * 15 + Math.sin(t * 3 + y * 0.1 + i + ph) * 7, y);
+            ctx.beginPath();
+            ctx.moveTo(i * 15, 0);
+            for (let y = 15; y <= 90; y += 15) {
+                ctx.lineTo(i * 15 + Math.sin(t * 3 + y * 0.1 + i + ph) * 7, y);
+            }
             ctx.stroke();
         }
-        ctx.globalAlpha = 0.9; ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(0, 0, 50, Math.PI, 0); ctx.quadraticCurveTo(0, 14, -50, 0); ctx.fill();
-        ctx.shadowColor = 'transparent'; ctx.globalAlpha = 1;
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(-16, -14, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(16, -14, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#1E1B4B';
-        ctx.beginPath(); ctx.arc(-15, -13, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(17, -13, 3.5, 0, Math.PI * 2); ctx.fill();
+
+        const cap = getJellyCapSprite(idx, color);
+        if (cap) {
+            ctx.drawImage(cap.off, -cap.cx, -cap.cy);
+        }
         ctx.restore();
     }
-    drawJelly(1500 - parallax * 0.2, 280, 1.0, '#F0ABFC', 0);
-    drawJelly(300 - parallax * 0.2, 420, 0.7, '#A5B4FC', 2);
+
+    drawJelly(1500 - parallax * 0.2, 280, 1.0, '#F0ABFC', 0, 0);
+    drawJelly(300 - parallax * 0.2, 420, 0.7, '#A5B4FC', 2, 1);
 
     // 8. PENYU BERENANG PELAN
+    // [ADDED / OPTIMIZED] Cache tempurung + kepala penyu; sirip depan tetap mengepak
+    const turtleShellSprite = EnvironmentCache.getOrCreate('underwater_turtle_shell', () => {
+        const off = createUnderwaterOffscreen(240, 120);
+        const octx = off.getContext('2d');
+        const tx = 110, ty = 60;
+
+        octx.fillStyle = '#86EFAC';
+        octx.beginPath();
+        octx.ellipse(tx - 50, ty - 22, 22, 10, 0.5, 0, Math.PI * 2);
+        octx.ellipse(tx - 50, ty + 22, 22, 10, -0.5, 0, Math.PI * 2);
+        octx.arc(tx + 78, ty - 4, 22, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#16A34A';
+        octx.beginPath();
+        octx.ellipse(tx, ty, 65, 44, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#4ADE80';
+        [[-25, 0], [10, -14], [10, 14], [38, 0]].forEach(([px, py]) => {
+            octx.beginPath();
+            octx.arc(tx + px, ty + py, 13, 0, Math.PI * 2);
+            octx.fill();
+        });
+
+        octx.fillStyle = '#FFFFFF';
+        octx.beginPath();
+        octx.arc(tx + 86, ty - 10, 6, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#0F172A';
+        octx.beginPath();
+        octx.arc(tx + 88, ty - 10, 3, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.strokeStyle = '#0F172A';
+        octx.lineWidth = 2.5;
+        octx.lineCap = 'round';
+        octx.beginPath();
+        octx.arc(tx + 88, ty, 8, 0.1 * Math.PI, 0.6 * Math.PI);
+        octx.stroke();
+
+        return { off, tx, ty };
+    });
+
     {
         const tw = CANVAS_W + 500;
         const tx = ((t * 55 + 200 - parallax * 0.15) % tw + tw) % tw - 250;
@@ -1156,52 +1507,75 @@ const drawPalmTree = (px, py, scale, lean) => {
         const flap = Math.sin(t * 3) * 0.45;
         ctx.save();
         ctx.translate(tx, ty);
-        ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 8;
+
         ctx.fillStyle = '#86EFAC';
-        ctx.save(); ctx.rotate(-0.5 + flap); ctx.beginPath(); ctx.ellipse(25, -30, 42, 14, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-        ctx.save(); ctx.rotate(0.5 - flap); ctx.beginPath(); ctx.ellipse(25, 30, 42, 14, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-        ctx.beginPath(); ctx.ellipse(-50, -22, 22, 10, 0.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(-50, 22, 22, 10, -0.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(78, -4, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#16A34A';
-        ctx.beginPath(); ctx.ellipse(0, 0, 65, 44, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.fillStyle = '#4ADE80';
-        [[-25, 0], [10, -14], [10, 14], [38, 0]].forEach(([px, py]) => {
-            ctx.beginPath(); ctx.arc(px, py, 13, 0, Math.PI * 2); ctx.fill();
-        });
-        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(86, -10, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0F172A'; ctx.beginPath(); ctx.arc(88, -10, 3, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(88, 0, 8, 0.1 * Math.PI, 0.6 * Math.PI); ctx.stroke();
+        ctx.save();
+        ctx.rotate(-0.5 + flap);
+        ctx.beginPath();
+        ctx.ellipse(25, -30, 42, 14, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.rotate(0.5 - flap);
+        ctx.beginPath();
+        ctx.ellipse(25, 30, 42, 14, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (turtleShellSprite) {
+            ctx.drawImage(turtleShellSprite.off, -turtleShellSprite.tx, -turtleShellSprite.ty);
+        }
         ctx.restore();
     }
 
     // 9. PASIR BERBUKIT 2 LAPIS
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 15; ctx.shadowOffsetY = -8;
-    ctx.fillStyle = '#FCD34D';
-    ctx.beginPath();
-    ctx.moveTo(-500, CANVAS_H + 500); ctx.lineTo(-500, 850);
-    ctx.quadraticCurveTo(300, 790, 800, 850);
-    ctx.quadraticCurveTo(1300, 905, 2000, 830);
-    ctx.lineTo(2000, CANVAS_H + 500); ctx.fill();
-    ctx.fillStyle = '#FDE68A';
-    ctx.beginPath();
-    ctx.moveTo(-500, CANVAS_H + 500); ctx.lineTo(-500, 930);
-    ctx.quadraticCurveTo(400, 880, 900, 950);
-    ctx.quadraticCurveTo(1500, 1000, 2000, 920);
-    ctx.lineTo(2000, CANVAS_H + 500); ctx.fill();
-    ctx.restore();
+    // [ADDED / OPTIMIZED] Cache 2 lapis pasir dasar laut tanpa shadowBlur tiap frame
+    const sandLayer = EnvironmentCache.getOrCreate(
+        `underwater_sand_${CANVAS_W}_${CANVAS_H}`,
+        () => {
+            const off = createUnderwaterOffscreen(CANVAS_W + 1000, CANVAS_H + 500);
+            const octx = off.getContext('2d');
+            octx.translate(500, 0);
+
+            octx.fillStyle = '#FCD34D';
+            octx.beginPath();
+            octx.moveTo(-500, CANVAS_H + 500);
+            octx.lineTo(-500, 850);
+            octx.quadraticCurveTo(300, 790, 800, 850);
+            octx.quadraticCurveTo(1300, 905, 2000, 830);
+            octx.lineTo(2000, CANVAS_H + 500);
+            octx.closePath();
+            octx.fill();
+
+            octx.fillStyle = '#FDE68A';
+            octx.beginPath();
+            octx.moveTo(-500, CANVAS_H + 500);
+            octx.lineTo(-500, 930);
+            octx.quadraticCurveTo(400, 880, 900, 950);
+            octx.quadraticCurveTo(1500, 1000, 2000, 920);
+            octx.lineTo(2000, CANVAS_H + 500);
+            octx.closePath();
+            octx.fill();
+
+            return off;
+        }
+    );
+    if (sandLayer) {
+        ctx.drawImage(sandLayer, -500, 0);
+    }
 
     // 10. RUMPUT LAUT BERGOYANG
     function drawSeaweed(x, baseY, h, color, ph) {
         ctx.save();
-        ctx.strokeStyle = color; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetX = 5;
-        ctx.beginPath(); ctx.moveTo(x, baseY);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 16;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x, baseY);
         for (let i = 1; i <= 7; i++) {
-            ctx.lineTo(x + Math.sin(t * 2 + ph + i * 0.7) * i * 5, baseY - i * h / 7);
+            ctx.lineTo(x + Math.sin(t * 2 + ph + i * 0.7) * i * 5, baseY - (i * h) / 7);
         }
         ctx.stroke();
         ctx.restore();
@@ -1212,96 +1586,207 @@ const drawPalmTree = (px, py, scale, lean) => {
     }
 
     // 11. KARANG BERCABANG + KARANG OTAK
-    function coralBranch(x, y, len, ang, depth, sway) {
-        if (depth === 0) return;
-        const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-        ctx.lineWidth = depth * 4 + 3;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
-        if (depth === 1) { ctx.beginPath(); ctx.arc(x2, y2, 7, 0, Math.PI * 2); ctx.fill(); }
-        coralBranch(x2, y2, len * 0.75, ang - 0.5 + sway, depth - 1, sway);
-        coralBranch(x2, y2, len * 0.75, ang + 0.5 + sway, depth - 1, sway);
+    // [ADDED / OPTIMIZED] Cache karang cabang (depth dikurangi ke 4 agar tidak eksponensial) & karang otak
+    function getBranchCoralSprite(key, color) {
+        return EnvironmentCache.getOrCreate(key, () => {
+            const off = createUnderwaterOffscreen(340, 300);
+            const octx = off.getContext('2d');
+            const ox = 170, oy = 270;
+            octx.strokeStyle = color;
+            octx.fillStyle = color;
+            octx.lineCap = 'round';
+
+            function branch(x, y, len, ang, depth) {
+                if (depth === 0) return;
+                const x2 = x + Math.cos(ang) * len;
+                const y2 = y + Math.sin(ang) * len;
+                octx.lineWidth = depth * 4 + 3;
+                octx.beginPath();
+                octx.moveTo(x, y);
+                octx.lineTo(x2, y2);
+                octx.stroke();
+                if (depth === 1) {
+                    octx.beginPath();
+                    octx.arc(x2, y2, 7, 0, Math.PI * 2);
+                    octx.fill();
+                }
+                branch(x2, y2, len * 0.75, ang - 0.5, depth - 1);
+                branch(x2, y2, len * 0.75, ang + 0.5, depth - 1);
+            }
+
+            branch(ox, oy, 55, -Math.PI / 2, 4);
+            return { off, ox, oy };
+        });
     }
-    function drawCoral(cx, cy, color, s, ph) {
-        ctx.save();
-        ctx.translate(cx, cy); ctx.scale(s, s);
-        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineCap = 'round';
-        ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 10; ctx.shadowOffsetX = 6; ctx.shadowOffsetY = 6;
-        coralBranch(0, 0, 55, -Math.PI / 2, 5, Math.sin(t * 1.5 + ph) * 0.04);
-        ctx.restore();
+
+    function getBrainCoralSprite(idx, color) {
+        return EnvironmentCache.getOrCreate(`underwater_brain_coral_${idx}`, () => {
+            const off = createUnderwaterOffscreen(140, 90);
+            const octx = off.getContext('2d');
+            const bx = 70, by = 75;
+
+            octx.fillStyle = color;
+            octx.beginPath();
+            octx.arc(bx, by, 55, Math.PI, 0);
+            octx.fill();
+
+            octx.strokeStyle = 'rgba(255,255,255,0.4)';
+            octx.lineWidth = 4;
+            octx.lineCap = 'round';
+            for (let r = 15; r <= 45; r += 15) {
+                octx.beginPath();
+                octx.arc(bx, by, r, Math.PI * 1.1, Math.PI * 1.9);
+                octx.stroke();
+            }
+
+            return { off, bx, by };
+        });
     }
-    function drawBrainCoral(bx, by, color) {
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6;
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(bx, by, 55, Math.PI, 0); ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-        for (let r = 15; r <= 45; r += 15) { ctx.beginPath(); ctx.arc(bx, by, r, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
-        ctx.restore();
+
+    function drawCoral(cx, cy, color, s, ph, keySuffix) {
+        const sprite = getBranchCoralSprite(`underwater_coral_${keySuffix}`, color);
+        if (sprite) {
+            const sway = Math.sin(t * 1.5 + ph) * 0.025;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(sway);
+            ctx.scale(s, s);
+            ctx.drawImage(sprite.off, -sprite.ox, -sprite.oy);
+            ctx.restore();
+        }
     }
-    drawCoral(260 - parallax * 0.6, 925, '#FB7185', 1.2, 0);
-    drawCoral(700 - parallax * 0.6, 940, '#F97316', 1.0, 2);
-    drawCoral(1250 - parallax * 0.6, 935, '#C084FC', 1.3, 4);
-    drawCoral(1700 - parallax * 0.6, 930, '#FB7185', 1.0, 6);
-    drawBrainCoral(480 - parallax * 0.6, 950, '#F472B6');
-    drawBrainCoral(1480 - parallax * 0.6, 955, '#FDBA74');
+
+    function drawBrainCoral(bx, by, color, idx) {
+        const sprite = getBrainCoralSprite(idx, color);
+        if (sprite) {
+            ctx.drawImage(sprite.off, bx - sprite.bx, by - sprite.by);
+        }
+    }
+
+    drawCoral(260 - parallax * 0.6, 925, '#FB7185', 1.2, 0, 'pink1');
+    drawCoral(700 - parallax * 0.6, 940, '#F97316', 1.0, 2, 'orange');
+    drawCoral(1250 - parallax * 0.6, 935, '#C084FC', 1.3, 4, 'purple');
+    drawCoral(1700 - parallax * 0.6, 930, '#FB7185', 1.0, 6, 'pink2');
+    drawBrainCoral(480 - parallax * 0.6, 950, '#F472B6', 0);
+    drawBrainCoral(1480 - parallax * 0.6, 955, '#FDBA74', 1);
 
     // 12. BINTANG LAUT
-    function drawStarfish(sx, sy, s, color) {
-        ctx.save();
-        ctx.translate(sx, sy); ctx.rotate(0.3); ctx.scale(s, s);
-        ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 5;
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        for (let i = 0; i < 10; i++) {
-            const a = -Math.PI / 2 + i * Math.PI / 5;
-            const r = i % 2 === 0 ? 40 : 17;
-            ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-        }
-        ctx.closePath(); ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.fillStyle = 'rgba(255,255,255,0.6)';
-        for (let i = 0; i < 5; i++) {
-            const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
-            ctx.beginPath(); ctx.arc(Math.cos(a) * 20, Math.sin(a) * 20, 3.5, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
+    // [ADDED / OPTIMIZED] Cache bintang laut tanpa shadowBlur tiap frame
+    function getStarfishSprite(idx, color) {
+        return EnvironmentCache.getOrCreate(`underwater_starfish_${idx}`, () => {
+            const off = createUnderwaterOffscreen(110, 110);
+            const octx = off.getContext('2d');
+            const sx = 55, sy = 55;
+
+            octx.save();
+            octx.translate(sx, sy);
+            octx.rotate(0.3);
+            octx.fillStyle = color;
+            octx.beginPath();
+            for (let i = 0; i < 10; i++) {
+                const a = -Math.PI / 2 + (i * Math.PI) / 5;
+                const r = i % 2 === 0 ? 40 : 17;
+                octx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            octx.closePath();
+            octx.fill();
+
+            octx.fillStyle = 'rgba(255,255,255,0.6)';
+            for (let i = 0; i < 5; i++) {
+                const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+                octx.beginPath();
+                octx.arc(Math.cos(a) * 20, Math.sin(a) * 20, 3.5, 0, Math.PI * 2);
+                octx.fill();
+            }
+            octx.restore();
+
+            return { off, sx, sy };
+        });
     }
-    drawStarfish(580 - parallax * 0.8, 1005, 1.0, '#FB923C');
-    drawStarfish(1330 - parallax * 0.8, 1020, 0.8, '#F43F5E');
+
+    function drawStarfish(sx, sy, s, color, idx) {
+        const sprite = getStarfishSprite(idx, color);
+        if (sprite) {
+            ctx.drawImage(sprite.off, sx - sprite.sx * s, sy - sprite.sy * s, 110 * s, 110 * s);
+        }
+    }
+
+    drawStarfish(580 - parallax * 0.8, 1005, 1.0, '#FB923C', 0);
+    drawStarfish(1330 - parallax * 0.8, 1020, 0.8, '#F43F5E', 1);
 
     // 13. KEPITING LUCU BERJALAN MENYAMPING
+    // [ADDED / OPTIMIZED] Cache badan & mata kepiting; kaki dan capit tetap bergerak
+    const crabBodySprite = EnvironmentCache.getOrCreate('underwater_crab_body', () => {
+        const off = createUnderwaterOffscreen(120, 110);
+        const octx = off.getContext('2d');
+        const cx = 60, cy = 65;
+
+        octx.fillStyle = '#EF4444';
+        octx.beginPath();
+        octx.ellipse(cx, cy, 38, 26, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.strokeStyle = '#B91C1C';
+        octx.lineWidth = 4;
+        octx.beginPath();
+        octx.moveTo(cx - 12, cy - 20);
+        octx.lineTo(cx - 12, cy - 34);
+        octx.moveTo(cx + 12, cy - 20);
+        octx.lineTo(cx + 12, cy - 34);
+        octx.stroke();
+
+        octx.fillStyle = '#FFFFFF';
+        octx.beginPath();
+        octx.arc(cx - 12, cy - 38, 8, 0, Math.PI * 2);
+        octx.arc(cx + 12, cy - 38, 8, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#0F172A';
+        octx.beginPath();
+        octx.arc(cx - 11, cy - 37, 4, 0, Math.PI * 2);
+        octx.arc(cx + 13, cy - 37, 4, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.strokeStyle = '#7F1D1D';
+        octx.lineWidth = 3;
+        octx.beginPath();
+        octx.arc(cx, cy + 2, 10, 0.15 * Math.PI, 0.85 * Math.PI);
+        octx.stroke();
+
+        return { off, cx, cy };
+    });
+
     {
         const cx = 950 + Math.sin(t * 0.8) * 160 - parallax * 0.8;
         const cy = 1000;
         const step = Math.sin(t * 10) * 4;
         ctx.save();
         ctx.translate(cx, cy);
-        ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 6;
-        ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
         for (let l = 0; l < 3; l++) {
-            ctx.beginPath(); ctx.moveTo(-25, 8 + l * 6); ctx.lineTo(-52, 22 + l * 7 + step * (l % 2 ? 1 : -1)); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(25, 8 + l * 6); ctx.lineTo(52, 22 + l * 7 - step * (l % 2 ? 1 : -1)); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-25, 8 + l * 6);
+            ctx.lineTo(-52, 22 + l * 7 + step * (l % 2 ? 1 : -1));
+            ctx.moveTo(25, 8 + l * 6);
+            ctx.lineTo(52, 22 + l * 7 - step * (l % 2 ? 1 : -1));
+            ctx.stroke();
         }
+
         const lift = Math.sin(t * 4) * 8;
         ctx.fillStyle = '#EF4444';
-        ctx.beginPath(); ctx.arc(-52, -14 + lift, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(52, -14 - lift, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(0, 0, 38, 26, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.strokeStyle = '#B91C1C'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(-12, -20); ctx.lineTo(-12, -34); ctx.moveTo(12, -20); ctx.lineTo(12, -34); ctx.stroke();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(-12, -38, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(12, -38, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0F172A';
-        ctx.beginPath(); ctx.arc(-11, -37, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(13, -37, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#7F1D1D'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 2, 10, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-52, -14 + lift, 15, 0, Math.PI * 2);
+        ctx.arc(52, -14 - lift, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (crabBodySprite) {
+            ctx.drawImage(crabBodySprite.off, -crabBodySprite.cx, -crabBodySprite.cy);
+        }
         ctx.restore();
     }
-
                     
               } else if (sceneName === 'apple_orchard') {
     // =====================================================================
@@ -1660,74 +2145,168 @@ const drawPalmTree = (px, py, scale, lean) => {
     }
                } else if (sceneName === 'savanna') {
     // =====================================================================
-    // 14. PADANG SAVANA PAPERCUT (Versi Lengkap)
-    // Matahari senja, pohon akasia, jerapah, gajah, zebra, burung, rumput berayun
+    // 14. PADANG SAVANA PAPERCUT (Versi Lengkap - Optimized)
     // =====================================================================
 
-    // helper: posisi berulang mulus saat parallax bergeser
     const wrapX = (x, span, off) => ((x % span) + span) % span - off;
     const sunPulse = (typeof pulse === 'number') ? pulse : Math.sin(t * 2);
     const sunX = 1520 - parallax * 0.1, sunY = 250 + sunPulse * 8;
 
-    // 1. LANGIT SENJA
-    const sky = ctx.createLinearGradient(0, 0, 0, 820);
-    sky.addColorStop(0, '#F97316');
-    sky.addColorStop(0.55, '#FACC15');
-    sky.addColorStop(1, '#FEF08A');
-    ctx.fillStyle = sky;
-    ctx.fillRect(-500, -500, CANVAS_W + 1000, 1400);
+    // [ADDED / OPTIMIZED] Helper offscreen canvas untuk cache layer & sprite savana
+    const createSavannaOffscreen = (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.ceil(w));
+        c.height = Math.max(1, Math.ceil(h));
+        return c;
+    };
 
-    // 2. MATAHARI BESAR + GLOW + SINAR
-    {
-        ctx.save();
-        const glow = ctx.createRadialGradient(sunX, sunY, 60, sunX, sunY, 520);
+    // [ADDED / OPTIMIZED] Cache 1: Langit senja + pegunungan + bukit jauh + tanah belakang
+    const pHill = Math.round(parallax * 0.01);
+    const savannaBgLayer = EnvironmentCache.getOrCreate(
+        `savanna_bg_${CANVAS_W}_${CANVAS_H}_${pHill}`,
+        () => {
+            const off = createSavannaOffscreen(CANVAS_W + 1000, CANVAS_H + 500);
+            const octx = off.getContext('2d');
+            octx.translate(500, 0);
+
+            const sky = octx.createLinearGradient(0, 0, 0, 820);
+            sky.addColorStop(0, '#F97316');
+            sky.addColorStop(0.55, '#FACC15');
+            sky.addColorStop(1, '#FEF08A');
+            octx.fillStyle = sky;
+            octx.fillRect(-500, 0, CANVAS_W + 1000, 860);
+
+            octx.fillStyle = 'rgba(234,88,12,0.55)';
+            octx.beginPath();
+            octx.moveTo(-500, 900);
+            octx.lineTo(-500, 700);
+            octx.bezierCurveTo(100, 600 - pHill, 300, 640, 600, 690);
+            octx.bezierCurveTo(850, 730, 1000, 610, 1300, 660);
+            octx.bezierCurveTo(1600, 710, 1800, 620, 2000, 680);
+            octx.lineTo(2000, 900);
+            octx.closePath();
+            octx.fill();
+
+            octx.fillStyle = 'rgba(194,65,12,0.65)';
+            octx.beginPath();
+            octx.moveTo(-500, 900);
+            octx.lineTo(-500, 760);
+            octx.bezierCurveTo(200, 700, 500, 780, 900, 745);
+            octx.bezierCurveTo(1300, 710, 1600, 790, 2000, 740);
+            octx.lineTo(2000, 900);
+            octx.closePath();
+            octx.fill();
+
+            octx.fillStyle = '#FACC15';
+            octx.beginPath();
+            octx.moveTo(-500, CANVAS_H + 500);
+            octx.lineTo(-500, 810);
+            octx.quadraticCurveTo(400, 785, 900, 815);
+            octx.quadraticCurveTo(1400, 845, 2000, 800);
+            octx.lineTo(2000, CANVAS_H + 500);
+            octx.closePath();
+            octx.fill();
+
+            return off;
+        }
+    );
+    if (savannaBgLayer) {
+        ctx.drawImage(savannaBgLayer, -500, 0);
+    }
+
+    // [ADDED / OPTIMIZED] Cache 2: Glow matahari + piringan papercut
+    const sunSprite = EnvironmentCache.getOrCreate('savanna_sun_disc', () => {
+        const off = createSavannaOffscreen(1040, 1040);
+        const octx = off.getContext('2d');
+        const cx = 520, cy = 520;
+
+        const glow = octx.createRadialGradient(cx, cy, 60, cx, cy, 520);
         glow.addColorStop(0, 'rgba(255,247,237,0.75)');
         glow.addColorStop(0.4, 'rgba(253,186,116,0.35)');
         glow.addColorStop(1, 'rgba(253,186,116,0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath(); ctx.arc(sunX, sunY, 520, 0, Math.PI * 2); ctx.fill();
+        octx.fillStyle = glow;
+        octx.beginPath();
+        octx.arc(cx, cy, 520, 0, Math.PI * 2);
+        octx.fill();
 
-        // sinar panjang berputar sangat pelan
-        ctx.translate(sunX, sunY);
-        ctx.fillStyle = 'rgba(255,247,237,0.12)';
+        octx.fillStyle = '#FED7AA';
+        octx.beginPath();
+        octx.arc(cx, cy, 112, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#FFF7ED';
+        octx.beginPath();
+        octx.arc(cx, cy, 95, 0, Math.PI * 2);
+        octx.fill();
+
+        return off;
+    });
+
+    // [ADDED / OPTIMIZED] Cache 3: 12 sinar matahari agar rotasi tinggal ctx.rotate saja
+    const sunRaysSprite = EnvironmentCache.getOrCreate('savanna_sun_rays', () => {
+        const off = createSavannaOffscreen(960, 960);
+        const octx = off.getContext('2d');
+        octx.translate(480, 480);
+        octx.fillStyle = 'rgba(255,247,237,0.12)';
         for (let r = 0; r < 12; r++) {
+            octx.save();
+            octx.rotate((r * Math.PI * 2) / 12);
+            octx.beginPath();
+            octx.moveTo(-30, -110);
+            octx.lineTo(0, -480);
+            octx.lineTo(30, -110);
+            octx.closePath();
+            octx.fill();
+            octx.restore();
+        }
+        return off;
+    });
+
+    {
+        if (sunSprite) {
+            ctx.drawImage(sunSprite, sunX - 520, sunY - 520);
+        }
+        if (sunRaysSprite) {
             ctx.save();
-            ctx.rotate(r * Math.PI * 2 / 12 + t * 0.05);
-            ctx.beginPath();
-            ctx.moveTo(-30, -110); ctx.lineTo(0, -480); ctx.lineTo(30, -110);
-            ctx.closePath(); ctx.fill();
+            ctx.translate(sunX, sunY);
+            ctx.rotate(t * 0.05);
+            ctx.drawImage(sunRaysSprite, -480, -480);
             ctx.restore();
         }
-        ctx.restore();
-
-        // piringan matahari (papercut berlapis)
-        ctx.save();
-        ctx.shadowColor = 'rgba(194,65,12,0.4)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8;
-        ctx.fillStyle = '#FED7AA';
-        ctx.beginPath(); ctx.arc(sunX, sunY, 112, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.fillStyle = '#FFF7ED';
-        ctx.beginPath(); ctx.arc(sunX, sunY, 95, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
     }
 
-    // 3. AWAN SENJA (garis panjang oranye-pink, bergeser pelan)
+    // 3. AWAN SENJA
+    // [ADDED / OPTIMIZED] Cache 2 variasi awan senja tanpa shadowBlur tiap frame
+    const savannaCloudSprites = [0, 1].map((idx) =>
+        EnvironmentCache.getOrCreate(`savanna_cloud_${idx}`, () => {
+            const off = createSavannaOffscreen(560, 90);
+            const octx = off.getContext('2d');
+            octx.fillStyle = idx === 0 ? 'rgba(251,113,133,0.55)' : 'rgba(253,186,116,0.85)';
+            octx.beginPath();
+            octx.ellipse(230, 50, 170, 16, 0, 0, Math.PI * 2);
+            octx.ellipse(300, 36, 110, 12, 0, 0, Math.PI * 2);
+            octx.fill();
+            return off;
+        })
+    );
+
     for (let c = 0; c < 5; c++) {
         const cw = CANVAS_W + 600;
         const cx = wrapX(c * 480 + t * 10 - parallax * 0.03, cw, 300);
         const cy = 110 + c * 62 + Math.sin(t * 0.5 + c) * 5;
         const s = 0.8 + (c % 3) * 0.25;
-        ctx.save();
-        ctx.shadowColor = 'rgba(194,65,12,0.2)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6;
-        ctx.fillStyle = c % 2 === 0 ? 'rgba(251,113,133,0.55)' : 'rgba(253,186,116,0.85)';
-        ctx.beginPath(); ctx.ellipse(cx, cy, 170 * s, 16 * s, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(cx + 70 * s, cy - 14 * s, 110 * s, 12 * s, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        const sprite = savannaCloudSprites[c % 2];
+        if (sprite) {
+            ctx.drawImage(sprite, cx - 230 * s, cy - 45 * s, 560 * s, 90 * s);
+        }
     }
 
-    // 4. KAWANAN BURUNG TERBANG (formasi V di depan matahari)
+    // 4. KAWANAN BURUNG TERBANG
     ctx.save();
-    ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#7C2D12';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     {
         const flockX = wrapX(t * 55 - parallax * 0.05, CANVAS_W + 500, 250);
         for (let i = 0; i < 7; i++) {
@@ -1743,97 +2322,99 @@ const drawPalmTree = (px, py, scale, lean) => {
     }
     ctx.restore();
 
-    // 5. PEGUNUNGAN & BUKIT JAUH + AKASIA SILUET
-    ctx.save();
-    ctx.shadowColor = 'rgba(124,45,18,0.2)'; ctx.shadowBlur = 15; ctx.shadowOffsetY = -6;
-    ctx.fillStyle = 'rgba(234,88,12,0.55)';
-    ctx.beginPath();
-    ctx.moveTo(-500, 900); ctx.lineTo(-500, 700);
-    ctx.bezierCurveTo(100, 600 - parallax * 0.01, 300, 640, 600, 690);
-    ctx.bezierCurveTo(850, 730, 1000, 610, 1300, 660);
-    ctx.bezierCurveTo(1600, 710, 1800, 620, 2000, 680);
-    ctx.lineTo(2000, 900); ctx.fill();
+    // 5B. AKASIA KECIL DI KEJAUHAN
+    // [ADDED / OPTIMIZED] Cache sprite akasia kecil kejauhan
+    const distantAcaciaSprite = EnvironmentCache.getOrCreate('savanna_distant_acacia', () => {
+        const off = createSavannaOffscreen(90, 70);
+        const octx = off.getContext('2d');
+        octx.fillStyle = '#9A3412';
+        octx.fillRect(42, 24, 6, 42);
+        octx.beginPath();
+        octx.ellipse(45, 20, 36, 10, 0, 0, Math.PI * 2);
+        octx.fill();
+        return off;
+    });
 
-    ctx.fillStyle = 'rgba(194,65,12,0.65)';
-    ctx.beginPath();
-    ctx.moveTo(-500, 900); ctx.lineTo(-500, 760);
-    ctx.bezierCurveTo(200, 700, 500, 780, 900, 745);
-    ctx.bezierCurveTo(1300, 710, 1600, 790, 2000, 740);
-    ctx.lineTo(2000, 900); ctx.fill();
-
-    // akasia kecil di kejauhan
-    ctx.shadowColor = 'transparent';
-    ctx.fillStyle = '#9A3412';
-    for (let d = 0; d < 8; d++) {
-        const dx = wrapX(d * 260 + 80 - parallax * 0.12, CANVAS_W + 300, 150);
-        const dy = 762 - Math.abs(Math.sin(d * 1.7)) * 24;
-        ctx.fillRect(dx - 3, dy - 40, 6, 42);
-        ctx.beginPath(); ctx.ellipse(dx, dy - 44, 36, 10, 0, 0, Math.PI * 2); ctx.fill();
+    if (distantAcaciaSprite) {
+        for (let d = 0; d < 8; d++) {
+            const dx = wrapX(d * 260 + 80 - parallax * 0.12, CANVAS_W + 300, 150);
+            const dy = 762 - Math.abs(Math.sin(d * 1.7)) * 24;
+            ctx.drawImage(distantAcaciaSprite, dx - 45, dy - 64);
+        }
     }
-    ctx.restore();
-
-    // 6. TANAH BELAKANG (tempat pohon & hewan)
-    ctx.save();
-    ctx.shadowColor = 'rgba(124,45,18,0.3)'; ctx.shadowBlur = 15; ctx.shadowOffsetY = -8;
-    ctx.fillStyle = '#FACC15';
-    ctx.beginPath();
-    ctx.moveTo(-500, CANVAS_H + 500); ctx.lineTo(-500, 810);
-    ctx.quadraticCurveTo(400, 785, 900, 815);
-    ctx.quadraticCurveTo(1400, 845, 2000, 800);
-    ctx.lineTo(2000, CANVAS_H + 500); ctx.fill();
-    ctx.restore();
 
     // 7. POHON AKASIA (payung datar, batang bercabang)
+    // [ADDED / OPTIMIZED] Cache sprite pohon akasia tanpa shadowBlur tiap frame
+    const acaciaSprite = EnvironmentCache.getOrCreate('savanna_acacia_tree', () => {
+        const off = createSavannaOffscreen(420, 410);
+        const octx = off.getContext('2d');
+        const ox = 210, oy = 385;
+
+        octx.fillStyle = 'rgba(120,53,15,0.22)';
+        octx.beginPath();
+        octx.ellipse(ox + 30, oy + 8, 160, 20, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#713F12';
+        octx.beginPath();
+        octx.moveTo(ox - 24, oy);
+        octx.quadraticCurveTo(ox - 10, oy - 130, ox - 6, oy - 250);
+        octx.lineTo(ox + 14, oy - 250);
+        octx.quadraticCurveTo(ox + 20, oy - 130, ox + 28, oy);
+        octx.closePath();
+        octx.fill();
+
+        octx.beginPath();
+        octx.moveTo(ox - 6, oy - 200);
+        octx.quadraticCurveTo(ox - 60, oy - 250, ox - 100, oy - 290);
+        octx.lineTo(ox - 86, oy - 304);
+        octx.quadraticCurveTo(ox - 40, oy - 262, ox + 8, oy - 228);
+        octx.fill();
+
+        octx.beginPath();
+        octx.moveTo(ox + 10, oy - 210);
+        octx.quadraticCurveTo(ox + 70, oy - 260, ox + 115, oy - 300);
+        octx.lineTo(ox + 101, oy - 314);
+        octx.quadraticCurveTo(ox + 55, oy - 270, ox, oy - 238);
+        octx.fill();
+
+        octx.fillStyle = '#4D7C0F';
+        [[0, -300, 150, 36], [-95, -285, 80, 26], [100, -290, 85, 28]].forEach(([dx, dy, rx, ry]) => {
+            octx.beginPath();
+            octx.ellipse(ox + dx, oy + dy, rx, ry, 0, 0, Math.PI * 2);
+            octx.fill();
+        });
+
+        octx.fillStyle = '#65A30D';
+        [[0, -314, 135, 32], [-65, -328, 80, 24], [70, -330, 85, 26]].forEach(([dx, dy, rx, ry]) => {
+            octx.beginPath();
+            octx.ellipse(ox + dx, oy + dy, rx, ry, 0, 0, Math.PI * 2);
+            octx.fill();
+        });
+
+        octx.fillStyle = 'rgba(190,242,100,0.8)';
+        octx.beginPath();
+        octx.ellipse(ox - 10, oy - 340, 70, 10, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = 'rgba(251,146,60,0.4)';
+        octx.beginPath();
+        octx.ellipse(ox + 70, oy - 338, 70, 9, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        return { off, ox, oy };
+    });
+
     function drawAcacia(ax, baseY, s, ph) {
+        if (!acaciaSprite) return;
         const sway = Math.sin(t * 1.2 + ph) * 4;
         ctx.save();
-        ctx.translate(ax, baseY); ctx.scale(s, s);
-        // bayangan di tanah
-        ctx.fillStyle = 'rgba(120,53,15,0.22)';
-        ctx.beginPath(); ctx.ellipse(30, 8, 160, 20, 0, 0, Math.PI * 2); ctx.fill();
-
-        ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 12; ctx.shadowOffsetX = 8; ctx.shadowOffsetY = 10;
-        ctx.fillStyle = '#713F12';
-        // batang
-        ctx.beginPath();
-        ctx.moveTo(-24, 0);
-        ctx.quadraticCurveTo(-10, -130, -6 + sway * 0.2, -250);
-        ctx.lineTo(14 + sway * 0.2, -250);
-        ctx.quadraticCurveTo(20, -130, 28, 0);
-        ctx.closePath(); ctx.fill();
-        // cabang kiri
-        ctx.beginPath();
-        ctx.moveTo(-6, -200);
-        ctx.quadraticCurveTo(-60, -250, -100 + sway * 0.5, -290);
-        ctx.lineTo(-86 + sway * 0.5, -304);
-        ctx.quadraticCurveTo(-40, -262, 8, -228);
-        ctx.fill();
-        // cabang kanan
-        ctx.beginPath();
-        ctx.moveTo(10, -210);
-        ctx.quadraticCurveTo(70, -260, 115 + sway * 0.5, -300);
-        ctx.lineTo(101 + sway * 0.5, -314);
-        ctx.quadraticCurveTo(55, -270, 0, -238);
-        ctx.fill();
-
-        // tajuk payung belakang (gelap)
-        ctx.fillStyle = '#4D7C0F';
-        [[0, -300, 150, 36], [-95, -285, 80, 26], [100, -290, 85, 28]].forEach(([dx, dy, rx, ry]) => {
-            ctx.beginPath(); ctx.ellipse(dx + sway, dy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-        });
-        // tajuk depan (terang)
-        ctx.fillStyle = '#65A30D';
-        [[0, -314, 135, 32], [-65, -328, 80, 24], [70, -330, 85, 26]].forEach(([dx, dy, rx, ry]) => {
-            ctx.beginPath(); ctx.ellipse(dx + sway, dy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-        });
-        ctx.shadowColor = 'transparent';
-        // sorot daun + cahaya senja dari kanan
-        ctx.fillStyle = 'rgba(190,242,100,0.8)';
-        ctx.beginPath(); ctx.ellipse(-10 + sway, -340, 70, 10, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(251,146,60,0.4)';
-        ctx.beginPath(); ctx.ellipse(70 + sway, -338, 70, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.translate(ax + sway * 0.5 * s, baseY);
+        ctx.scale(s, s);
+        ctx.drawImage(acaciaSprite.off, -acaciaSprite.ox, -acaciaSprite.oy);
         ctx.restore();
     }
+
     {
         const span = Math.ceil((CANVAS_W + 500) / 480) * 480;
         for (let tr = 0; tr < span / 480; tr++) {
@@ -1842,207 +2423,352 @@ const drawPalmTree = (px, py, scale, lean) => {
         }
     }
 
-    // 8. HEWAN: JERAPAH, ZEBRA, GAJAH (menghadap kanan, kaki mengayun)
+    // 8. HEWAN: JERAPAH, ZEBRA, GAJAH
+    // [ADDED / OPTIMIZED] Cache tubuh jerapah agar kaki dan ekor saja yang beranimasi
+    const giraffeBodySprite = EnvironmentCache.getOrCreate('savanna_giraffe_body', () => {
+        const off = createSavannaOffscreen(260, 460);
+        const octx = off.getContext('2d');
+        const gx = 100, gy = 435;
+
+        octx.fillStyle = 'rgba(120,53,15,0.25)';
+        octx.beginPath();
+        octx.ellipse(gx, gy + 8, 105, 16, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#FBBF24';
+        octx.beginPath();
+        octx.ellipse(gx, gy - 190, 78, 46, 0, 0, Math.PI * 2);
+        octx.beginPath();
+        octx.moveTo(gx + 35, gy - 230);
+        octx.lineTo(gx + 90, gy - 402);
+        octx.lineTo(gx + 124, gy - 388);
+        octx.lineTo(gx + 86, gy - 205);
+        octx.closePath();
+        octx.fill();
+
+        octx.fillStyle = '#B45309';
+        [[-40, -200, 13], [10, -215, 15], [35, -180, 11], [-10, -168, 10], [-58, -172, 9],
+         [52, -300, 11], [72, -350, 9], [62, -258, 10], [88, -382, 7]].forEach(([px, py, r]) => {
+            octx.beginPath();
+            octx.arc(gx + px, gy + py, r, 0, Math.PI * 2);
+            octx.fill();
+        });
+
+        octx.save();
+        octx.translate(gx + 120, gy - 402);
+        octx.rotate(0.35);
+        octx.fillStyle = '#FBBF24';
+        octx.beginPath();
+        octx.ellipse(0, 0, 34, 21, 0, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = '#FDE68A';
+        octx.beginPath();
+        octx.ellipse(28, 4, 17, 14, 0, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = '#78350F';
+        octx.beginPath();
+        octx.arc(38, 0, 3, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = '#FBBF24';
+        octx.beginPath();
+        octx.ellipse(-20, -12, 7, 14, -0.6, 0, Math.PI * 2);
+        octx.fill();
+        octx.strokeStyle = '#B45309';
+        octx.lineWidth = 5;
+        octx.lineCap = 'round';
+        octx.beginPath();
+        octx.moveTo(-6, -18);
+        octx.lineTo(-10, -38);
+        octx.moveTo(8, -19);
+        octx.lineTo(8, -40);
+        octx.stroke();
+        octx.fillStyle = '#78350F';
+        octx.beginPath();
+        octx.arc(-10, -40, 6, 0, Math.PI * 2);
+        octx.arc(8, -42, 6, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = '#FFFFFF';
+        octx.beginPath();
+        octx.arc(8, -6, 7, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = '#1F2937';
+        octx.beginPath();
+        octx.arc(10, -6, 3.5, 0, Math.PI * 2);
+        octx.fill();
+        octx.strokeStyle = '#78350F';
+        octx.lineWidth = 2.5;
+        octx.beginPath();
+        octx.arc(26, 8, 8, 0.1 * Math.PI, 0.7 * Math.PI);
+        octx.stroke();
+        octx.restore();
+
+        return { off, gx, gy };
+    });
+
     function drawGiraffe(gx, gy, s, ph) {
         const sw0 = t * 3 + ph;
         ctx.save();
-        ctx.translate(gx, gy); ctx.scale(s, s);
-        ctx.fillStyle = 'rgba(120,53,15,0.25)';
-        ctx.beginPath(); ctx.ellipse(0, 8, 105, 16, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 10; ctx.shadowOffsetX = 6; ctx.shadowOffsetY = 6;
+        ctx.translate(gx, gy);
+        ctx.scale(s, s);
 
-        // kaki
-        ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 16; ctx.lineCap = 'round';
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 16;
+        ctx.lineCap = 'round';
         [[-52, 0], [-30, Math.PI], [36, Math.PI], [58, 0]].forEach(([lx, off]) => {
             const sw = Math.sin(sw0 + off) * 12;
-            ctx.beginPath(); ctx.moveTo(lx, -160); ctx.lineTo(lx + sw, -12); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(lx, -160);
+            ctx.lineTo(lx + sw, -12);
+            ctx.stroke();
         });
-        // ekor
+
         ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(-72, -200);
-        ctx.quadraticCurveTo(-98, -170 + Math.sin(sw0 * 1.5) * 8, -94, -122); ctx.stroke();
-        // badan
-        ctx.fillStyle = '#FBBF24';
-        ctx.beginPath(); ctx.ellipse(0, -190, 78, 46, 0, 0, Math.PI * 2); ctx.fill();
-        // leher
         ctx.beginPath();
-        ctx.moveTo(35, -230); ctx.lineTo(90, -402); ctx.lineTo(124, -388); ctx.lineTo(86, -205);
-        ctx.closePath(); ctx.fill();
-        ctx.shadowColor = 'transparent';
-        // kuku kaki & ujung ekor
+        ctx.moveTo(-72, -200);
+        ctx.quadraticCurveTo(-98, -170 + Math.sin(sw0 * 1.5) * 8, -94, -122);
+        ctx.stroke();
+
         ctx.fillStyle = '#78350F';
         [[-52, 0], [-30, Math.PI], [36, Math.PI], [58, 0]].forEach(([lx, off]) => {
             const sw = Math.sin(sw0 + off) * 12;
-            ctx.beginPath(); ctx.arc(lx + sw, -10, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath();
+            ctx.arc(lx + sw, -10, 9, 0, Math.PI * 2);
+            ctx.fill();
         });
-        ctx.beginPath(); ctx.arc(-94, -118, 8, 0, Math.PI * 2); ctx.fill();
-        // bercak
-        ctx.fillStyle = '#B45309';
-        [[-40, -200, 13], [10, -215, 15], [35, -180, 11], [-10, -168, 10], [-58, -172, 9],
-         [52, -300, 11], [72, -350, 9], [62, -258, 10], [88, -382, 7]].forEach(([px, py, r]) => {
-            ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
-        });
-        // kepala
-        ctx.save();
-        ctx.translate(120, -402); ctx.rotate(0.35);
-        ctx.fillStyle = '#FBBF24';
-        ctx.beginPath(); ctx.ellipse(0, 0, 34, 21, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#FDE68A';
-        ctx.beginPath(); ctx.ellipse(28, 4, 17, 14, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#78350F';
-        ctx.beginPath(); ctx.arc(38, 0, 3, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#FBBF24';
-        ctx.beginPath(); ctx.ellipse(-20, -12, 7, 14, -0.6, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#B45309'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(-10, -38); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(8, -19); ctx.lineTo(8, -40); ctx.stroke();
-        ctx.fillStyle = '#78350F';
-        ctx.beginPath(); ctx.arc(-10, -40, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(8, -42, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(8, -6, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#1F2937';
-        ctx.beginPath(); ctx.arc(10, -6, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#78350F'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(26, 8, 8, 0.1 * Math.PI, 0.7 * Math.PI); ctx.stroke();
-        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(-94, -118, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (giraffeBodySprite) {
+            ctx.drawImage(giraffeBodySprite.off, -giraffeBodySprite.gx, -giraffeBodySprite.gy);
+        }
         ctx.restore();
     }
+
+    // [ADDED / OPTIMIZED] Cache tubuh zebra agar kaki dan ekor saja yang beranimasi
+    const zebraBodySprite = EnvironmentCache.getOrCreate('savanna_zebra_body', () => {
+        const off = createSavannaOffscreen(220, 230);
+        const octx = off.getContext('2d');
+        const zx = 85, zy = 210;
+
+        octx.fillStyle = 'rgba(120,53,15,0.25)';
+        octx.beginPath();
+        octx.ellipse(zx, zy + 6, 82, 12, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.save();
+        octx.beginPath();
+        octx.ellipse(zx, zy - 105, 62, 34, 0, 0, Math.PI * 2);
+        octx.clip();
+        octx.fillStyle = '#FFFFFF';
+        octx.fillRect(zx - 70, zy - 145, 140, 80);
+        octx.fillStyle = '#1F2937';
+        for (let k = -3; k <= 3; k++) {
+            octx.beginPath();
+            octx.moveTo(zx + k * 17 - 5, zy - 145);
+            octx.lineTo(zx + k * 17 + 5, zy - 145);
+            octx.lineTo(zx + k * 17 + 2, zy - 65);
+            octx.lineTo(zx + k * 17 - 10, zy - 65);
+            octx.fill();
+        }
+        octx.restore();
+
+        octx.save();
+        octx.beginPath();
+        octx.moveTo(zx + 35, zy - 122);
+        octx.lineTo(zx + 62, zy - 180);
+        octx.lineTo(zx + 90, zy - 168);
+        octx.lineTo(zx + 60, zy - 100);
+        octx.closePath();
+        octx.clip();
+        octx.fillStyle = '#FFFFFF';
+        octx.fillRect(zx + 30, zy - 185, 70, 90);
+        octx.fillStyle = '#1F2937';
+        for (let k = 0; k < 4; k++) {
+            octx.beginPath();
+            octx.moveTo(zx + 34 + k * 12, zy - 105 - k * 14);
+            octx.lineTo(zx + 66 + k * 12, zy - 118 - k * 14);
+            octx.lineTo(zx + 66 + k * 12, zy - 110 - k * 14);
+            octx.lineTo(zx + 34 + k * 12, zy - 97 - k * 14);
+            octx.fill();
+        }
+        octx.restore();
+
+        octx.fillStyle = '#1F2937';
+        for (let k = 0; k < 5; k++) {
+            octx.beginPath();
+            octx.moveTo(zx + 36 + k * 6, zy - 124 - k * 12);
+            octx.lineTo(zx + 28 + k * 6, zy - 122 - k * 12);
+            octx.lineTo(zx + 40 + k * 6, zy - 134 - k * 12);
+            octx.fill();
+        }
+
+        octx.save();
+        octx.translate(zx + 90, zy - 172);
+        octx.rotate(0.4);
+        octx.fillStyle = '#FFFFFF';
+        octx.beginPath();
+        octx.ellipse(0, 0, 28, 16, 0, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = '#374151';
+        octx.beginPath();
+        octx.ellipse(22, 4, 14, 11, 0, 0, Math.PI * 2);
+        octx.beginPath();
+        octx.moveTo(-12, -10);
+        octx.lineTo(-18, -30);
+        octx.lineTo(-2, -14);
+        octx.fill();
+        octx.fillStyle = '#FFFFFF';
+        octx.beginPath();
+        octx.arc(6, -5, 5, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = '#1F2937';
+        octx.beginPath();
+        octx.arc(7, -5, 2.8, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillRect(-6, -14, 4, 12);
+        octx.restore();
+
+        return { off, zx, zy };
+    });
 
     function drawZebra(zx, zy, s, ph) {
         const sw0 = t * 4 + ph;
         ctx.save();
-        ctx.translate(zx, zy); ctx.scale(s, s);
-        ctx.fillStyle = 'rgba(120,53,15,0.25)';
-        ctx.beginPath(); ctx.ellipse(0, 6, 82, 12, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetX = 5; ctx.shadowOffsetY = 5;
+        ctx.translate(zx, zy);
+        ctx.scale(s, s);
 
-        // kaki bergaris
         const legs = [[-40, 0], [-22, Math.PI], [32, Math.PI], [50, 0]];
-        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 12;
+        ctx.lineCap = 'round';
         legs.forEach(([lx, off]) => {
             const sw = Math.sin(sw0 + off) * 10;
-            ctx.beginPath(); ctx.moveTo(lx, -80); ctx.lineTo(lx + sw, -10); ctx.stroke();
-        });
-        ctx.shadowColor = 'transparent';
-        ctx.strokeStyle = '#1F2937'; ctx.lineWidth = 13;
-        legs.forEach(([lx, off]) => {
-            const sw = Math.sin(sw0 + off) * 10;
-            ctx.beginPath(); ctx.moveTo(lx + sw * 0.55, -45); ctx.lineTo(lx + sw * 0.6, -39); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(lx + sw * 0.9, -18); ctx.lineTo(lx + sw, -8); ctx.stroke();
-        });
-        // ekor
-        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(-60, -120);
-        ctx.quadraticCurveTo(-80, -100 + Math.sin(sw0 * 1.5) * 6, -76, -72); ctx.stroke();
-        ctx.fillStyle = '#1F2937';
-        ctx.beginPath(); ctx.arc(-76, -68, 7, 0, Math.PI * 2); ctx.fill();
-
-        // badan putih + belang (clip)
-        ctx.save();
-        ctx.beginPath(); ctx.ellipse(0, -105, 62, 34, 0, 0, Math.PI * 2); ctx.clip();
-        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-70, -145, 140, 80);
-        ctx.fillStyle = '#1F2937';
-        for (let k = -3; k <= 3; k++) {
             ctx.beginPath();
-            ctx.moveTo(k * 17 - 5, -145); ctx.lineTo(k * 17 + 5, -145);
-            ctx.lineTo(k * 17 + 2, -65); ctx.lineTo(k * 17 - 10, -65);
-            ctx.fill();
-        }
-        ctx.restore();
+            ctx.moveTo(lx, -80);
+            ctx.lineTo(lx + sw, -10);
+            ctx.stroke();
+        });
 
-        // leher (clip belang)
-        ctx.save();
+        ctx.strokeStyle = '#1F2937';
+        ctx.lineWidth = 13;
+        legs.forEach(([lx, off]) => {
+            const sw = Math.sin(sw0 + off) * 10;
+            ctx.beginPath();
+            ctx.moveTo(lx + sw * 0.55, -45);
+            ctx.lineTo(lx + sw * 0.6, -39);
+            ctx.moveTo(lx + sw * 0.9, -18);
+            ctx.lineTo(lx + sw, -8);
+            ctx.stroke();
+        });
+
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.moveTo(35, -122); ctx.lineTo(62, -180); ctx.lineTo(90, -168); ctx.lineTo(60, -100);
-        ctx.closePath(); ctx.clip();
-        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(30, -185, 70, 90);
+        ctx.moveTo(-60, -120);
+        ctx.quadraticCurveTo(-80, -100 + Math.sin(sw0 * 1.5) * 6, -76, -72);
+        ctx.stroke();
         ctx.fillStyle = '#1F2937';
-        for (let k = 0; k < 4; k++) {
-            ctx.beginPath();
-            ctx.moveTo(34 + k * 12, -105 - k * 14); ctx.lineTo(66 + k * 12, -118 - k * 14);
-            ctx.lineTo(66 + k * 12, -110 - k * 14); ctx.lineTo(34 + k * 12, -97 - k * 14);
-            ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-76, -68, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (zebraBodySprite) {
+            ctx.drawImage(zebraBodySprite.off, -zebraBodySprite.zx, -zebraBodySprite.zy);
         }
-        ctx.restore();
-        // surai
-        ctx.fillStyle = '#1F2937';
-        for (let k = 0; k < 5; k++) {
-            ctx.beginPath();
-            ctx.moveTo(36 + k * 6, -124 - k * 12);
-            ctx.lineTo(28 + k * 6, -122 - k * 12);
-            ctx.lineTo(40 + k * 6, -134 - k * 12);
-            ctx.fill();
-        }
-        // kepala
-        ctx.save();
-        ctx.translate(90, -172); ctx.rotate(0.4);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.ellipse(0, 0, 28, 16, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#374151';
-        ctx.beginPath(); ctx.ellipse(22, 4, 14, 11, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(-12, -10); ctx.lineTo(-18, -30); ctx.lineTo(-2, -14); ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(6, -5, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#1F2937';
-        ctx.beginPath(); ctx.arc(7, -5, 2.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(-6, -14, 4, 12);
-        ctx.restore();
         ctx.restore();
     }
+
+    // [ADDED / OPTIMIZED] Cache tubuh gajah agar kaki, ekor, dan belalai saja yang beranimasi
+    const elephantBodySprite = EnvironmentCache.getOrCreate('savanna_elephant_body', () => {
+        const off = createSavannaOffscreen(350, 280);
+        const octx = off.getContext('2d');
+        const ex = 140, ey = 260;
+
+        octx.fillStyle = 'rgba(120,53,15,0.28)';
+        octx.beginPath();
+        octx.ellipse(ex + 10, ey + 8, 165, 20, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#9CA3AF';
+        octx.beginPath();
+        octx.ellipse(ex, ey - 160, 112, 82, 0, 0, Math.PI * 2);
+        octx.arc(ex + 112, ey - 185, 60, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.strokeStyle = '#FEF3C7';
+        octx.lineWidth = 9;
+        octx.beginPath();
+        octx.moveTo(ex + 150, ey - 148);
+        octx.quadraticCurveTo(ex + 188, ey - 138, ex + 196, ey - 168);
+        octx.stroke();
+
+        octx.fillStyle = '#6B7280';
+        octx.beginPath();
+        octx.ellipse(ex + 78, ey - 195, 42, 60, 0.1, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = 'rgba(251,207,232,0.65)';
+        octx.beginPath();
+        octx.ellipse(ex + 80, ey - 192, 26, 42, 0.1, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#FFFFFF';
+        octx.beginPath();
+        octx.arc(ex + 140, ey - 205, 9, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = '#1F2937';
+        octx.beginPath();
+        octx.arc(ex + 142, ey - 205, 4.5, 0, Math.PI * 2);
+        octx.fill();
+        octx.fillStyle = 'rgba(251,113,133,0.5)';
+        octx.beginPath();
+        octx.arc(ex + 135, ey - 172, 10, 0, Math.PI * 2);
+        octx.fill();
+        octx.strokeStyle = '#4B5563';
+        octx.lineWidth = 3;
+        octx.beginPath();
+        octx.arc(ex + 150, ey - 168, 10, 0.1 * Math.PI, 0.6 * Math.PI);
+        octx.stroke();
+
+        return { off, ex, ey };
+    });
 
     function drawElephant(ex, ey, s, ph) {
         const sw0 = t * 2.2 + ph;
         ctx.save();
-        ctx.translate(ex, ey); ctx.scale(s, s);
-        ctx.fillStyle = 'rgba(120,53,15,0.28)';
-        ctx.beginPath(); ctx.ellipse(10, 8, 165, 20, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 12; ctx.shadowOffsetX = 7; ctx.shadowOffsetY = 7;
+        ctx.translate(ex, ey);
+        ctx.scale(s, s);
 
-        // kaki tebal
+        if (elephantBodySprite) {
+            ctx.drawImage(elephantBodySprite.off, -elephantBodySprite.ex, -elephantBodySprite.ey);
+        }
+
         ctx.fillStyle = '#9CA3AF';
         const legs = [[-72, 0], [-36, Math.PI], [46, Math.PI], [82, 0]];
         legs.forEach(([lx, off]) => {
             const sw = Math.sin(sw0 + off) * 8;
             ctx.fillRect(lx - 21 + sw, -115, 42, 108);
         });
-        // ekor
-        ctx.strokeStyle = '#9CA3AF'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-102, -172);
-        ctx.quadraticCurveTo(-130, -140 + Math.sin(sw0 * 1.5) * 10, -124, -96); ctx.stroke();
-        // badan
-        ctx.beginPath(); ctx.ellipse(0, -160, 112, 82, 0, 0, Math.PI * 2); ctx.fill();
-        // kepala
-        ctx.beginPath(); ctx.arc(112, -185, 60, 0, Math.PI * 2); ctx.fill();
-        // belalai (melambai)
+
+        ctx.strokeStyle = '#9CA3AF';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-102, -172);
+        ctx.quadraticCurveTo(-130, -140 + Math.sin(sw0 * 1.5) * 10, -124, -96);
         ctx.lineWidth = 34;
-        ctx.beginPath(); ctx.moveTo(158, -172);
+        ctx.moveTo(158, -172);
         ctx.bezierCurveTo(196, -150, 192, -92 + Math.sin(sw0) * 10, 170, -58 + Math.sin(sw0) * 14);
         ctx.stroke();
-        ctx.shadowColor = 'transparent';
-        // kuku kaki
+
         ctx.fillStyle = '#E5E7EB';
         legs.forEach(([lx, off]) => {
             const sw = Math.sin(sw0 + off) * 8;
-            ctx.beginPath(); ctx.ellipse(lx + sw, -9, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(lx + sw, -9, 16, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
         });
-        // gading
-        ctx.strokeStyle = '#FEF3C7'; ctx.lineWidth = 9;
-        ctx.beginPath(); ctx.moveTo(150, -148); ctx.quadraticCurveTo(188, -138, 196, -168); ctx.stroke();
-        // telinga besar
-        ctx.fillStyle = '#6B7280';
-        ctx.beginPath(); ctx.ellipse(78, -195, 42, 60, 0.1, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(251,207,232,0.65)';
-        ctx.beginPath(); ctx.ellipse(80, -192, 26, 42, 0.1, 0, Math.PI * 2); ctx.fill();
-        // mata, pipi, senyum
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath(); ctx.arc(140, -205, 9, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#1F2937';
-        ctx.beginPath(); ctx.arc(142, -205, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(251,113,133,0.5)';
-        ctx.beginPath(); ctx.arc(135, -172, 10, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#4B5563'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(150, -168, 10, 0.1 * Math.PI, 0.6 * Math.PI); ctx.stroke();
+
         ctx.restore();
     }
 
@@ -2056,20 +2782,23 @@ const drawPalmTree = (px, py, scale, lean) => {
 
     // 9. TANAH DEPAN
     ctx.save();
-    ctx.shadowColor = 'rgba(124,45,18,0.4)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = -12;
     ctx.fillStyle = '#EAB308';
     ctx.beginPath();
-    ctx.moveTo(-500, CANVAS_H + 500); ctx.lineTo(-500, 960);
+    ctx.moveTo(-500, CANVAS_H + 500);
+    ctx.lineTo(-500, 960);
     ctx.quadraticCurveTo(400, 930 + Math.sin(t * 1.2) * 3, 900, 965);
     ctx.quadraticCurveTo(1450, 1000 + Math.cos(t * 1.2) * 3, 2000, 950);
-    ctx.lineTo(2000, CANVAS_H + 500); ctx.fill();
+    ctx.lineTo(2000, CANVAS_H + 500);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
 
-    // 10. RUMPUT BERAYUN (3 lapis, posisi di-wrap agar tidak habis saat parallax naik)
+    // 10. RUMPUT BERAYUN
     {
         const gSpan = Math.ceil((CANVAS_W + 300) / 70) * 70;
-        // lapis tengah: helai melengkung (gaya asli)
-        ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.strokeStyle = '#CA8A04';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
         for (let i = 0; i < gSpan / 70; i++) {
             const gr = wrapX(i * 70 - parallax * 0.6, gSpan, 150);
             const sway = Math.sin(t * 3 + gr * 0.02) * 14;
@@ -2078,9 +2807,7 @@ const drawPalmTree = (px, py, scale, lean) => {
             ctx.quadraticCurveTo(gr + sway, 945, gr + sway * 1.4, 925);
             ctx.stroke();
         }
-        // lapis tuft: segitiga kertas
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.2)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 3;
+
         for (let i = 0; i < 40; i++) {
             const gx = wrapX(i * 52 - parallax * 0.85, CANVAS_W + 120, 60);
             const gy = 990 + (i % 3) * 20;
@@ -2091,46 +2818,76 @@ const drawPalmTree = (px, py, scale, lean) => {
                 ctx.moveTo(gx + b * 14 - 6, gy + 8);
                 ctx.lineTo(gx + b * 14 + sw * (1 + Math.abs(b) * 0.3), gy - 36 + Math.abs(b) * 10);
                 ctx.lineTo(gx + b * 14 + 6, gy + 8);
-                ctx.closePath(); ctx.fill();
+                ctx.closePath();
+                ctx.fill();
             }
         }
-        ctx.restore();
     }
 
     // 11. BATU & SARANG RAYAP
+    // [ADDED / OPTIMIZED] Cache sprite batu dan sarang rayap tanpa shadowBlur tiap frame
+    const rockSprite = EnvironmentCache.getOrCreate('savanna_rock', () => {
+        const off = createSavannaOffscreen(120, 75);
+        const octx = off.getContext('2d');
+        const rx = 60, ry = 62;
+
+        octx.fillStyle = '#A16207';
+        octx.beginPath();
+        octx.moveTo(rx - 50, ry);
+        octx.quadraticCurveTo(rx - 45, ry - 45, rx - 10, ry - 50);
+        octx.quadraticCurveTo(rx + 35, ry - 55, rx + 50, ry);
+        octx.closePath();
+        octx.fill();
+
+        octx.fillStyle = '#CA8A04';
+        octx.beginPath();
+        octx.moveTo(rx - 34, ry - 8);
+        octx.quadraticCurveTo(rx - 30, ry - 36, rx - 6, ry - 40);
+        octx.quadraticCurveTo(rx - 14, ry - 20, rx - 34, ry - 8);
+        octx.fill();
+
+        return { off, rx, ry };
+    });
+
+    const termiteSprite = EnvironmentCache.getOrCreate('savanna_termite_mound', () => {
+        const off = createSavannaOffscreen(110, 145);
+        const octx = off.getContext('2d');
+        const mx = 55, my = 132;
+
+        octx.fillStyle = '#B45309';
+        octx.beginPath();
+        octx.moveTo(mx - 45, my);
+        octx.quadraticCurveTo(mx - 30, my - 60, mx - 12, my - 110);
+        octx.quadraticCurveTo(mx, my - 125, mx + 12, my - 110);
+        octx.quadraticCurveTo(mx + 30, my - 60, mx + 45, my);
+        octx.closePath();
+        octx.fill();
+
+        octx.fillStyle = '#92400E';
+        octx.beginPath();
+        octx.ellipse(mx, my - 40, 9, 14, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#D97706';
+        octx.beginPath();
+        octx.moveTo(mx - 8, my - 105);
+        octx.quadraticCurveTo(mx - 24, my - 60, mx - 34, my - 20);
+        octx.quadraticCurveTo(mx - 18, my - 60, mx - 4, my - 100);
+        octx.fill();
+
+        return { off, mx, my };
+    });
+
     function drawRock(rx, ry, s) {
-        ctx.save();
-        ctx.translate(rx, ry); ctx.scale(s, s);
-        ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 6;
-        ctx.fillStyle = '#A16207';
-        ctx.beginPath();
-        ctx.moveTo(-50, 0); ctx.quadraticCurveTo(-45, -45, -10, -50);
-        ctx.quadraticCurveTo(35, -55, 50, 0); ctx.closePath(); ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.fillStyle = '#CA8A04';
-        ctx.beginPath();
-        ctx.moveTo(-34, -8); ctx.quadraticCurveTo(-30, -36, -6, -40);
-        ctx.quadraticCurveTo(-14, -20, -34, -8); ctx.fill();
-        ctx.restore();
+        if (!rockSprite) return;
+        ctx.drawImage(rockSprite.off, rx - rockSprite.rx * s, ry - rockSprite.ry * s, 120 * s, 75 * s);
     }
+
     function drawTermiteMound(mx, my, s) {
-        ctx.save();
-        ctx.translate(mx, my); ctx.scale(s, s);
-        ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 6;
-        ctx.fillStyle = '#B45309';
-        ctx.beginPath();
-        ctx.moveTo(-45, 0); ctx.quadraticCurveTo(-30, -60, -12, -110);
-        ctx.quadraticCurveTo(0, -125, 12, -110);
-        ctx.quadraticCurveTo(30, -60, 45, 0); ctx.closePath(); ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.fillStyle = '#92400E';
-        ctx.beginPath(); ctx.ellipse(0, -40, 9, 14, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#D97706';
-        ctx.beginPath();
-        ctx.moveTo(-8, -105); ctx.quadraticCurveTo(-24, -60, -34, -20);
-        ctx.quadraticCurveTo(-18, -60, -4, -100); ctx.fill();
-        ctx.restore();
+        if (!termiteSprite) return;
+        ctx.drawImage(termiteSprite.off, mx - termiteSprite.mx * s, my - termiteSprite.my * s, 110 * s, 145 * s);
     }
+
     {
         const rw = CANVAS_W + 400;
         drawRock(wrapX(420 - parallax * 0.85, rw, 200), 1010, 1.0);
@@ -2138,51 +2895,54 @@ const drawPalmTree = (px, py, scale, lean) => {
         drawRock(wrapX(1650 - parallax * 0.85, rw, 200), 1030, 0.7);
     }
 
-    // 12. RUMPUT TINGGI PEMBINGKAI DI BAWAH (dengan bulir)
+    // 12. RUMPUT TINGGI PEMBINGKAI DI BAWAH
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+    ctx.lineCap = 'round';
     for (let i = 0; i < 36; i++) {
         const gx = wrapX(i * 58 - parallax * 1.1, CANVAS_W + 120, 60);
         const h = 90 + (i % 4) * 25;
         const sw = Math.sin(t * 2.2 + i * 0.7) * 14;
         ctx.strokeStyle = i % 2 === 0 ? '#A16207' : '#854D0E';
-        ctx.lineWidth = 7; ctx.lineCap = 'round';
+        ctx.lineWidth = 7;
         ctx.beginPath();
         ctx.moveTo(gx, CANVAS_H + 10);
         ctx.quadraticCurveTo(gx + sw * 0.5, CANVAS_H - h * 0.5, gx + sw, CANVAS_H - h);
         ctx.stroke();
+
         ctx.fillStyle = '#FDE68A';
-        ctx.beginPath(); ctx.ellipse(gx + sw, CANVAS_H - h - 8, 5, 12, sw * 0.03, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(gx + sw, CANVAS_H - h - 8, 5, 12, sw * 0.03, 0, Math.PI * 2);
+        ctx.fill();
     }
     ctx.restore();
 
     // 13. SERBUK DEBU EMAS MELAYANG
-    for (let k = 0; k < 35; k++) {
-        const kx = wrapX(k * 113 + Math.sin(t * 0.8 + k) * 50 - parallax * 0.2, CANVAS_W + 200, 100);
-        const ky = 1000 - ((k * 61 + t * 28) % 800);
-        ctx.save();
-        ctx.globalAlpha = 0.25 + Math.abs(Math.sin(t * 2 + k)) * 0.4;
-        ctx.shadowColor = '#FDE68A'; ctx.shadowBlur = 10;
-        ctx.fillStyle = '#FEF3C7';
-        ctx.beginPath(); ctx.arc(kx, ky, 2.5 + (k % 3), 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-    }
+    // [ADDED / OPTIMIZED] Cache 1 sprite debu emas agar tidak shadowBlur 35x tiap frame
+    const dustSprite = EnvironmentCache.getOrCreate('savanna_dust_particle', () => {
+        const off = createSavannaOffscreen(32, 32);
+        const octx = off.getContext('2d');
+        const grad = octx.createRadialGradient(16, 16, 1, 16, 16, 14);
+        grad.addColorStop(0, '#FEF3C7');
+        grad.addColorStop(0.5, 'rgba(253, 230, 138, 0.55)');
+        grad.addColorStop(1, 'rgba(253, 230, 138, 0)');
+        octx.fillStyle = grad;
+        octx.beginPath();
+        octx.arc(16, 16, 14, 0, Math.PI * 2);
+        octx.fill();
+        return off;
+    });
 
-    // 14. CAHAYA SENJA HANGAT + VINYET
-    {
-        ctx.save();
-        const wg = ctx.createRadialGradient(sunX, sunY, 100, sunX, sunY, CANVAS_H * 1.3);
-        wg.addColorStop(0, 'rgba(253,186,116,0.22)');
-        wg.addColorStop(1, 'rgba(253,186,116,0)');
-        ctx.fillStyle = wg;
-        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-        const vg = ctx.createRadialGradient(CANVAS_W / 2, CANVAS_H / 2, CANVAS_H * 0.55,
-                                            CANVAS_W / 2, CANVAS_H / 2, CANVAS_H * 1.05);
-        vg.addColorStop(0, 'rgba(0,0,0,0)');
-        vg.addColorStop(1, 'rgba(124,45,18,0.35)');
-        ctx.fillStyle = vg;
-        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-        ctx.restore();
+    if (dustSprite) {
+        for (let k = 0; k < 35; k++) {
+            const kx = wrapX(k * 113 + Math.sin(t * 0.8 + k) * 50 - parallax * 0.2, CANVAS_W + 200, 100);
+            const ky = 1000 - ((k * 61 + t * 28) % 800);
+            const r = 2.5 + (k % 3);
+            const sz = r * 5;
+            ctx.save();
+            ctx.globalAlpha = 0.25 + Math.abs(Math.sin(t * 2 + k)) * 0.4;
+            ctx.drawImage(dustSprite, kx - sz / 2, ky - sz / 2, sz, sz);
+            ctx.restore();
+        }
     }
                 } else if (sceneName === 'cloud_peak') {
                     // 15. Puncak Awan (Langit Biru Cerah & Awan Melayang Empuk)
@@ -3258,60 +4018,182 @@ for (let c = 0; c < 3; c++) {
         }
     }
 
-            } else if (sceneName === 'sunflower_field') {
-    // 23. Padang Bunga Matahari (Bunga Matahari Cerah Bergoyang)
+           } else if (sceneName === 'sunflower_field') {
+    // =====================================================================
+    // 23. Padang Bunga Matahari (Bunga Matahari Cerah Bergoyang - Optimized)
+    // =====================================================================
     const wrap = (v, w) => ((v % w) + w) % w;
+    const safePulse = (typeof pulse === 'number') ? pulse : 0;
 
-    const g = ctx.createLinearGradient(0, 0, 0, 810);
-    g.addColorStop(0, '#38BDF8');
-    g.addColorStop(0.7, '#BAE6FD');
-    g.addColorStop(1, '#FEF9C3');
-    ctx.fillStyle = g;
-    ctx.fillRect(-500, -500, CANVAS_W + 1000, 1310);
+    // [ADDED / OPTIMIZED] Helper offscreen canvas untuk cache layer & sprite bunga matahari
+    const createSunflowerOffscreen = (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.ceil(w));
+        c.height = Math.max(1, Math.ceil(h));
+        return c;
+    };
 
-    // Matahari bersinar
-    const sunX = 300 - parallax * 0.05;
-    const sg = ctx.createRadialGradient(sunX, 140, 20, sunX, 140, 260);
-    sg.addColorStop(0, 'rgba(254,240,138,0.8)');
-    sg.addColorStop(1, 'rgba(254,240,138,0)');
-    ctx.fillStyle = sg;
-    ctx.fillRect(sunX - 260, -120, 520, 520);
-    ctx.fillStyle = '#FDE047';
-    ctx.beginPath(); ctx.arc(sunX, 140, 60, 0, Math.PI * 2); ctx.fill();
+    // [ADDED / OPTIMIZED] Cache 1: Langit + 2 lapis bukit jauh + tanah rumput
+    const pHill1 = Math.round(parallax * 0.1);
+    const pHill2 = Math.round(parallax * 0.2);
+    const sunflowerBgLayer = EnvironmentCache.getOrCreate(
+        `sunflower_bg_${CANVAS_W}_${CANVAS_H}_${pHill1}_${pHill2}`,
+        () => {
+            const off = createSunflowerOffscreen(CANVAS_W + 1000, 1160);
+            const octx = off.getContext('2d');
+            octx.translate(500, 0);
 
-    // Awan
-    for (let c = 0; c < 4; c++) {
-        const cx = wrap(c * 520 + t * 12 - parallax * 0.15, CANVAS_W + 600) - 300;
-        const cy = 100 + (c % 2) * 80;
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
-        [[0,0,46],[46,-10,38],[-46,-4,34],[84,6,28]].forEach(([dx, dy, r]) => {
-            ctx.beginPath(); ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2); ctx.fill();
+            const g = octx.createLinearGradient(0, 0, 0, 810);
+            g.addColorStop(0, '#38BDF8');
+            g.addColorStop(0.7, '#BAE6FD');
+            g.addColorStop(1, '#FEF9C3');
+            octx.fillStyle = g;
+            octx.fillRect(-500, 0, CANVAS_W + 1000, 815);
+
+            const drawCachedHill = (col, base, amp, freq, pShift, ph) => {
+                octx.fillStyle = col;
+                octx.beginPath();
+                octx.moveTo(-500, 830);
+                for (let x = -500; x <= CANVAS_W + 500; x += 24) {
+                    octx.lineTo(x, base + Math.sin((x + pShift) * freq + ph) * amp);
+                }
+                octx.lineTo(CANVAS_W + 500, 830);
+                octx.closePath();
+                octx.fill();
+            };
+
+            drawCachedHill('#A7F3D0', 640, 40, 0.004, pHill1, 0);
+            drawCachedHill('#86EFAC', 700, 32, 0.006, pHill2, 2);
+
+            const gg = octx.createLinearGradient(0, 805, 0, 1155);
+            gg.addColorStop(0, '#4ADE80');
+            gg.addColorStop(1, '#15803D');
+            octx.fillStyle = gg;
+            octx.fillRect(-500, 805, CANVAS_W + 1000, 350);
+
+            return off;
+        }
+    );
+    if (sunflowerBgLayer) {
+        ctx.drawImage(sunflowerBgLayer, -500, 0);
+    }
+
+    // [ADDED / OPTIMIZED] Cache 2: Cahaya radial matahari + lingkaran matahari
+    const sunFieldSprite = EnvironmentCache.getOrCreate('sunflower_sun_sprite', () => {
+        const off = createSunflowerOffscreen(520, 520);
+        const octx = off.getContext('2d');
+        const sg = octx.createRadialGradient(260, 260, 20, 260, 260, 260);
+        sg.addColorStop(0, 'rgba(254,240,138,0.8)');
+        sg.addColorStop(1, 'rgba(254,240,138,0)');
+        octx.fillStyle = sg;
+        octx.fillRect(0, 0, 520, 520);
+
+        octx.fillStyle = '#FDE047';
+        octx.beginPath();
+        octx.arc(260, 260, 60, 0, Math.PI * 2);
+        octx.fill();
+        return off;
+    });
+    if (sunFieldSprite) {
+        const sunX = 300 - parallax * 0.05;
+        ctx.drawImage(sunFieldSprite, sunX - 260, 140 - 260);
+    }
+
+    // [ADDED / OPTIMIZED] Cache 3: Sprite awan tunggal agar tidak loop 4 arc x 4 awan tiap frame
+    const sunflowerCloudSprite = EnvironmentCache.getOrCreate('sunflower_cloud_sprite', () => {
+        const off = createSunflowerOffscreen(240, 110);
+        const octx = off.getContext('2d');
+        octx.fillStyle = 'rgba(255,255,255,0.92)';
+        [[110, 55, 46], [156, 45, 38], [64, 51, 34], [194, 61, 28]].forEach(([x, y, r]) => {
+            octx.beginPath();
+            octx.arc(x, y, r, 0, Math.PI * 2);
+            octx.fill();
+        });
+        return off;
+    });
+    if (sunflowerCloudSprite) {
+        for (let c = 0; c < 4; c++) {
+            const cx = wrap(c * 520 + t * 12 - parallax * 0.15, CANVAS_W + 600) - 300;
+            const cy = 100 + (c % 2) * 80;
+            ctx.drawImage(sunflowerCloudSprite, cx - 110, cy - 55);
+        }
+    }
+
+    // [ADDED / OPTIMIZED] Cache 4: Kepala bunga matahari (2 lapis kelopak + biji spiral) per ukuran R
+    function getSunflowerHeadSprite(R) {
+        return EnvironmentCache.getOrCreate(`sunflower_head_${R}`, () => {
+            const pad = Math.ceil(R * 1.8) + 12;
+            const sz = pad * 2;
+            const off = createSunflowerOffscreen(sz, sz);
+            const octx = off.getContext('2d');
+            const cx = pad, cy = pad;
+
+            octx.save();
+            octx.translate(cx, cy);
+            const petals = 18;
+            for (let layer = 0; layer < 2; layer++) {
+                octx.fillStyle = layer === 0 ? '#EAB308' : '#FACC15';
+                octx.strokeStyle = '#A16207';
+                octx.lineWidth = 1.5;
+                for (let p = 0; p < petals; p++) {
+                    const a = (p / petals) * Math.PI * 2 + layer * (Math.PI / petals);
+                    octx.save();
+                    octx.rotate(a);
+                    octx.beginPath();
+                    octx.ellipse(R * (layer === 0 ? 0.95 : 0.85), 0, R * 0.5, R * 0.17, 0, 0, Math.PI * 2);
+                    octx.fill();
+                    octx.stroke();
+                    octx.restore();
+                }
+            }
+
+            octx.fillStyle = '#78350F';
+            octx.beginPath();
+            octx.arc(0, 0, R * 0.52, 0, Math.PI * 2);
+            octx.fill();
+
+            if (R > 24) {
+                octx.fillStyle = '#451A03';
+                for (let n = 1; n < 36; n++) {
+                    const ang = n * 2.39996;
+                    const rr = Math.sqrt(n / 36) * R * 0.46;
+                    octx.beginPath();
+                    octx.arc(Math.cos(ang) * rr, Math.sin(ang) * rr, R * 0.04 + 0.8, 0, Math.PI * 2);
+                    octx.fill();
+                }
+            }
+            octx.restore();
+
+            return { off, pad };
         });
     }
 
-    // Bukit jauh
-    const hill = (col, base, amp, freq, spd, ph) => {
-        ctx.fillStyle = col;
-        ctx.beginPath(); ctx.moveTo(-500, 830);
-        for (let x = -500; x <= CANVAS_W + 500; x += 20) {
-            ctx.lineTo(x, base + Math.sin((x + parallax * spd) * freq + ph) * amp);
-        }
-        ctx.lineTo(CANVAS_W + 500, 830); ctx.closePath(); ctx.fill();
-    };
-    hill('#A7F3D0', 640, 40, 0.004, 0.1, 0);
-    hill('#86EFAC', 700, 32, 0.006, 0.2, 2);
+    // [ADDED / OPTIMIZED] Cache 5: Sprite daun tunggal per ukuran R
+    function getSunflowerLeafSprite(R) {
+        return EnvironmentCache.getOrCreate(`sunflower_leaf_${R}`, () => {
+            const w = Math.ceil(R * 2.2) + 12;
+            const h = Math.ceil(R * 1.4) + 12;
+            const off = createSunflowerOffscreen(w, h);
+            const octx = off.getContext('2d');
+            const ox = w / 2, oy = h / 2;
 
-    // Tanah rumput
-    const gg = ctx.createLinearGradient(0, 805, 0, 1155);
-    gg.addColorStop(0, '#4ADE80');
-    gg.addColorStop(1, '#15803D');
-    ctx.fillStyle = gg;
-    ctx.fillRect(-500, 805, CANVAS_W + 1000, 350);
+            octx.fillStyle = '#22C55E';
+            octx.strokeStyle = '#14532D';
+            octx.lineWidth = 2;
+            octx.beginPath();
+            octx.ellipse(ox + R * 0.45, oy, R * 0.7, R * 0.28, 0, 0, Math.PI * 2);
+            octx.fill();
+            octx.stroke();
 
-    // Fungsi bunga matahari
+            return { off, ox, oy };
+        });
+    }
+
+    // Fungsi bunga matahari (batang tetap digambar tipis; daun & kepala memakai cache)
     const drawSunflower = (bx, by, stemH, R, i, swayAmt) => {
         const sway = Math.sin(t * 2.2 + i) * swayAmt;
         const hx = bx + sway, hy = by - stemH;
+
         // batang
         ctx.strokeStyle = '#15803D';
         ctx.lineWidth = Math.max(5, R * 0.18);
@@ -3320,52 +4202,36 @@ for (let c = 0; c < 3; c++) {
         ctx.moveTo(bx, by);
         ctx.quadraticCurveTo(bx, by - stemH * 0.55, hx, hy);
         ctx.stroke();
-        ctx.lineCap = 'butt';
-        // daun
-        ctx.fillStyle = '#22C55E';
-        ctx.strokeStyle = '#14532D';
-        ctx.lineWidth = 2;
-        [[-1, 0.35], [1, 0.58]].forEach(([dir, f]) => {
-            const lx = bx + sway * f * f, ly = by - stemH * f;
-            ctx.save();
-            ctx.translate(lx, ly);
-            ctx.rotate(dir * 0.7);
-            ctx.beginPath();
-            ctx.ellipse(dir * R * 0.7, 0, R * 0.7, R * 0.28, 0, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
-            ctx.restore();
-        });
-        // kelopak (2 lapis)
-        ctx.save();
-        ctx.translate(hx, hy);
-        ctx.rotate(sway * 0.01);
-        const petals = 18;
-        for (let layer = 0; layer < 2; layer++) {
-            ctx.fillStyle = layer === 0 ? '#EAB308' : '#FACC15';
-            ctx.strokeStyle = '#A16207';
-            ctx.lineWidth = 1.5;
-            for (let p = 0; p < petals; p++) {
-                const a = (p / petals) * Math.PI * 2 + layer * (Math.PI / petals);
+
+        // daun dari cache
+        const leafSprite = getSunflowerLeafSprite(R);
+        if (leafSprite) {
+            [[-1, 0.35], [1, 0.58]].forEach(([dir, f]) => {
+                const lx = bx + sway * f * f, ly = by - stemH * f;
                 ctx.save();
-                ctx.rotate(a);
-                ctx.beginPath();
-                ctx.ellipse(R * (layer === 0 ? 0.95 : 0.85), 0, R * 0.5, R * 0.17, 0, 0, Math.PI * 2);
-                ctx.fill(); ctx.stroke();
+                ctx.translate(lx, ly);
+                ctx.scale(dir, 1);
+                ctx.rotate(-0.7);
+                ctx.drawImage(leafSprite.off, -leafSprite.ox, -leafSprite.oy);
                 ctx.restore();
-            }
+            });
         }
-        // bagian tengah cokelat + biji spiral
-        ctx.fillStyle = '#78350F';
-        ctx.beginPath(); ctx.arc(0, 0, R * 0.52 + pulse * 1.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#451A03';
-        if (R > 24) {
-            for (let n = 1; n < 36; n++) {
-                const ang = n * 2.39996;
-                const rr = Math.sqrt(n / 36) * R * 0.46;
-                ctx.beginPath(); ctx.arc(Math.cos(ang) * rr, Math.sin(ang) * rr, R * 0.04 + 0.8, 0, Math.PI * 2); ctx.fill();
+
+        // kepala bunga matahari dari cache + denyut inti tengah
+        const headSprite = getSunflowerHeadSprite(R);
+        if (headSprite) {
+            ctx.save();
+            ctx.translate(hx, hy);
+            ctx.rotate(sway * 0.01);
+            ctx.drawImage(headSprite.off, -headSprite.pad, -headSprite.pad);
+            if (safePulse !== 0) {
+                ctx.fillStyle = '#78350F';
+                ctx.beginPath();
+                ctx.arc(0, 0, Math.max(2, R * 0.52 + safePulse * 1.5), 0, Math.PI * 2);
+                ctx.fill();
             }
+            ctx.restore();
         }
-        ctx.restore();
     };
 
     // Tiga lapisan padang: belakang kecil, tengah, depan besar
@@ -3388,9 +4254,13 @@ for (let c = 0; c < 3; c++) {
         const bx = wrap(b * 640 + t * 45 + Math.sin(t * 3 + b) * 30, CANVAS_W + 200) - 100;
         const by = 480 + Math.sin(t * 2 + b * 2) * 50 + b * 40;
         ctx.fillStyle = 'rgba(255,255,255,0.7)';
-        ctx.beginPath(); ctx.ellipse(bx - 3, by - 8, 7, 4 + Math.sin(t * 40 + b) * 2, -0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(bx - 3, by - 8, 7, 4 + Math.sin(t * 40 + b) * 2, -0.5, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#FACC15';
-        ctx.beginPath(); ctx.ellipse(bx, by, 11, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 11, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#1E293B';
         ctx.fillRect(bx - 4, by - 8, 3, 16);
         ctx.fillRect(bx + 2, by - 7, 3, 14);
