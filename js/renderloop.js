@@ -9,8 +9,15 @@ const ctx = canvas.getContext('2d');
 function renderSceneAtTime(t) {
     const state = stateAt(t);
     const {
-        beatInfo, sceneName, action, activeCollageItems,
-        clapEffects, digits, poses, camera, charScale, uniformGap
+        beatInfo,
+        sceneName,
+        action,
+        activeCollageItems,
+        clapEffects,
+        digits,
+        poses,
+        camera,
+        charScale = 1.0
     } = state;
 
     ctx.save();
@@ -24,28 +31,34 @@ function renderSceneAtTime(t) {
     // 1. Background Parallax Environment
     SceneBuilder.drawBackground(ctx, sceneName, t, beatInfo, camera);
 
-    // 2. Prop Scene (Jungkat-Jungkit / Perosotan / Bangku Duduk ikut skala & jarak karakter)
-    const propScaleX = Math.max(charScale, uniformGap / 260);
-    const propScaleY = charScale;
-
+    // 2. Prop Scene (Jungkat-Jungkit / Perosotan / Bangku Duduk) — Ikut membesar sesuai charScale!
+    const groundY = 825;
     if (sceneName === 'seesaw' || action === 'seesaw') {
         const tilt = Math.sin(t * Math.PI * 2) * 0.28;
         ctx.save();
-        ctx.translate(CANVAS_W / 2, 805);
-        ctx.scale(propScaleX, propScaleY);
-        SceneBuilder.drawSeesaw(ctx, 0, 0, tilt);
+        ctx.translate(CANVAS_W / 2, groundY);
+        ctx.scale(charScale, charScale);
+        SceneBuilder.drawSeesaw(ctx, 0, -20, tilt);
         ctx.restore();
     } else if (sceneName === 'slide' || action === 'slide') {
         ctx.save();
-        ctx.translate(960, 805);
-        ctx.scale(propScaleX, propScaleY);
-        SceneBuilder.drawSlide(ctx, 0, 0);
+        ctx.translate(960, groundY);
+        ctx.scale(charScale, charScale);
+        SceneBuilder.drawSlide(ctx, 0, -20);
         ctx.restore();
     } else if (action === 'sit') {
+        // Hitung lebar bentangan karakter agar bangku memanjang & membesar proporsional
+        const xs = digits.map(d => poses[d]?.x).filter(v => typeof v === 'number');
+        const minX = xs.length ? Math.min(...xs) : CANVAS_W / 2;
+        const maxX = xs.length ? Math.max(...xs) : CANVAS_W / 2;
+        const centerX = (minX + maxX) / 2;
+        const spanWidth = Math.max(0, maxX - minX);
+        const benchScaleX = Math.max(charScale, (spanWidth + 240 * charScale) / 420);
+
         ctx.save();
-        ctx.translate(CANVAS_W / 2, 805);
-        ctx.scale(propScaleX, propScaleY);
-        SceneBuilder.drawBench(ctx, 0, 0);
+        ctx.translate(centerX, groundY);
+        ctx.scale(benchScaleX, charScale);
+        SceneBuilder.drawBench(ctx, 0, -20);
         ctx.restore();
     }
 
@@ -57,16 +70,15 @@ function renderSceneAtTime(t) {
         });
     }
 
-    // 4. Karakter Angka / Huruf Hidup & Sepeda (sepeda ikut membesar sesuai charScale)
+    // 4. Karakter Angka / Huruf Hidup & Sepeda (Sepeda ikut membesar sesuai charScale)
     digits.forEach((digit, idx) => {
         const pose = poses[digit];
         if (!pose) return;
-        const pScale = pose.charScale || charScale;
         if (sceneName === 'road' || action === 'bike_in') {
             const bikePalIdx = typeof digit === 'number' ? (digit + 2) : (String(digit).charCodeAt(0) + idx + 2);
             ctx.save();
-            ctx.translate(pose.x, pose.y + 115 * pScale);
-            ctx.scale(pScale, pScale);
+            ctx.translate(pose.x, pose.y + 115 * charScale);
+            ctx.scale(charScale, charScale);
             SceneBuilder.drawBicycle(
                 ctx,
                 0,
@@ -81,10 +93,9 @@ function renderSceneAtTime(t) {
 
     // 5. Efek Ledakan Bintang Tepuk Tangan ("Prok Prok!")
     clapEffects.forEach((ce) => {
-        const cScale = ce.scale || charScale;
         ctx.save();
         ctx.translate(ce.x, ce.y);
-        ctx.scale(cScale, cScale);
+        ctx.scale(charScale, charScale);
         const r = 24 + (1 - ce.pulse) * 42;
         ctx.strokeStyle = '#F7C948';
         ctx.lineWidth = 5;
