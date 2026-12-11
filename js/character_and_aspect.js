@@ -337,4 +337,3 @@ const CharacterAndAspect = (() => {
         resetCharacterOffset
     };
 })();
-Menganalisis
