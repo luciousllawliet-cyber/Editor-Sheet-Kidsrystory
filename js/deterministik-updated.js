@@ -396,46 +396,46 @@ function stateAt(t) {
         };
     });
 
-    // Ambil kecepatan gerak per item collage (default 0.5x agar gerakan lebih santai/tidak terlalu cepat)
+    // Ambil kecepatan gerak per item collage (default 0.2x agar gerakan lebih pelan & wajar)
     const getCollageSpeed = (id, explicitSpeed) => {
         if (explicitSpeed !== undefined && explicitSpeed !== null && isFinite(Number(explicitSpeed)) && Number(explicitSpeed) > 0) {
-            return MathUtil.clamp(Number(explicitSpeed), 0.1, 3.0);
+            return MathUtil.clamp(Number(explicitSpeed), 0.05, 3.0);
         }
         if (Array.isArray(activeEvent.collageItems)) {
             const found = activeEvent.collageItems.find(x => x && String(x.id) === String(id));
             if (found && found.speed !== undefined && found.speed !== null && isFinite(Number(found.speed)) && Number(found.speed) > 0) {
-                return MathUtil.clamp(Number(found.speed), 0.1, 3.0);
+                return MathUtil.clamp(Number(found.speed), 0.05, 3.0);
             }
         }
-        return 0.5;
+        return 0.2;
     };
 
     const bunnySpeed = getCollageSpeed('bunny');
     const bunnyT = safeT * bunnySpeed;
-    const bunnyCycle = (bunnyT * 0.14) % 1;
+    const bunnyCycle = (bunnyT * 0.075) % 1;
     const bunnyFacing = bunnyCycle < 0.5 ? 1 : -1;
     const bunnyX = bunnyCycle < 0.5
         ? 240 + (bunnyCycle * 2) * 1440
         : 1680 - ((bunnyCycle - 0.5) * 2) * 1440;
-    const bunnyHopPhase = (bunnyT * (action === 'bunny_hop' ? 2.4 : 1.5)) % 1;
+    const bunnyHopPhase = (bunnyT * (action === 'bunny_hop' ? 1.5 : 0.9)) % 1;
 
     const elephantSpeed = getCollageSpeed('elephant');
     const elephantT = safeT * elephantSpeed;
-    const elephantCycle = ((elephantT * 0.085) + 0.35) % 1;
+    const elephantCycle = ((elephantT * 0.05) + 0.35) % 1;
     const elephantFacing = elephantCycle < 0.5 ? -1 : 1;
     const elephantX = elephantCycle < 0.5
         ? 1720 - (elephantCycle * 2) * 1500
         : 220 + ((elephantCycle - 0.5) * 2) * 1500;
-    const elephantWalkPhase = (elephantT * 0.75) % 1;
+    const elephantWalkPhase = (elephantT * 0.55) % 1;
 
     const tigerSpeed = getCollageSpeed('tiger');
     const tigerT = safeT * tigerSpeed;
-    const tigerCycle = ((tigerT * 0.115) + 0.65) % 1;
+    const tigerCycle = ((tigerT * 0.065) + 0.65) % 1;
     const tigerFacing = tigerCycle < 0.5 ? 1 : -1;
     const tigerX = tigerCycle < 0.5
         ? 280 + (tigerCycle * 2) * 1360
         : 1640 - ((tigerCycle - 0.5) * 2) * 1360;
-    const tigerHopPhase = (tigerT * 1.25) % 1;
+    const tigerHopPhase = (tigerT * 0.8) % 1;
 
     const rawCollageItems = [];
     if (Array.isArray(activeEvent.collageItems)) {
@@ -443,9 +443,9 @@ function stateAt(t) {
             if (it && it.id) rawCollageItems.push({ ...it });
         });
     } else {
-        if (showBunny) rawCollageItems.push({ id: 'bunny', scale: 1.15, motion: 'auto', speed: 0.5 });
-        if (showElephant) rawCollageItems.push({ id: 'elephant', scale: 1.05, motion: 'auto', speed: 0.5 });
-        if (showTiger) rawCollageItems.push({ id: 'tiger', scale: 1.08, motion: 'auto', speed: 0.5 });
+        if (showBunny) rawCollageItems.push({ id: 'bunny', scale: 1.15, motion: 'auto', speed: 0.2 });
+        if (showElephant) rawCollageItems.push({ id: 'elephant', scale: 1.05, motion: 'auto', speed: 0.2 });
+        if (showTiger) rawCollageItems.push({ id: 'tiger', scale: 1.08, motion: 'auto', speed: 0.2 });
     }
 
     const activeCollageItems = rawCollageItems.map((it, idx) => {
