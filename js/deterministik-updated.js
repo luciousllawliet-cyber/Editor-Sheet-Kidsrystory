@@ -53,46 +53,6 @@ function stateAt(t) {
     const showElephant = activeEvent.elephant !== undefined ? Boolean(activeEvent.elephant) : true;
     const showTiger = activeEvent.tiger !== undefined ? Boolean(activeEvent.tiger) : true;
 
-    const rawCollageItems = [];
-    if (Array.isArray(activeEvent.collageItems)) {
-        activeEvent.collageItems.forEach(it => {
-            if (it && it.id) rawCollageItems.push({ ...it });
-        });
-    } else {
-        if (showBunny) rawCollageItems.push({ id: 'bunny', scale: 1.15, motion: 'auto' });
-        if (showElephant) rawCollageItems.push({ id: 'elephant', scale: 1.05, motion: 'auto' });
-        if (showTiger) rawCollageItems.push({ id: 'tiger', scale: 1.08, motion: 'auto' });
-    }
-
-    const activeCollageItems = rawCollageItems.map((it, idx) => {
-        const cKey = String(it.id);
-        const cOff = (activeEvent && activeEvent.collageOffsets && typeof activeEvent.collageOffsets === 'object' && activeEvent.collageOffsets[cKey])
-            ? activeEvent.collageOffsets[cKey]
-            : null;
-        const offX = Number(cOff?.x) || 0;
-        const offY = Number(cOff?.y) || 0;
-
-        // Posisi dasar kolase jika belum ada koordinat khusus
-        const defaultPosMap = {
-            bunny:    { x: bunnyX, y: 745 },
-            elephant: { x: elephantX, y: 735 },
-            tiger:    { x: tigerX, y: 742 }
-        };
-        const fallback = defaultPosMap[cKey] || {
-            x: 320 + (idx % 5) * 320,
-            y: 740
-        };
-        const baseItemX = (typeof it.x === 'number' && isFinite(it.x)) ? it.x : fallback.x;
-        const baseItemY = (typeof it.y === 'number' && isFinite(it.y)) ? it.y : fallback.y;
-
-        return {
-            ...it,
-            x: baseItemX + offX,
-            y: baseItemY + offY,
-            collageOffsetX: offX,
-            collageOffsetY: offY
-        };
-    });
     const baseExpression = activeEvent.expression || 'happy';
 
     const digits = resolveCharactersFromEventValue(activeEvent.value, sceneName);
@@ -459,6 +419,47 @@ function stateAt(t) {
         ? 280 + (tigerCycle * 2) * 1360
         : 1640 - ((tigerCycle - 0.5) * 2) * 1360;
     const tigerHopPhase = (safeT * 1.25) % 1;
+
+    const rawCollageItems = [];
+    if (Array.isArray(activeEvent.collageItems)) {
+        activeEvent.collageItems.forEach(it => {
+            if (it && it.id) rawCollageItems.push({ ...it });
+        });
+    } else {
+        if (showBunny) rawCollageItems.push({ id: 'bunny', scale: 1.15, motion: 'auto' });
+        if (showElephant) rawCollageItems.push({ id: 'elephant', scale: 1.05, motion: 'auto' });
+        if (showTiger) rawCollageItems.push({ id: 'tiger', scale: 1.08, motion: 'auto' });
+    }
+
+    const activeCollageItems = rawCollageItems.map((it, idx) => {
+        const cKey = String(it.id);
+        const cOff = (activeEvent && activeEvent.collageOffsets && typeof activeEvent.collageOffsets === 'object' && activeEvent.collageOffsets[cKey])
+            ? activeEvent.collageOffsets[cKey]
+            : null;
+        const offX = Number(cOff?.x) || 0;
+        const offY = Number(cOff?.y) || 0;
+
+        // Posisi dasar kolase jika belum ada koordinat khusus
+        const defaultPosMap = {
+            bunny:    { x: bunnyX, y: 745 },
+            elephant: { x: elephantX, y: 735 },
+            tiger:    { x: tigerX, y: 742 }
+        };
+        const fallback = defaultPosMap[cKey] || {
+            x: 320 + (idx % 5) * 320,
+            y: 740
+        };
+        const baseItemX = (typeof it.x === 'number' && isFinite(it.x)) ? it.x : fallback.x;
+        const baseItemY = (typeof it.y === 'number' && isFinite(it.y)) ? it.y : fallback.y;
+
+        return {
+            ...it,
+            x: baseItemX + offX,
+            y: baseItemY + offY,
+            collageOffsetX: offX,
+            collageOffsetY: offY
+        };
+    });
 
     // Hitung daftar teks kustom milik Event Mark aktif beserta animasi in/out, scale & posisi
     const rawTextItems = Array.isArray(activeEvent.textItems) ? activeEvent.textItems : [];
