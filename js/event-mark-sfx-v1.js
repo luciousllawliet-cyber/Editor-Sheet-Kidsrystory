@@ -597,4 +597,3 @@
         getCatalog: () => SFX_50_LIST
     };
 })();
-Menganalisis
