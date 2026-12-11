@@ -53,14 +53,46 @@ function stateAt(t) {
     const showElephant = activeEvent.elephant !== undefined ? Boolean(activeEvent.elephant) : true;
     const showTiger = activeEvent.tiger !== undefined ? Boolean(activeEvent.tiger) : true;
 
-    let activeCollageItems = [];
+    const rawCollageItems = [];
     if (Array.isArray(activeEvent.collageItems)) {
-        activeCollageItems = activeEvent.collageItems;
+        activeEvent.collageItems.forEach(it => {
+            if (it && it.id) rawCollageItems.push({ ...it });
+        });
     } else {
-        if (showBunny) activeCollageItems.push({ id: 'bunny', scale: 1.15, motion: 'auto' });
-        if (showElephant) activeCollageItems.push({ id: 'elephant', scale: 1.05, motion: 'auto' });
-        if (showTiger) activeCollageItems.push({ id: 'tiger', scale: 1.08, motion: 'auto' });
+        if (showBunny) rawCollageItems.push({ id: 'bunny', scale: 1.15, motion: 'auto' });
+        if (showElephant) rawCollageItems.push({ id: 'elephant', scale: 1.05, motion: 'auto' });
+        if (showTiger) rawCollageItems.push({ id: 'tiger', scale: 1.08, motion: 'auto' });
     }
+
+    const activeCollageItems = rawCollageItems.map((it, idx) => {
+        const cKey = String(it.id);
+        const cOff = (activeEvent && activeEvent.collageOffsets && typeof activeEvent.collageOffsets === 'object' && activeEvent.collageOffsets[cKey])
+            ? activeEvent.collageOffsets[cKey]
+            : null;
+        const offX = Number(cOff?.x) || 0;
+        const offY = Number(cOff?.y) || 0;
+
+        // Posisi dasar kolase jika belum ada koordinat khusus
+        const defaultPosMap = {
+            bunny:    { x: bunnyX, y: 745 },
+            elephant: { x: elephantX, y: 735 },
+            tiger:    { x: tigerX, y: 742 }
+        };
+        const fallback = defaultPosMap[cKey] || {
+            x: 320 + (idx % 5) * 320,
+            y: 740
+        };
+        const baseItemX = (typeof it.x === 'number' && isFinite(it.x)) ? it.x : fallback.x;
+        const baseItemY = (typeof it.y === 'number' && isFinite(it.y)) ? it.y : fallback.y;
+
+        return {
+            ...it,
+            x: baseItemX + offX,
+            y: baseItemY + offY,
+            collageOffsetX: offX,
+            collageOffsetY: offY
+        };
+    });
     const baseExpression = activeEvent.expression || 'happy';
 
     const digits = resolveCharactersFromEventValue(activeEvent.value, sceneName);
@@ -428,6 +460,108 @@ function stateAt(t) {
         : 1640 - ((tigerCycle - 0.5) * 2) * 1360;
     const tigerHopPhase = (safeT * 1.25) % 1;
 
+    // Hitung daftar teks kustom milik Event Mark aktif beserta animasi in/out, scale & posisi
+    const rawTextItems = Array.isArray(activeEvent.textItems) ? activeEvent.textItems : [];
+    const eventSpanDuration = Math.max(0.4, effectiveEndTime - activeEvent.t);
+    const inDur = 0.45;
+    const outDur = 0.45;
+
+    const activeTextItems = rawTextItems
+        .filter(tItem => tItem && typeof tItem.text === 'string' && tItem.text.trim().length > 0)
+        .map((tItem, idx) => {
+            const tId = String(tItem.id || `txt_${idx}`);
+            const tOff = (activeEvent && activeEvent.textOffsets && typeof activeEvent.textOffsets === 'object' && activeEvent.textOffsets[tId])
+                ? activeEvent.textOffsets[tId]
+                : null;
+            const offX = Number(tOff?.x) || 0;
+            const offY = Number(tOff?.y) || 0;
+
+            const baseX = (typeof tItem.x === 'number' && isFinite(tItem.x))
+                ? tItem.x
+                : (CANVAS_W * 0.5 + (idx - (rawTextItems.length - 1) / 2) * 260);
+            const baseY = (typeof tItem.y === 'number' && isFinite(tItem.y))
+                ? tItem.y
+                : 320;
+
+            const inAnim = tItem.inAnim || 'pop_bounce';
+            const outAnim = tItem.outAnim || 'fade_drop';
+            const inProg = MathUtil.clamp(elapsed / inDur, 0, 1);
+            const timeUntilEnd = Math.max(0, effectiveEndTime - safeT);
+            const outProg = timeUntilEnd < outDur ? MathUtil.clamp(1 - (timeUntilEnd / outDur), 0, 1) : 0;
+
+            let animX = 0;
+            let animY = 0;
+            let animScale = 1;
+            let animAlpha = 1;
+            let animRot = 0;
+
+            // Animasi Masuk (IN)
+            if (inProg < 1) {
+                const eOut = MathUtil.easeOutBack ? MathUtil.easeOutBack(inProg) : Math.sin(inProg * Math.PI * 0.5);
+                if (inAnim === 'pop_bounce') {
+                    animScale *= (0.2 + 0.8 * eOut);
+                    animAlpha *= MathUtil.clamp(inProg * 2.2, 0, 1);
+                } else if (inAnim === 'slide_left') {
+                    animX += (1 - inProg) * -420;
+                    animAlpha *= inProg;
+                } else if (inAnim === 'slide_right') {
+                    animX += (1 - inProg) * 420;
+                    animAlpha *= inProg;
+                } else if (inAnim === 'slide_top') {
+                    animY += (1 - inProg) * -260;
+                    animAlpha *= inProg;
+                } else if (inAnim === 'slide_bottom') {
+                    animY += (1 - inProg) * 260;
+                    animAlpha *= inProg;
+                } else if (inAnim === 'zoom_spin') {
+                    animScale *= inProg;
+                    animRot += (1 - inProg) * -0.45;
+                    animAlpha *= inProg;
+                } else if (inAnim === 'fade') {
+                    animAlpha *= inProg;
+                }
+            }
+
+            // Animasi Keluar (OUT) menjelang akhir durasi Event Mark
+            if (outProg > 0) {
+                if (outAnim === 'fade_drop') {
+                    animY += outProg * 90;
+                    animAlpha *= (1 - outProg);
+                } else if (outAnim === 'shrink_pop') {
+                    animScale *= Math.max(0.01, 1 - outProg);
+                    animAlpha *= (1 - outProg);
+                } else if (outAnim === 'slide_right') {
+                    animX += outProg * 420;
+                    animAlpha *= (1 - outProg);
+                } else if (outAnim === 'slide_left') {
+                    animX += outProg * -420;
+                    animAlpha *= (1 - outProg);
+                } else if (outAnim === 'slide_top') {
+                    animY += outProg * -240;
+                    animAlpha *= (1 - outProg);
+                } else if (outAnim === 'fade') {
+                    animAlpha *= (1 - outProg);
+                }
+            }
+
+            return {
+                id: tId,
+                text: tItem.text,
+                fontStyle: tItem.fontStyle || 'bubble_candy',
+                fillColor: tItem.fillColor || '#FFFDF5',
+                strokeColor: tItem.strokeColor || '#FF5A79',
+                badgeColor: tItem.badgeColor || '',
+                scale: MathUtil.clamp(Number(tItem.scale) || 1.0, 0.3, 8),
+                inAnim,
+                outAnim,
+                x: baseX + offX + animX,
+                y: baseY + offY + animY,
+                animScale,
+                animAlpha: MathUtil.clamp(animAlpha, 0, 1),
+                animRot
+            };
+        });
+
     const activePoseList = digits.map(d => poses[d]).filter(Boolean);
     const focusDigit = digits[0] !== undefined ? digits[0] : 1;
     const camera = CameraSystem.compute(safeT, elapsed, camType, beatInfo, poses[focusDigit], activePoseList);
@@ -448,6 +582,7 @@ function stateAt(t) {
         showTiger,
         tigerState: { x: tigerX, y: 742, hopPhase: tigerHopPhase, facing: tigerFacing },
         activeCollageItems,
+        activeTextItems,
         clapEffects,
         remainingEventSec,
         isEventExpired,
@@ -458,3 +593,4 @@ function stateAt(t) {
         camera
     };
 }
+Menganalisis
