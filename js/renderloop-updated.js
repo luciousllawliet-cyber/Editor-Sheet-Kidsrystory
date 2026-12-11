@@ -195,7 +195,10 @@ function renderSceneAtTime(t, force = false) {
             if (!cItem || !cItem.id) continue;
             const hasCustomOffset = (Math.abs(cItem.collageOffsetX || 0) > 0.01) || (Math.abs(cItem.collageOffsetY || 0) > 0.01);
             const motionMode = hasCustomOffset ? 'none' : (cItem.motion || 'auto');
-            CollagePropsRenderer.drawItem(ctx, cItem.id, t, motionMode, cItem.scale, cItem.x, cItem.y);
+            const itemSpeed = (cItem.speed !== undefined && isFinite(Number(cItem.speed)) && Number(cItem.speed) > 0)
+                ? Number(cItem.speed)
+                : 0.5;
+            CollagePropsRenderer.drawItem(ctx, cItem.id, t * itemSpeed, motionMode, cItem.scale, cItem.x, cItem.y);
 
             const cScale = Number(cItem.scale) || 1.0;
             const cHalfW = 85 * cScale;
