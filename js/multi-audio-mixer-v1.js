@@ -927,6 +927,10 @@
         removeTrack,
         triggerSoundEffect,
         get50Catalog: () => SFX_50_CATALOG,
-        getTracks: () => MultiAudioState.tracks
+        getTracks: () => MultiAudioState.tracks,
+        getExportStream: () => {
+            ensureAudioCtx();
+            return _exportDest ? _exportDest.stream : null;
+        }
     };
 })();
