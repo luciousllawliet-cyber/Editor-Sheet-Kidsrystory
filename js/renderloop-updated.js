@@ -197,7 +197,7 @@ function renderSceneAtTime(t, force = false) {
             const motionMode = hasCustomOffset ? 'none' : (cItem.motion || 'auto');
             const itemSpeed = (cItem.speed !== undefined && isFinite(Number(cItem.speed)) && Number(cItem.speed) > 0)
                 ? Number(cItem.speed)
-                : 0.5;
+                : 0.2;
             CollagePropsRenderer.drawItem(ctx, cItem.id, t * itemSpeed, motionMode, cItem.scale, cItem.x, cItem.y);
 
             const cScale = Number(cItem.scale) || 1.0;
