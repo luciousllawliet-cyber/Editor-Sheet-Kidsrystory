@@ -207,7 +207,17 @@ function buildCollageItemsUI() {
 
         const motionSel = document.createElement('select');
         motionSel.className = 'collage-motion-sel collage-item-motion';
-        COLLAGE_MOTIONS.forEach((m) => {
+        const motionList = Array.isArray(COLLAGE_MOTIONS) ? COLLAGE_MOTIONS.slice() : [];
+        const existingIds = new Set(motionList.map(x => x.id));
+        [
+            { id: 'walk_casual', label: '🚶 Berjalan Santai' },
+            { id: 'stroll',      label: '🌿 Jalan Santai Pelan' },
+            { id: 'bounce_hop',  label: '🐰 Lompat / Bounce' },
+            { id: 'sway_breeze', label: '🍃 Goyah Angin' }
+        ].forEach(extra => {
+            if (!existingIds.has(extra.id)) motionList.push(extra);
+        });
+        motionList.forEach((m) => {
             const opt = document.createElement('option');
             opt.value = m.id;
             opt.textContent = m.label;
@@ -663,6 +673,47 @@ function renderVisualEventList() {
             requestSmoothPreviewRender();
         });
 
+        const copyBtn = document.createElement('button');
+        copyBtn.textContent = '📋 Copy';
+        copyBtn.style.padding = '3px 7px';
+        copyBtn.title = 'Duplikat / salin Event Mark ini beserta seluruh pengaturannya';
+        copyBtn.addEventListener('click', () => {
+            if (editingEventIndex !== null) cancelEditEvent();
+            pushEventHistory();
+
+            const clonedEv = JSON.parse(JSON.stringify(ev));
+            const curPlayhead = Number(getMasterTime().toFixed(3));
+            const fallbackOffset = (dVal !== null && dVal > 0) ? dVal : 1.0;
+            const targetT = Math.abs(curPlayhead - Number(ev.t)) > 0.15
+                ? curPlayhead
+                : Number((Number(ev.t) + fallbackOffset).toFixed(3));
+
+            clonedEv.t = Math.min(Math.max(0, targetT), Math.max(0, getDuration() - 0.05));
+
+            if (Array.isArray(clonedEv.textItems)) {
+                const oldOffsets = clonedEv.textOffsets || {};
+                const newOffsets = {};
+                clonedEv.textItems.forEach((ti, tIdx) => {
+                    const oldId = String(ti.id);
+                    const newId = `txt_${Date.now()}_${tIdx}`;
+                    ti.id = newId;
+                    if (oldOffsets[oldId]) {
+                        newOffsets[newId] = { ...oldOffsets[oldId] };
+                    }
+                });
+                clonedEv.textOffsets = newOffsets;
+            }
+
+            eventMap.push(clonedEv);
+            eventMap.sort((a, b) => a.t - b.t);
+            syncEditorsFromData();
+            setMasterTime(clonedEv.t);
+            requestSmoothPreviewRender();
+            if (typeof audioStatusLabel !== 'undefined' && audioStatusLabel) {
+                audioStatusLabel.textContent = `📋 Event #${idx + 1} berhasil di-copy ke ${clonedEv.t.toFixed(2)}s!`;
+            }
+        });
+
         const editBtn = document.createElement('button');
         editBtn.textContent = '✏️ Edit';
         editBtn.className = editingEventIndex === idx ? 'btn-accent' : '';
@@ -684,7 +735,7 @@ function renderVisualEventList() {
             requestSmoothPreviewRender();
         });
 
-        controls.append(startLbl, startInput, durLbl, durInput, jumpBtn, editBtn, delBtn);
+        controls.append(startLbl, startInput, durLbl, durInput, jumpBtn, copyBtn, editBtn, delBtn);
         card.append(label, controls);
         frag.appendChild(card);
     });
