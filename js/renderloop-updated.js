@@ -531,4 +531,3 @@ function renderSceneAtTime(t, force = false) {
         updateHUDReadout(state);
     }
 }
-Diproses dan dianalisis dalam kode
