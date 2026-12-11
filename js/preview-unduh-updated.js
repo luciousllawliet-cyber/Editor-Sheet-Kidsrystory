@@ -1211,34 +1211,48 @@ btnExportVideoHD.addEventListener('click', () => {
         activeVideoTrack = videoTracks[0] || null;
         const tracks = [...videoTracks];
 
-        // Selalu sertakan stream audio dari Multi-Audio / 50 SFX bila tersedia, serta bgmAudio utama bila dimuat
+        // Gabungkan SEMUA sumber audio (bgmAudio, Multi-Audio Mixer, 50 SFX, dan elemen <audio> aktif) ke SATU audio track rekaman
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!exportAudioCtx && AudioCtx) {
+            exportAudioCtx = new AudioCtx();
+            exportAudioDest = exportAudioCtx.createMediaStreamDestination();
+        }
+        if (exportAudioCtx && exportAudioCtx.state === 'suspended') {
+            exportAudioCtx.resume().catch(() => {});
+        }
+
         const hasBgmSrc = typeof bgmAudio !== 'undefined' && bgmAudio && Boolean(bgmAudio.currentSrc || bgmAudio.src);
-        const hasMultiAudio = Boolean(window.MultiAudioSfx && typeof window.MultiAudioSfx.getTracks === 'function' && window.MultiAudioSfx.getTracks().length > 0);
-        if (TransportState.hasLoadedAudio || hasBgmSrc || hasMultiAudio) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!exportAudioCtx && AudioCtx) {
-                exportAudioCtx = new AudioCtx();
-                exportAudioDest = exportAudioCtx.createMediaStreamDestination();
-            }
-            if (exportAudioCtx && exportAudioCtx.state === 'suspended') {
-                exportAudioCtx.resume().catch(() => {});
-            }
-            if (exportAudioCtx && exportAudioDest && !exportMediaSourceConnected && hasBgmSrc) {
+        if (exportAudioCtx && exportAudioDest && !exportMediaSourceConnected && hasBgmSrc) {
+            try {
+                const srcNode = exportAudioCtx.createMediaElementSource(bgmAudio);
+                srcNode.connect(exportAudioCtx.destination);
+                srcNode.connect(exportAudioDest);
+                exportMediaSourceConnected = true;
+            } catch (errAudio) {}
+        }
+
+        // Hubungkan stream Multi-Audio / 50 SFX ke dalam exportAudioCtx agar tercampur dalam 1 audio track tunggal
+        let addedAudioTrack = false;
+        if (exportAudioCtx && exportAudioDest && window.MultiAudioSfx && typeof window.MultiAudioSfx.getExportStream === 'function') {
+            const mStream = window.MultiAudioSfx.getExportStream();
+            const mTracks = mStream ? mStream.getAudioTracks() : [];
+            if (mTracks.length > 0) {
                 try {
-                    const srcNode = exportAudioCtx.createMediaElementSource(bgmAudio);
-                    srcNode.connect(exportAudioCtx.destination);
-                    srcNode.connect(exportAudioDest);
-                    exportMediaSourceConnected = true;
-                } catch (errAudio) {}
-            }
-            if (exportAudioDest && exportAudioDest.stream) {
-                tracks.push(...exportAudioDest.stream.getAudioTracks());
-            }
-            if (window.MultiAudioSfx && typeof window.MultiAudioSfx.getExportStream === 'function') {
-                const mStream = window.MultiAudioSfx.getExportStream();
-                if (mStream) {
-                    tracks.push(...mStream.getAudioTracks());
+                    const multiSrc = exportAudioCtx.createMediaStreamSource(new MediaStream(mTracks));
+                    multiSrc.connect(exportAudioDest);
+                    tracks.push(...exportAudioDest.stream.getAudioTracks());
+                    addedAudioTrack = true;
+                } catch (errMulti) {
+                    tracks.push(...mTracks);
+                    addedAudioTrack = true;
                 }
+            }
+        }
+
+        if (!addedAudioTrack && exportAudioDest && exportAudioDest.stream) {
+            const expTracks = exportAudioDest.stream.getAudioTracks();
+            if (expTracks.length > 0) {
+                tracks.push(expTracks[0]);
             }
         }
 
