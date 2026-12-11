@@ -9,11 +9,9 @@ const ctx = canvas.getContext('2d', {
     desynchronized: true
 });
 
-// Aktifkan imageSmoothing kualitas tinggi sekali di awal (bukan di dalam loop)
 ctx.imageSmoothingEnabled = true;
 ctx.imageSmoothingQuality = 'high';
 
-// Interpolasi waktu sub-frame agar HTMLAudioElement.currentTime tidak patah-patah
 const SmoothClock = {
     lastAudioTime: -1,
     lastPerfTime: 0,
@@ -28,7 +26,6 @@ const SmoothClock = {
                 this.lastPerfTime = now;
                 return rawAudioT;
             }
-            // Interpolasi halus di antara tick update audio browser
             const deltaSec = ((now - this.lastPerfTime) / 1000) * rate;
             return Math.min(getDuration(), rawAudioT + Math.min(deltaSec, 0.05));
         }
@@ -37,7 +34,6 @@ const SmoothClock = {
     }
 };
 
-// Cache nilai HUD sebelumnya agar tidak memicu reflow DOM tiap frame
 const _hudCache = {
     maxDur: -1,
     clock: '',
@@ -59,7 +55,6 @@ function markSceneDirty() {
 }
 
 function renderSceneAtTime(t, force = false) {
-    // Hindari render ulang identik saat pause kecuali dipaksa (misal saat geser slider)
     if (!force && !_forceNextRender && Math.abs(t - _lastRenderedTime) < 0.0001) {
         return;
     }
@@ -79,17 +74,55 @@ function renderSceneAtTime(t, force = false) {
         charScale = 1.0
     } = state;
 
+    const worldW = typeof CANVAS_W !== 'undefined' ? CANVAS_W : 1920;
+    const worldH = typeof CANVAS_H !== 'undefined' ? CANVAS_H : 1080;
+    const outW = canvas.width;
+    const outH = canvas.height;
+    const hasAspectHelper = typeof CharacterAndAspect !== 'undefined';
+
     ctx.save();
-    // Sinkronkan dimensi & aspek rasio canvas jika CharacterAndAspect aktif
-    if (typeof CharacterAndAspect !== 'undefined' && typeof CharacterAndAspect.applyAspectToCanvas === 'function') {
-        CharacterAndAspect.applyAspectToCanvas(canvas, ctx);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, outW, outH);
+
+    // Hitung transformasi dasar (16:9 langsung, atau cover framing untuk 1:1 / 9:16)
+    let baseOffsetX = 0;
+    let baseOffsetY = 0;
+    let baseScale = 1;
+
+    if (hasAspectHelper && CharacterAndAspect.state && CharacterAndAspect.state.ratioKey !== '16:9') {
+        const coverScale = Math.max(outW / worldW, outH / worldH);
+        const scaledW = worldW * coverScale;
+        const scaledH = worldH * coverScale;
+
+        const activePoses = Array.isArray(digits) ? digits.map(d => poses[d]).filter(Boolean) : [];
+        let charCenterWorldX = worldW * 0.5;
+        if (activePoses.length > 0) {
+            const sumX = activePoses.reduce((acc, p) => acc + (isFinite(p.x) ? p.x : worldW * 0.5), 0);
+            charCenterWorldX = sumX / activePoses.length;
+        }
+
+        const focusX = (CharacterAndAspect.state.ratioKey === '9:16' && CharacterAndAspect.state.followCharInReels)
+            ? charCenterWorldX
+            : worldW * 0.5;
+
+        let fxOffset = (outW * 0.5) - (focusX * coverScale);
+        const minOffsetX = Math.min(0, outW - scaledW);
+        fxOffset = Math.max(minOffsetX, Math.min(0, fxOffset));
+
+        baseOffsetX = fxOffset;
+        baseOffsetY = (outH - scaledH) * 0.5;
+        baseScale = coverScale;
+    } else if (outW !== worldW || outH !== worldH) {
+        baseScale = Math.min(outW / worldW, outH / worldH);
+        baseOffsetX = (outW - worldW * baseScale) * 0.5;
+        baseOffsetY = (outH - worldH * baseScale) * 0.5;
     }
 
-    // Gunakan fillRect solid jauh lebih cepat daripada clearRect pada canvas alpha:false
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.translate(baseOffsetX, baseOffsetY);
+    ctx.scale(baseScale, baseScale);
 
-    ctx.translate(CANVAS_W / 2, CANVAS_H / 2);
+    ctx.save();
+    ctx.translate(worldW / 2, worldH / 2);
     ctx.scale(camera.zoom, camera.zoom);
     ctx.rotate(camera.rotation);
     ctx.translate(-camera.targetX, -camera.targetY);
@@ -97,12 +130,12 @@ function renderSceneAtTime(t, force = false) {
     // 1. Background Parallax Environment
     SceneBuilder.drawBackground(ctx, sceneName, t, beatInfo, camera);
 
-    // 2. Prop Scene (Jungkat-Jungkit / Perosotan / Bangku Duduk) — Ikut membesar sesuai charScale
+    // 2. Prop Scene
     const groundY = 825;
     if (sceneName === 'seesaw' || action === 'seesaw') {
         const tilt = Math.sin(t * Math.PI * 2) * 0.28;
         ctx.save();
-        ctx.translate(CANVAS_W / 2, groundY);
+        ctx.translate(worldW / 2, groundY);
         ctx.scale(charScale, charScale);
         SceneBuilder.drawSeesaw(ctx, 0, -20, tilt);
         ctx.restore();
@@ -123,8 +156,8 @@ function renderSceneAtTime(t, force = false) {
             }
         }
         if (!isFinite(minX)) {
-            minX = CANVAS_W / 2;
-            maxX = CANVAS_W / 2;
+            minX = worldW / 2;
+            maxX = worldW / 2;
         }
         const centerX = (minX + maxX) * 0.5;
         const spanWidth = Math.max(0, maxX - minX);
@@ -146,7 +179,9 @@ function renderSceneAtTime(t, force = false) {
         }
     }
 
-    // 4. Karakter Angka / Huruf Hidup & Sepeda
+    // 4. Karakter Angka / Huruf Hidup & Sepeda + Hit-Test Bounds untuk Drag
+    let bMinX = Infinity, bMinY = Infinity, bMaxX = -Infinity, bMaxY = -Infinity;
+
     for (let idx = 0; idx < digits.length; idx++) {
         const digit = digits[idx];
         const pose = poses[digit];
@@ -167,6 +202,36 @@ function renderSceneAtTime(t, force = false) {
             ctx.restore();
         }
         getCharacterRenderer(digit).draw(ctx, pose);
+
+        const halfW = 95 * Math.abs(pose.scaleX || charScale);
+        const halfH = 135 * Math.abs(pose.scaleY || charScale);
+        if (pose.x - halfW < bMinX) bMinX = pose.x - halfW;
+        if (pose.x + halfW > bMaxX) bMaxX = pose.x + halfW;
+        if (pose.y - halfH < bMinY) bMinY = pose.y - halfH;
+        if (pose.y + halfH > bMaxY) bMaxY = pose.y + halfH;
+    }
+
+    // Konversi bounding box karakter ke koordinat canvas tampil agar pointer hit-test akurat
+    if (hasAspectHelper && typeof CharacterAndAspect.setCharacterBounds === 'function' && isFinite(bMinX)) {
+        const toCanvasPt = (wx, wy) => {
+            const camRelX = (wx - camera.targetX) * camera.zoom;
+            const camRelY = (wy - camera.targetY) * camera.zoom;
+            const cosR = Math.cos(camera.rotation);
+            const sinR = Math.sin(camera.rotation);
+            const rotX = camRelX * cosR - camRelY * sinR + worldW / 2;
+            const rotY = camRelX * sinR + camRelY * cosR + worldH / 2;
+            return {
+                x: baseOffsetX + rotX * baseScale,
+                y: baseOffsetY + rotY * baseScale
+            };
+        };
+        const p1 = toCanvasPt(bMinX, bMinY);
+        const p2 = toCanvasPt(bMaxX, bMaxY);
+        const rx = Math.min(p1.x, p2.x);
+        const ry = Math.min(p1.y, p2.y);
+        const rw = Math.max(120, Math.abs(p2.x - p1.x));
+        const rh = Math.max(140, Math.abs(p2.y - p1.y));
+        CharacterAndAspect.setCharacterBounds(rx, ry, rw, rh);
     }
 
     // 5. Efek Ledakan Bintang Tepuk Tangan ("Prok Prok!")
@@ -198,18 +263,17 @@ function renderSceneAtTime(t, force = false) {
     SceneBuilder.drawParticles(ctx, t, sceneName, beatInfo);
 
     ctx.restore();
+    ctx.restore();
 
     if (camera.whipBlur > 0.01) {
         ctx.fillStyle = `rgba(255, 255, 255, ${camera.whipBlur})`;
-        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        ctx.fillRect(0, 0, outW, outH);
     }
 
-    // Dorong frame secara eksplisit ke stream perekam video jika sedang merekam (anti dropped-frame)
     if (typeof pushVideoRecordFrame === 'function') {
         pushVideoRecordFrame();
     }
 
-    // Saat merekam video HD, kurangi frekuensi update DOM HUD agar 100% CPU fokus ke canvas & encoder
     if (typeof isRecordingVideo === 'undefined' || !isRecordingVideo || (Math.floor(t * 15) !== Math.floor((t - 0.016) * 15))) {
         updateHUDReadout(state);
     }
