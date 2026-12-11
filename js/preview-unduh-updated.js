@@ -1211,22 +1211,35 @@ btnExportVideoHD.addEventListener('click', () => {
         activeVideoTrack = videoTracks[0] || null;
         const tracks = [...videoTracks];
 
-        if (TransportState.hasLoadedAudio) {
+        // Selalu sertakan stream audio dari Multi-Audio / 50 SFX bila tersedia, serta bgmAudio utama bila dimuat
+        const hasBgmSrc = typeof bgmAudio !== 'undefined' && bgmAudio && Boolean(bgmAudio.currentSrc || bgmAudio.src);
+        const hasMultiAudio = Boolean(window.MultiAudioSfx && typeof window.MultiAudioSfx.getTracks === 'function' && window.MultiAudioSfx.getTracks().length > 0);
+        if (TransportState.hasLoadedAudio || hasBgmSrc || hasMultiAudio) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!exportAudioCtx) {
+            if (!exportAudioCtx && AudioCtx) {
                 exportAudioCtx = new AudioCtx();
                 exportAudioDest = exportAudioCtx.createMediaStreamDestination();
             }
-            if (exportAudioCtx.state === 'suspended') {
-                exportAudioCtx.resume();
+            if (exportAudioCtx && exportAudioCtx.state === 'suspended') {
+                exportAudioCtx.resume().catch(() => {});
             }
-            if (!exportMediaSourceConnected) {
-                const srcNode = exportAudioCtx.createMediaElementSource(bgmAudio);
-                srcNode.connect(exportAudioCtx.destination);
-                srcNode.connect(exportAudioDest);
-                exportMediaSourceConnected = true;
+            if (exportAudioCtx && exportAudioDest && !exportMediaSourceConnected && hasBgmSrc) {
+                try {
+                    const srcNode = exportAudioCtx.createMediaElementSource(bgmAudio);
+                    srcNode.connect(exportAudioCtx.destination);
+                    srcNode.connect(exportAudioDest);
+                    exportMediaSourceConnected = true;
+                } catch (errAudio) {}
             }
-            tracks.push(...exportAudioDest.stream.getAudioTracks());
+            if (exportAudioDest && exportAudioDest.stream) {
+                tracks.push(...exportAudioDest.stream.getAudioTracks());
+            }
+            if (window.MultiAudioSfx && typeof window.MultiAudioSfx.getExportStream === 'function') {
+                const mStream = window.MultiAudioSfx.getExportStream();
+                if (mStream) {
+                    tracks.push(...mStream.getAudioTracks());
+                }
+            }
         }
 
         const combinedStream = new MediaStream(tracks);
