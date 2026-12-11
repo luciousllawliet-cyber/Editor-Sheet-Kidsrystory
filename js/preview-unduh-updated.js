@@ -1476,12 +1476,12 @@ window.addEventListener('keydown', (e) => {
 
 // === UI & State Teks Kustom per Event Mark (Font Lucu & Terbaca, In/Out, Scale & Posisi) ===
 const TEXT_FONT_OPTIONS = [
-    { id: 'bubble_candy', label: '🍬 Bubble Candy (Lucu & Bulat)' },
-    { id: 'soft_story',   label: '🧸 Soft Story (Ramah Anak)' },
-    { id: 'pop_comic',    label: '💥 Pop Comic (Tegas & Ceria)' }
+    { id: 'poppins', label: '🔤 Poppins (Modern & Bersih)' },
+    { id: 'gemini',  label: '✨ Gemini (Google Sans Style)' }
 ];
 
 const TEXT_IN_ANIMS = [
+    { id: 'none',         label: '⏹️ Tanpa Animasi Apapun' },
     { id: 'pop_bounce',   label: '✨ Pop Membal' },
     { id: 'slide_top',    label: '⬇️ Turun dari Atas' },
     { id: 'slide_bottom', label: '⬆️ Naik dari Bawah' },
@@ -1492,6 +1492,7 @@ const TEXT_IN_ANIMS = [
 ];
 
 const TEXT_OUT_ANIMS = [
+    { id: 'none',         label: '⏹️ Tanpa Animasi Apapun' },
     { id: 'fade_drop',    label: '🍂 Turun & Memudar' },
     { id: 'shrink_pop',   label: '🫧 Mengecil' },
     { id: 'slide_top',    label: '⬆️ Keluar ke Atas' },
@@ -1545,7 +1546,7 @@ function ensureCustomTextPanel() {
         CustomTextUIState.items.push({
             id: `txt_${Date.now()}_${idx}`,
             text: idx === 1 ? 'Apel' : `Teks ${idx}`,
-            fontStyle: 'bubble_candy',
+            fontStyle: 'poppins',
             fillColor: '#FFFDF5',
             strokeColor: '#FF4D6D',
             badgeColor: '',
@@ -1773,4 +1774,4 @@ if (btnMarkEvent) {
 
 ensureCustomTextPanel();
 renderCustomTextEditorList();
-Menganalisis
+Diproses dan dianalisis dalam kode
