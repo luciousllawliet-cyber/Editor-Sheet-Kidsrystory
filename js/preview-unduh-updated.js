@@ -1266,40 +1266,39 @@ window.addEventListener('keydown', (e) => {
     }
 
     if (typeof CharacterAndAspect === 'undefined') {
-        console.warn('CharacterAndAspect belum dimuat. Pastikan script-nya dimuat sebelum preview-unduh.');
+        console.warn('CharacterAndAspect belum dimuat.');
         return;
     }
 
     // 1. Hubungkan drag karakter langsung pada stageCanvas
     if (stageCanvasEl && typeof CharacterAndAspect.bindDrag === 'function') {
         CharacterAndAspect.bindDrag(stageCanvasEl, {
-            getState: () => (typeof stateAt === 'function' && typeof getMasterTime === 'function')
-                ? stateAt(getMasterTime())
-                : null,
-            onChange: () => {
+            onDragMove: () => {
+                refreshPreviewCanvas();
+            },
+            onDragEnd: () => {
                 refreshPreviewCanvas();
             }
         });
     }
 
-    // 2. Hubungkan dropdown Aspect Ratio
+    // 2. Hubungkan dropdown Aspect Ratio (parameter: canvas, ratioKey, onAfterChange)
     if (aspectSelectEl && typeof CharacterAndAspect.setAspectRatio === 'function') {
         aspectSelectEl.addEventListener('change', (e) => {
-            CharacterAndAspect.setAspectRatio(e.target.value, stageCanvasEl);
-            refreshPreviewCanvas();
+            CharacterAndAspect.setAspectRatio(stageCanvasEl, e.target.value, () => {
+                if (typeof ctx !== 'undefined' && ctx) {
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                }
+                refreshPreviewCanvas();
+            });
         });
     }
 
     // 3. Hubungkan tombol Reset Posisi Karakter
-    if (resetPosBtnEl) {
+    if (resetPosBtnEl && typeof CharacterAndAspect.resetCharacterOffset === 'function') {
         resetPosBtnEl.addEventListener('click', () => {
-            if (typeof CharacterAndAspect.resetCharacterPosition === 'function') {
-                CharacterAndAspect.resetCharacterPosition();
-            } else if (typeof CharacterAndAspect.resetPosition === 'function') {
-                CharacterAndAspect.resetPosition();
-            } else if (typeof CharacterAndAspect.reset === 'function') {
-                CharacterAndAspect.reset();
-            }
+            CharacterAndAspect.resetCharacterOffset();
             refreshPreviewCanvas();
         });
     }
