@@ -85,6 +85,7 @@ function renderSceneAtTime(t, force = false) {
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(0, 0, outW, outH);
 
+    // Hitung transformasi dasar (16:9 langsung, atau cover framing untuk 1:1 / 9:16)
     let baseOffsetX = 0;
     let baseOffsetY = 0;
     let baseScale = 1;
@@ -170,6 +171,7 @@ function renderSceneAtTime(t, force = false) {
         ctx.restore();
     }
 
+    // Simpan skala total (aspect + kamera) untuk perhitungan jarak drag yang akurat
     canvas.dataset.worldViewScale = String(baseScale * camera.zoom);
 
     const toCanvasPt = (wx, wy) => {
@@ -375,6 +377,7 @@ function renderSceneAtTime(t, force = false) {
         }
         getCharacterRenderer(digit).draw(ctx, pose);
 
+        // Hitung bounding box masing-masing karakter secara terpisah
         const halfW = 85 * Math.abs(pose.scaleX || charScale);
         const halfH = 130 * Math.abs(pose.scaleY || charScale);
         const p1 = toCanvasPt(pose.x - halfW, pose.y - halfH);
@@ -422,13 +425,19 @@ function renderSceneAtTime(t, force = false) {
         }
     }
 
-    // 6. Teks Kustom per Event Mark
+    // 6. Teks Kustom per Event Mark (Font Lucu & Mudah Dibaca + Animasi In/Out + Hit-Box Drag)
     const textHitBoxes = [];
     if (Array.isArray(activeTextItems) && activeTextItems.length > 0) {
+        if (typeof document !== 'undefined' && !document.getElementById('custom-gemini-poppins-fonts')) {
+            const link = document.createElement('link');
+            link.id = 'custom-gemini-poppins-fonts';
+            link.rel = 'stylesheet';
+            link.href = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,500..800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Poppins:wght@600;700;800&display=swap';
+            document.head.appendChild(link);
+        }
         const fontFamilyMap = {
-            bubble_candy: '"Fredoka", "Comic Sans MS", "Chalkboard SE", "Arial Rounded MT Bold", cursive, sans-serif',
-            pop_comic:    '"Bangers", "Trebuchet MS", "Impact", "Arial Black", sans-serif',
-            soft_story:   '"Baloo 2", "Quicksand", "Nunito", "Comic Sans MS", sans-serif'
+            poppins: '"Poppins", "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+            gemini:  '"Google Sans Flex", "Google Sans", "Plus Jakarta Sans", "Inter", system-ui, sans-serif'
         };
 
         for (let i = 0; i < activeTextItems.length; i++) {
@@ -436,8 +445,8 @@ function renderSceneAtTime(t, force = false) {
             if (!ti || ti.animAlpha <= 0.01) continue;
 
             const fontSize = Math.round(78 * (ti.scale || 1) * (ti.animScale || 1));
-            const fontFamily = fontFamilyMap[ti.fontStyle] || fontFamilyMap.bubble_candy;
-            const fontWeight = ti.fontStyle === 'pop_comic' ? '900' : '800';
+            const fontFamily = fontFamilyMap[ti.fontStyle] || fontFamilyMap.poppins;
+            const fontWeight = ti.fontStyle === 'gemini' ? '700' : '800';
 
             ctx.save();
             ctx.globalAlpha = ti.animAlpha;
@@ -451,6 +460,7 @@ function renderSceneAtTime(t, force = false) {
             const textW = Math.max(80, metrics.width);
             const textH = Math.max(48, fontSize * 1.15);
 
+            // Opsional latar pill/badge agar makin mudah dibaca di atas background ramai
             if (ti.badgeColor) {
                 const padX = Math.max(24, fontSize * 0.36);
                 const padY = Math.max(12, fontSize * 0.18);
@@ -464,6 +474,7 @@ function renderSceneAtTime(t, force = false) {
                 ctx.fill();
             }
 
+            // Bayangan lembut + outline tebal supaya tetap terbaca jelas
             ctx.lineJoin = 'round';
             ctx.miterLimit = 2;
             ctx.shadowColor = 'rgba(15, 23, 42, 0.35)';
@@ -480,6 +491,7 @@ function renderSceneAtTime(t, force = false) {
             ctx.fillText(ti.text, 0, 0);
             ctx.restore();
 
+            // Hit-box untuk drag teks langsung di canvas
             const halfW = textW * 0.5 + 16;
             const halfH = textH * 0.5 + 14;
             const tp1 = toCanvasPt(ti.x - halfW, ti.y - halfH);
@@ -519,3 +531,4 @@ function renderSceneAtTime(t, force = false) {
         updateHUDReadout(state);
     }
 }
+Diproses dan dianalisis dalam kode
