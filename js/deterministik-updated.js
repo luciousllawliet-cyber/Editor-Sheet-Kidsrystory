@@ -613,4 +613,3 @@ function stateAt(t) {
         camera
     };
 }
-Menganalisis
