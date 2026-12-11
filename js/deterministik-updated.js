@@ -374,13 +374,17 @@ function stateAt(t) {
             applyMovementLayer(action2, true);
         }
 
-        // Terapkan offset posisi karakter dari hasil drag CharacterAndAspect
-        if (typeof CharacterAndAspect !== 'undefined' && typeof CharacterAndAspect.getCharacterOffset === 'function') {
-            const customOffset = CharacterAndAspect.getCharacterOffset();
-            if (customOffset) {
-                x += Number(customOffset.x) || 0;
-                y += Number(customOffset.y) || 0;
-            }
+        // Terapkan offset posisi khusus milik Event Mark aktif & masing-masing karakter (digit/huruf)
+        const charKey = String(digit);
+        let appliedOffset = null;
+        if (activeEvent && activeEvent.charOffsets && activeEvent.charOffsets[charKey]) {
+            appliedOffset = activeEvent.charOffsets[charKey];
+        } else if (typeof CharacterAndAspect !== 'undefined' && typeof CharacterAndAspect.getCharacterOffset === 'function') {
+            appliedOffset = CharacterAndAspect.getCharacterOffset(charKey);
+        }
+        if (appliedOffset) {
+            x += Number(appliedOffset.x) || 0;
+            y += Number(appliedOffset.y) || 0;
         }
 
         const palIdx = typeof digit === 'number' ? (digit + 3) : (String(digit).charCodeAt(0) + 3);
