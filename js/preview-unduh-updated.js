@@ -1774,4 +1774,3 @@ if (btnMarkEvent) {
 
 ensureCustomTextPanel();
 renderCustomTextEditorList();
-Diproses dan dianalisis dalam kode
