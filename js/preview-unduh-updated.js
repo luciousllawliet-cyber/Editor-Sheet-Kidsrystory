@@ -1245,7 +1245,7 @@ window.addEventListener('keydown', (e) => {
 
 /**
  * =========================================================================
- * (I) INTEGRASI DRAG POSISI KARAKTER, RESET POSISI & ASPECT RATIO
+ * (I) INTEGRASI POSISI PER KARAKTER & PER EVENT MARK + ASPECT RATIO PREVIEW
  * =========================================================================
  */
 (function initCharacterAndAspectIntegration() {
@@ -1265,24 +1265,73 @@ window.addEventListener('keydown', (e) => {
         }
     }
 
+    // Dapatkan Event Mark yang sedang diedit, atau Event Mark aktif pada waktu t saat ini
+    function getTargetEventMark() {
+        if (typeof editingEventIndex !== 'undefined' && editingEventIndex !== null && eventMap[editingEventIndex]) {
+            return eventMap[editingEventIndex];
+        }
+        const curT = typeof getMasterTime === 'function' ? getMasterTime() : 0;
+        if (typeof stateAt === 'function') {
+            const st = stateAt(curT);
+            if (st && st.activeEvent && eventMap[st.activeIndex]) {
+                return eventMap[st.activeIndex];
+            }
+        }
+        return eventMap[0] || null;
+    }
+
     if (typeof CharacterAndAspect === 'undefined') {
         console.warn('CharacterAndAspect belum dimuat.');
         return;
     }
 
-    // 1. Hubungkan drag karakter langsung pada stageCanvas
+    // Simpan & baca offset hanya untuk Event Mark yang aktif & masing-masing karakter
+    if (typeof CharacterAndAspect.setEventOffsetHandlers === 'function') {
+        CharacterAndAspect.setEventOffsetHandlers({
+            getOffset(charId) {
+                const ev = getTargetEventMark();
+                if (!ev || !ev.charOffsets) return { x: 0, y: 0 };
+                return ev.charOffsets[String(charId)] || { x: 0, y: 0 };
+            },
+            setOffset(charId, offset) {
+                const ev = getTargetEventMark();
+                if (!ev) return;
+                if (!ev.charOffsets || typeof ev.charOffsets !== 'object') {
+                    ev.charOffsets = {};
+                }
+                ev.charOffsets[String(charId)] = {
+                    x: Number(offset.x) || 0,
+                    y: Number(offset.y) || 0
+                };
+            },
+            resetOffsets(charId) {
+                const ev = getTargetEventMark();
+                if (!ev || !ev.charOffsets) return;
+                if (charId !== null && charId !== undefined) {
+                    delete ev.charOffsets[String(charId)];
+                } else {
+                    delete ev.charOffsets;
+                }
+            }
+        });
+    }
+
+    // 1. Hubungkan drag individual per karakter pada stageCanvas
     if (stageCanvasEl && typeof CharacterAndAspect.bindDrag === 'function') {
         CharacterAndAspect.bindDrag(stageCanvasEl, {
             onDragMove: () => {
                 refreshPreviewCanvas();
             },
             onDragEnd: () => {
+                if (typeof syncEditorsFromData === 'function') {
+                    syncEditorsFromData();
+                }
                 refreshPreviewCanvas();
             }
         });
     }
 
-    // 2. Hubungkan dropdown Aspect Ratio (parameter: canvas, ratioKey, onAfterChange)
+    // 2. Hubungkan dropdown Aspect Ratio (mengubah ukuran canvas & tampilan preview secara real-time)
     if (aspectSelectEl && typeof CharacterAndAspect.setAspectRatio === 'function') {
         aspectSelectEl.addEventListener('change', (e) => {
             CharacterAndAspect.setAspectRatio(stageCanvasEl, e.target.value, () => {
@@ -1295,10 +1344,13 @@ window.addEventListener('keydown', (e) => {
         });
     }
 
-    // 3. Hubungkan tombol Reset Posisi Karakter
+    // 3. Reset posisi karakter hanya pada Event Mark yang sedang aktif/diedit
     if (resetPosBtnEl && typeof CharacterAndAspect.resetCharacterOffset === 'function') {
         resetPosBtnEl.addEventListener('click', () => {
             CharacterAndAspect.resetCharacterOffset();
+            if (typeof syncEditorsFromData === 'function') {
+                syncEditorsFromData();
+            }
             refreshPreviewCanvas();
         });
     }
