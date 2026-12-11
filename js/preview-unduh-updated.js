@@ -219,16 +219,16 @@ function buildCollageItemsUI() {
         speedSel.className = 'collage-speed-sel collage-item-speed';
         speedSel.title = 'Kecepatan / lamanya gerakan collage';
         [
-            { val: '0.25', label: '0.25x (Sangat Pelan)' },
-            { val: '0.5',  label: '0.5x (Santai)' },
-            { val: '0.75', label: '0.75x (Sedang)' },
-            { val: '1.0',  label: '1.0x (Normal)' },
-            { val: '1.5',  label: '1.5x (Cepat)' }
+            { val: '0.1',  label: '0.1x (Sangat Pelan)' },
+            { val: '0.2',  label: '0.2x (Pelan / Default)' },
+            { val: '0.35', label: '0.35x (Santai)' },
+            { val: '0.5',  label: '0.5x (Sedang)' },
+            { val: '1.0',  label: '1.0x (Cepat)' }
         ].forEach((sp) => {
             const opt = document.createElement('option');
             opt.value = sp.val;
             opt.textContent = sp.label;
-            if (sp.val === '0.5') opt.selected = true;
+            if (sp.val === '0.2') opt.selected = true;
             speedSel.appendChild(opt);
         });
 
@@ -261,7 +261,7 @@ function collectCollageItemsFromUI() {
             const id = row.dataset.itemId;
             const scale = parseFloat(row.querySelector('.collage-item-scale').value) || 1.0;
             const motion = row.querySelector('.collage-item-motion').value || 'auto';
-            const speed = parseFloat(row.querySelector('.collage-item-speed')?.value) || 0.5;
+            const speed = parseFloat(row.querySelector('.collage-item-speed')?.value) || 0.2;
             items.push({ id, scale: Number(scale.toFixed(2)), motion, speed: Number(speed.toFixed(2)) });
         }
     });
@@ -294,14 +294,14 @@ function setCollageItemsUI(ev) {
             slider.value = String(sc);
             valSpan.textContent = `${sc.toFixed(2)}x`;
             motionSel.value = found.motion || 'auto';
-            if (speedSel) speedSel.value = String(found.speed ?? 0.5);
+            if (speedSel) speedSel.value = String(found.speed ?? 0.2);
         } else {
             chk.checked = false;
             const sc = def ? def.defaultScale : 1.0;
             slider.value = String(sc);
             valSpan.textContent = `${sc.toFixed(2)}x`;
             motionSel.value = 'auto';
-            if (speedSel) speedSel.value = '0.5';
+            if (speedSel) speedSel.value = '0.2';
         }
     });
 }
