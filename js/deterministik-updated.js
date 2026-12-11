@@ -457,15 +457,22 @@ function stateAt(t) {
         const offX = Number(cOff?.x) || 0;
         const offY = Number(cOff?.y) || 0;
 
-        // Posisi dasar kolase jika belum ada koordinat khusus
+        // Posisi dasar kolase jika belum ada koordinat khusus (terpusat saat 1 item agar tidak terpotong di 9:16 / 1:1)
+        const totalCollageCount = rawCollageItems.length;
         const defaultPosMap = {
             bunny:    { x: bunnyX, y: 745 },
             elephant: { x: elephantX, y: 735 },
-            tiger:    { x: tigerX, y: 742 }
+            tiger:    { x: tigerX, y: 742 },
+            domba:    { x: 960, y: 740 }
         };
+        const itemPhase = safeT * speed + idx * 1.15;
+        const centerStartX = totalCollageCount === 1 ? 960 : (totalCollageCount === 2 ? 780 : 560);
+        const stepX = totalCollageCount > 1 ? Math.min(280, 800 / (totalCollageCount - 1)) : 0;
+        const autoX = centerStartX + (idx * stepX) + Math.sin(itemPhase * 0.65) * 45;
+        const autoY = 740 - Math.abs(Math.sin(itemPhase * 1.4)) * 16;
         const fallback = defaultPosMap[cKey] || {
-            x: 320 + (idx % 5) * 320,
-            y: 740
+            x: autoX,
+            y: autoY
         };
         const baseItemX = (typeof it.x === 'number' && isFinite(it.x)) ? it.x : fallback.x;
         const baseItemY = (typeof it.y === 'number' && isFinite(it.y)) ? it.y : fallback.y;
