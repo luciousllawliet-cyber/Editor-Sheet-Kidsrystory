@@ -67,6 +67,7 @@ function renderSceneAtTime(t, force = false) {
         sceneName,
         action,
         activeCollageItems,
+        activeTextItems,
         clapEffects,
         digits,
         poses,
@@ -170,20 +171,9 @@ function renderSceneAtTime(t, force = false) {
         ctx.restore();
     }
 
-    // 3. Karakter & Objek Paper-Cut Collage
-    if (Array.isArray(activeCollageItems)) {
-        for (let i = 0; i < activeCollageItems.length; i++) {
-            const cItem = activeCollageItems[i];
-            if (!cItem || !cItem.id) continue;
-            CollagePropsRenderer.drawItem(ctx, cItem.id, t, cItem.motion || 'auto', cItem.scale, cItem.x, cItem.y);
-        }
-    }
-
     // Simpan skala total (aspect + kamera) untuk perhitungan jarak drag yang akurat
     canvas.dataset.worldViewScale = String(baseScale * camera.zoom);
 
-    // 4. Karakter Angka / Huruf Hidup & Sepeda + Hit-Test Box Individual per Karakter
-    const individualHitBoxes = [];
     const toCanvasPt = (wx, wy) => {
         const camRelX = (wx - camera.targetX) * camera.zoom;
         const camRelY = (wy - camera.targetY) * camera.zoom;
@@ -196,6 +186,37 @@ function renderSceneAtTime(t, force = false) {
             y: baseOffsetY + rotY * baseScale
         };
     };
+
+    // 3. Karakter & Objek Paper-Cut Collage + Hit-Test Box per Item Kolase
+    const collageHitBoxes = [];
+    if (Array.isArray(activeCollageItems)) {
+        for (let i = 0; i < activeCollageItems.length; i++) {
+            const cItem = activeCollageItems[i];
+            if (!cItem || !cItem.id) continue;
+            const hasCustomOffset = (Math.abs(cItem.collageOffsetX || 0) > 0.01) || (Math.abs(cItem.collageOffsetY || 0) > 0.01);
+            const motionMode = hasCustomOffset ? 'none' : (cItem.motion || 'auto');
+            CollagePropsRenderer.drawItem(ctx, cItem.id, t, motionMode, cItem.scale, cItem.x, cItem.y);
+
+            const cScale = Number(cItem.scale) || 1.0;
+            const cHalfW = 85 * cScale;
+            const cHalfH = 85 * cScale;
+            const cx = typeof cItem.x === 'number' ? cItem.x : (320 + i * 280);
+            const cy = typeof cItem.y === 'number' ? cItem.y : 740;
+            const cp1 = toCanvasPt(cx - cHalfW, cy - cHalfH);
+            const cp2 = toCanvasPt(cx + cHalfW, cy + cHalfH);
+            collageHitBoxes.push({
+                id: String(cItem.id),
+                kind: 'collage',
+                x: Math.min(cp1.x, cp2.x),
+                y: Math.min(cp1.y, cp2.y),
+                w: Math.max(65, Math.abs(cp2.x - cp1.x)),
+                h: Math.max(65, Math.abs(cp2.y - cp1.y))
+            });
+        }
+    }
+
+    // 4. Karakter Angka / Huruf Hidup & Sepeda + Hit-Test Box Individual per Karakter
+    const individualHitBoxes = [];
 
     for (let idx = 0; idx < digits.length; idx++) {
         const digit = digits[idx];
@@ -230,8 +251,15 @@ function renderSceneAtTime(t, force = false) {
         individualHitBoxes.push({ id: String(digit), x: rx, y: ry, w: rw, h: rh });
     }
 
-    if (hasAspectHelper && typeof CharacterAndAspect.setCharacterHitBoxes === 'function') {
-        CharacterAndAspect.setCharacterHitBoxes(individualHitBoxes);
+    if (hasAspectHelper) {
+        if (typeof CharacterAndAspect.setHitBoxes !== 'function') {
+            if (typeof CharacterAndAspect.setCollageHitBoxes === 'function') {
+                CharacterAndAspect.setCollageHitBoxes(collageHitBoxes);
+            }
+            if (typeof CharacterAndAspect.setCharacterHitBoxes === 'function') {
+                CharacterAndAspect.setCharacterHitBoxes(individualHitBoxes);
+            }
+        }
     }
 
     // 5. Efek Ledakan Bintang Tepuk Tangan ("Prok Prok!")
@@ -259,7 +287,88 @@ function renderSceneAtTime(t, force = false) {
         }
     }
 
-    // 6. Partikel Confetti, Sparkle & Not Musik
+    // 6. Teks Kustom per Event Mark (Font Lucu & Mudah Dibaca + Animasi In/Out + Hit-Box Drag)
+    const textHitBoxes = [];
+    if (Array.isArray(activeTextItems) && activeTextItems.length > 0) {
+        const fontFamilyMap = {
+            bubble_candy: '"Fredoka", "Comic Sans MS", "Chalkboard SE", "Arial Rounded MT Bold", cursive, sans-serif',
+            pop_comic:    '"Bangers", "Trebuchet MS", "Impact", "Arial Black", sans-serif',
+            soft_story:   '"Baloo 2", "Quicksand", "Nunito", "Comic Sans MS", sans-serif'
+        };
+
+        for (let i = 0; i < activeTextItems.length; i++) {
+            const ti = activeTextItems[i];
+            if (!ti || ti.animAlpha <= 0.01) continue;
+
+            const fontSize = Math.round(78 * (ti.scale || 1) * (ti.animScale || 1));
+            const fontFamily = fontFamilyMap[ti.fontStyle] || fontFamilyMap.bubble_candy;
+            const fontWeight = ti.fontStyle === 'pop_comic' ? '900' : '800';
+
+            ctx.save();
+            ctx.globalAlpha = ti.animAlpha;
+            ctx.translate(ti.x, ti.y);
+            ctx.rotate(ti.animRot || 0);
+            ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const metrics = ctx.measureText(ti.text);
+            const textW = Math.max(80, metrics.width);
+            const textH = Math.max(48, fontSize * 1.15);
+
+            // Opsional latar pill/badge agar makin mudah dibaca di atas background ramai
+            if (ti.badgeColor) {
+                const padX = Math.max(24, fontSize * 0.36);
+                const padY = Math.max(12, fontSize * 0.18);
+                const boxW = textW + padX * 2;
+                const boxH = textH + padY * 2;
+                const rad = Math.min(boxH * 0.45, 36 * (ti.scale || 1));
+
+                ctx.fillStyle = ti.badgeColor;
+                ctx.beginPath();
+                ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, rad);
+                ctx.fill();
+            }
+
+            // Bayangan lembut + outline tebal supaya tetap terbaca jelas
+            ctx.lineJoin = 'round';
+            ctx.miterLimit = 2;
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.35)';
+            ctx.shadowBlur = Math.max(6, fontSize * 0.12);
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = Math.max(4, fontSize * 0.08);
+
+            ctx.strokeStyle = ti.strokeColor || '#1e293b';
+            ctx.lineWidth = Math.max(7, fontSize * 0.15);
+            ctx.strokeText(ti.text, 0, 0);
+
+            ctx.shadowColor = 'transparent';
+            ctx.fillStyle = ti.fillColor || '#FFFDF5';
+            ctx.fillText(ti.text, 0, 0);
+            ctx.restore();
+
+            // Hit-box untuk drag teks langsung di canvas
+            const halfW = textW * 0.5 + 16;
+            const halfH = textH * 0.5 + 14;
+            const tp1 = toCanvasPt(ti.x - halfW, ti.y - halfH);
+            const tp2 = toCanvasPt(ti.x + halfW, ti.y + halfH);
+            textHitBoxes.push({
+                id: String(ti.id),
+                kind: 'text',
+                x: Math.min(tp1.x, tp2.x),
+                y: Math.min(tp1.y, tp2.y),
+                w: Math.max(70, Math.abs(tp2.x - tp1.x)),
+                h: Math.max(50, Math.abs(tp2.y - tp1.y))
+            });
+        }
+    }
+
+    if (hasAspectHelper && typeof CharacterAndAspect.setHitBoxes === 'function') {
+        const mergedBoxes = [...collageHitBoxes, ...individualHitBoxes, ...textHitBoxes];
+        CharacterAndAspect.setHitBoxes(mergedBoxes);
+    }
+
+    // 7. Partikel Confetti, Sparkle & Not Musik
     SceneBuilder.drawParticles(ctx, t, sceneName, beatInfo);
 
     ctx.restore();
@@ -278,3 +387,4 @@ function renderSceneAtTime(t, force = false) {
         updateHUDReadout(state);
     }
 }
+Menganalisis
