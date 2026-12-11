@@ -215,7 +215,24 @@ function buildCollageItemsUI() {
             motionSel.appendChild(opt);
         });
 
-        row.append(nameLabel, scaleWrap, motionSel);
+        const speedSel = document.createElement('select');
+        speedSel.className = 'collage-speed-sel collage-item-speed';
+        speedSel.title = 'Kecepatan / lamanya gerakan collage';
+        [
+            { val: '0.25', label: '0.25x (Sangat Pelan)' },
+            { val: '0.5',  label: '0.5x (Santai)' },
+            { val: '0.75', label: '0.75x (Sedang)' },
+            { val: '1.0',  label: '1.0x (Normal)' },
+            { val: '1.5',  label: '1.5x (Cepat)' }
+        ].forEach((sp) => {
+            const opt = document.createElement('option');
+            opt.value = sp.val;
+            opt.textContent = sp.label;
+            if (sp.val === '0.5') opt.selected = true;
+            speedSel.appendChild(opt);
+        });
+
+        row.append(nameLabel, scaleWrap, motionSel, speedSel);
         frag.appendChild(row);
     });
     collageItemsPanel.innerHTML = '';
@@ -244,7 +261,8 @@ function collectCollageItemsFromUI() {
             const id = row.dataset.itemId;
             const scale = parseFloat(row.querySelector('.collage-item-scale').value) || 1.0;
             const motion = row.querySelector('.collage-item-motion').value || 'auto';
-            items.push({ id, scale: Number(scale.toFixed(2)), motion });
+            const speed = parseFloat(row.querySelector('.collage-item-speed')?.value) || 0.5;
+            items.push({ id, scale: Number(scale.toFixed(2)), motion, speed: Number(speed.toFixed(2)) });
         }
     });
     return items;
@@ -268,6 +286,7 @@ function setCollageItemsUI(ev) {
         const slider = row.querySelector('.collage-item-scale');
         const valSpan = row.querySelector('.collage-scale-val');
         const motionSel = row.querySelector('.collage-item-motion');
+        const speedSel = row.querySelector('.collage-item-speed');
 
         if (found) {
             chk.checked = true;
@@ -275,12 +294,14 @@ function setCollageItemsUI(ev) {
             slider.value = String(sc);
             valSpan.textContent = `${sc.toFixed(2)}x`;
             motionSel.value = found.motion || 'auto';
+            if (speedSel) speedSel.value = String(found.speed ?? 0.5);
         } else {
             chk.checked = false;
             const sc = def ? def.defaultScale : 1.0;
             slider.value = String(sc);
             valSpan.textContent = `${sc.toFixed(2)}x`;
             motionSel.value = 'auto';
+            if (speedSel) speedSel.value = '0.5';
         }
     });
 }
