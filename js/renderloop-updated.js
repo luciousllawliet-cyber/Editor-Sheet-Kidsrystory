@@ -179,8 +179,23 @@ function renderSceneAtTime(t, force = false) {
         }
     }
 
-    // 4. Karakter Angka / Huruf Hidup & Sepeda + Hit-Test Bounds untuk Drag
-    let bMinX = Infinity, bMinY = Infinity, bMaxX = -Infinity, bMaxY = -Infinity;
+    // Simpan skala total (aspect + kamera) untuk perhitungan jarak drag yang akurat
+    canvas.dataset.worldViewScale = String(baseScale * camera.zoom);
+
+    // 4. Karakter Angka / Huruf Hidup & Sepeda + Hit-Test Box Individual per Karakter
+    const individualHitBoxes = [];
+    const toCanvasPt = (wx, wy) => {
+        const camRelX = (wx - camera.targetX) * camera.zoom;
+        const camRelY = (wy - camera.targetY) * camera.zoom;
+        const cosR = Math.cos(camera.rotation);
+        const sinR = Math.sin(camera.rotation);
+        const rotX = camRelX * cosR - camRelY * sinR + worldW / 2;
+        const rotY = camRelX * sinR + camRelY * cosR + worldH / 2;
+        return {
+            x: baseOffsetX + rotX * baseScale,
+            y: baseOffsetY + rotY * baseScale
+        };
+    };
 
     for (let idx = 0; idx < digits.length; idx++) {
         const digit = digits[idx];
@@ -203,35 +218,20 @@ function renderSceneAtTime(t, force = false) {
         }
         getCharacterRenderer(digit).draw(ctx, pose);
 
-        const halfW = 95 * Math.abs(pose.scaleX || charScale);
-        const halfH = 135 * Math.abs(pose.scaleY || charScale);
-        if (pose.x - halfW < bMinX) bMinX = pose.x - halfW;
-        if (pose.x + halfW > bMaxX) bMaxX = pose.x + halfW;
-        if (pose.y - halfH < bMinY) bMinY = pose.y - halfH;
-        if (pose.y + halfH > bMaxY) bMaxY = pose.y + halfH;
-    }
-
-    // Konversi bounding box karakter ke koordinat canvas tampil agar pointer hit-test akurat
-    if (hasAspectHelper && typeof CharacterAndAspect.setCharacterBounds === 'function' && isFinite(bMinX)) {
-        const toCanvasPt = (wx, wy) => {
-            const camRelX = (wx - camera.targetX) * camera.zoom;
-            const camRelY = (wy - camera.targetY) * camera.zoom;
-            const cosR = Math.cos(camera.rotation);
-            const sinR = Math.sin(camera.rotation);
-            const rotX = camRelX * cosR - camRelY * sinR + worldW / 2;
-            const rotY = camRelX * sinR + camRelY * cosR + worldH / 2;
-            return {
-                x: baseOffsetX + rotX * baseScale,
-                y: baseOffsetY + rotY * baseScale
-            };
-        };
-        const p1 = toCanvasPt(bMinX, bMinY);
-        const p2 = toCanvasPt(bMaxX, bMaxY);
+        // Hitung bounding box masing-masing karakter secara terpisah
+        const halfW = 85 * Math.abs(pose.scaleX || charScale);
+        const halfH = 130 * Math.abs(pose.scaleY || charScale);
+        const p1 = toCanvasPt(pose.x - halfW, pose.y - halfH);
+        const p2 = toCanvasPt(pose.x + halfW, pose.y + halfH);
         const rx = Math.min(p1.x, p2.x);
         const ry = Math.min(p1.y, p2.y);
-        const rw = Math.max(120, Math.abs(p2.x - p1.x));
-        const rh = Math.max(140, Math.abs(p2.y - p1.y));
-        CharacterAndAspect.setCharacterBounds(rx, ry, rw, rh);
+        const rw = Math.max(70, Math.abs(p2.x - p1.x));
+        const rh = Math.max(90, Math.abs(p2.y - p1.y));
+        individualHitBoxes.push({ id: String(digit), x: rx, y: ry, w: rw, h: rh });
+    }
+
+    if (hasAspectHelper && typeof CharacterAndAspect.setCharacterHitBoxes === 'function') {
+        CharacterAndAspect.setCharacterHitBoxes(individualHitBoxes);
     }
 
     // 5. Efek Ledakan Bintang Tepuk Tangan ("Prok Prok!")
