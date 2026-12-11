@@ -1245,7 +1245,7 @@ window.addEventListener('keydown', (e) => {
 
 /**
  * =========================================================================
- * (I) INTEGRASI POSISI PER KARAKTER & PER EVENT MARK + ASPECT RATIO PREVIEW
+ * (I) INTEGRASI POSISI KARAKTER & COLLAGE PER EVENT MARK + ASPECT PREVIEW
  * =========================================================================
  */
 (function initCharacterAndAspectIntegration() {
@@ -1265,7 +1265,6 @@ window.addEventListener('keydown', (e) => {
         }
     }
 
-    // Dapatkan Event Mark yang sedang diedit, atau Event Mark aktif pada waktu t saat ini
     function getTargetEventMark() {
         if (typeof editingEventIndex !== 'undefined' && editingEventIndex !== null && eventMap[editingEventIndex]) {
             return eventMap[editingEventIndex];
@@ -1285,7 +1284,6 @@ window.addEventListener('keydown', (e) => {
         return;
     }
 
-    // Simpan & baca offset hanya untuk Event Mark yang aktif & masing-masing karakter
     if (typeof CharacterAndAspect.setEventOffsetHandlers === 'function') {
         CharacterAndAspect.setEventOffsetHandlers({
             getOffset(charId) {
@@ -1312,11 +1310,60 @@ window.addEventListener('keydown', (e) => {
                 } else {
                     delete ev.charOffsets;
                 }
+            },
+            getCollageOffset(itemId) {
+                const ev = getTargetEventMark();
+                if (!ev || !ev.collageOffsets) return { x: 0, y: 0 };
+                return ev.collageOffsets[String(itemId)] || { x: 0, y: 0 };
+            },
+            setCollageOffset(itemId, offset) {
+                const ev = getTargetEventMark();
+                if (!ev) return;
+                if (!ev.collageOffsets || typeof ev.collageOffsets !== 'object') {
+                    ev.collageOffsets = {};
+                }
+                ev.collageOffsets[String(itemId)] = {
+                    x: Number(offset.x) || 0,
+                    y: Number(offset.y) || 0
+                };
+            },
+            resetCollageOffsets(itemId) {
+                const ev = getTargetEventMark();
+                if (!ev || !ev.collageOffsets) return;
+                if (itemId !== null && itemId !== undefined) {
+                    delete ev.collageOffsets[String(itemId)];
+                } else {
+                    delete ev.collageOffsets;
+                }
+            },
+            getTextOffset(textId) {
+                const ev = getTargetEventMark();
+                if (!ev || !ev.textOffsets) return { x: 0, y: 0 };
+                return ev.textOffsets[String(textId)] || { x: 0, y: 0 };
+            },
+            setTextOffset(textId, offset) {
+                const ev = getTargetEventMark();
+                if (!ev) return;
+                if (!ev.textOffsets || typeof ev.textOffsets !== 'object') {
+                    ev.textOffsets = {};
+                }
+                ev.textOffsets[String(textId)] = {
+                    x: Number(offset.x) || 0,
+                    y: Number(offset.y) || 0
+                };
+            },
+            resetTextOffsets(textId) {
+                const ev = getTargetEventMark();
+                if (!ev || !ev.textOffsets) return;
+                if (textId !== null && textId !== undefined) {
+                    delete ev.textOffsets[String(textId)];
+                } else {
+                    delete ev.textOffsets;
+                }
             }
         });
     }
 
-    // 1. Hubungkan drag individual per karakter pada stageCanvas
     if (stageCanvasEl && typeof CharacterAndAspect.bindDrag === 'function') {
         CharacterAndAspect.bindDrag(stageCanvasEl, {
             onDragMove: () => {
@@ -1331,7 +1378,6 @@ window.addEventListener('keydown', (e) => {
         });
     }
 
-    // 2. Hubungkan dropdown Aspect Ratio (mengubah ukuran canvas & tampilan preview secara real-time)
     if (aspectSelectEl && typeof CharacterAndAspect.setAspectRatio === 'function') {
         aspectSelectEl.addEventListener('change', (e) => {
             CharacterAndAspect.setAspectRatio(stageCanvasEl, e.target.value, () => {
@@ -1344,7 +1390,6 @@ window.addEventListener('keydown', (e) => {
         });
     }
 
-    // 3. Reset posisi karakter hanya pada Event Mark yang sedang aktif/diedit
     if (resetPosBtnEl && typeof CharacterAndAspect.resetCharacterOffset === 'function') {
         resetPosBtnEl.addEventListener('click', () => {
             CharacterAndAspect.resetCharacterOffset();
@@ -1355,3 +1400,305 @@ window.addEventListener('keydown', (e) => {
         });
     }
 })();
+
+
+// === UI & State Teks Kustom per Event Mark (Font Lucu & Terbaca, In/Out, Scale & Posisi) ===
+const TEXT_FONT_OPTIONS = [
+    { id: 'bubble_candy', label: '🍬 Bubble Candy (Lucu & Bulat)' },
+    { id: 'soft_story',   label: '🧸 Soft Story (Ramah Anak)' },
+    { id: 'pop_comic',    label: '💥 Pop Comic (Tegas & Ceria)' }
+];
+
+const TEXT_IN_ANIMS = [
+    { id: 'pop_bounce',   label: '✨ Pop Membal' },
+    { id: 'slide_top',    label: '⬇️ Turun dari Atas' },
+    { id: 'slide_bottom', label: '⬆️ Naik dari Bawah' },
+    { id: 'slide_left',   label: '➡️ Masuk dari Kiri' },
+    { id: 'slide_right',  label: '⬅️ Masuk dari Kanan' },
+    { id: 'zoom_spin',    label: '🌀 Putar & Zoom' },
+    { id: 'fade',         label: '🌫️ Fade Halus' }
+];
+
+const TEXT_OUT_ANIMS = [
+    { id: 'fade_drop',    label: '🍂 Turun & Memudar' },
+    { id: 'shrink_pop',   label: '🫧 Mengecil' },
+    { id: 'slide_top',    label: '⬆️ Keluar ke Atas' },
+    { id: 'slide_left',   label: '⬅️ Keluar ke Kiri' },
+    { id: 'slide_right',  label: '➡️ Keluar ke Kanan' },
+    { id: 'fade',         label: '🌫️ Fade Halus' }
+];
+
+const TEXT_COLOR_PRESETS = [
+    { label: 'Kuning / Merah Stroberi', fill: '#FFFDF5', stroke: '#FF4D6D', badge: '' },
+    { label: 'Putih / Biru Langit',      fill: '#FFFFFF', stroke: '#0284C7', badge: '' },
+    { label: 'Kuning Cerah / Ungu',      fill: '#FDE047', stroke: '#6D28D9', badge: '' },
+    { label: 'Putih di Pill Hijau',      fill: '#FFFFFF', stroke: '#15803D', badge: 'rgba(22, 163, 74, 0.88)' },
+    { label: 'Kuning di Pill Navy',      fill: '#FACC15', stroke: '#0F172A', badge: 'rgba(15, 23, 42, 0.85)' }
+];
+
+const CustomTextUIState = {
+    items: [] // [{ id, text, fontStyle, fillColor, strokeColor, badgeColor, scale, inAnim, outAnim }]
+};
+
+function ensureCustomTextPanel() {
+    if (document.getElementById('customTextItemsList')) return;
+
+    const anchor = document.getElementById('collageItemsPanel')?.closest('.section-card, .panel-box, .control-group, div')
+        || document.getElementById('markScene')?.closest('div')
+        || document.body;
+
+    const panel = document.createElement('div');
+    panel.id = 'customTextPanel';
+    panel.style.cssText = 'margin-top:10px;padding:10px;border:1px solid #334155;border-radius:8px;background:rgba(15,23,42,0.55);';
+
+    panel.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:12px;color:#f8fafc;">🏷️ Teks Kustom per Event Mark (mis. "Apel")</strong>
+            <button type="button" id="btnAddCustomTextItem" style="padding:4px 8px;font-size:11px;cursor:pointer;">+ Tambah Teks</button>
+        </div>
+        <div id="customTextItemsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div style="margin-top:6px;font-size:11px;color:#94a3b8;">
+            💡 Tip: Setelah teks muncul di canvas, tarik langsung teksnya untuk mengatur posisi, atau atur Scale & In/Out di bawah ini.
+        </div>
+    `;
+
+    if (anchor.parentElement) {
+        anchor.parentElement.insertBefore(panel, anchor.nextSibling);
+    } else {
+        document.body.appendChild(panel);
+    }
+
+    document.getElementById('btnAddCustomTextItem')?.addEventListener('click', () => {
+        const idx = CustomTextUIState.items.length + 1;
+        CustomTextUIState.items.push({
+            id: `txt_${Date.now()}_${idx}`,
+            text: idx === 1 ? 'Apel' : `Teks ${idx}`,
+            fontStyle: 'bubble_candy',
+            fillColor: '#FFFDF5',
+            strokeColor: '#FF4D6D',
+            badgeColor: '',
+            scale: 1.0,
+            inAnim: 'pop_bounce',
+            outAnim: 'fade_drop'
+        });
+        renderCustomTextEditorList();
+        syncActiveTextItemsToEvent();
+        requestSmoothPreviewRender();
+    });
+}
+
+function syncActiveTextItemsToEvent() {
+    const cleanList = CustomTextUIState.items.map(it => ({
+        id: String(it.id),
+        text: String(it.text || ''),
+        fontStyle: it.fontStyle || 'bubble_candy',
+        fillColor: it.fillColor || '#FFFDF5',
+        strokeColor: it.strokeColor || '#FF4D6D',
+        badgeColor: it.badgeColor || '',
+        scale: MathUtil.clamp(Number(it.scale) || 1.0, 0.3, 8),
+        inAnim: it.inAnim || 'pop_bounce',
+        outAnim: it.outAnim || 'fade_drop'
+    }));
+
+    if (typeof editingEventIndex !== 'undefined' && editingEventIndex !== null && eventMap[editingEventIndex]) {
+        eventMap[editingEventIndex].textItems = JSON.parse(JSON.stringify(cleanList));
+    }
+    return cleanList;
+}
+
+function renderCustomTextEditorList() {
+    ensureCustomTextPanel();
+    const listEl = document.getElementById('customTextItemsList');
+    if (!listEl) return;
+
+    listEl.innerHTML = '';
+    if (CustomTextUIState.items.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'font-size:11px;color:#94a3b8;';
+        empty.textContent = 'Belum ada teks di Event Mark ini. Klik "+ Tambah Teks" untuk menambahkan label seperti "Apel".';
+        listEl.appendChild(empty);
+        return;
+    }
+
+    CustomTextUIState.items.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'padding:8px;border:1px solid #475569;border-radius:6px;background:rgba(30,41,59,0.75);display:flex;flex-direction:column;gap:6px;';
+
+        const topRow = document.createElement('div');
+        topRow.style.cssText = 'display:flex;gap:6px;align-items:center;';
+
+        const txtInput = document.createElement('input');
+        txtInput.type = 'text';
+        txtInput.value = item.text;
+        txtInput.placeholder = 'Contoh: Apel';
+        txtInput.style.cssText = 'flex:1;padding:4px 6px;font-size:12px;';
+        txtInput.addEventListener('input', (e) => {
+            item.text = e.target.value;
+            syncActiveTextItemsToEvent();
+            requestSmoothPreviewRender();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '✕';
+        delBtn.title = 'Hapus teks ini';
+        delBtn.style.cssText = 'padding:3px 7px;font-size:11px;cursor:pointer;';
+        delBtn.addEventListener('click', () => {
+            CustomTextUIState.items.splice(idx, 1);
+            renderCustomTextEditorList();
+            syncActiveTextItemsToEvent();
+            requestSmoothPreviewRender();
+        });
+
+        topRow.append(txtInput, delBtn);
+
+        const midRow = document.createElement('div');
+        midRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px;';
+
+        const fontSel = document.createElement('select');
+        fontSel.style.cssText = 'padding:3px 5px;font-size:11px;';
+        TEXT_FONT_OPTIONS.forEach(opt => {
+            const o = document.createElement('option');
+            o.value = opt.id;
+            o.textContent = opt.label;
+            if (item.fontStyle === opt.id) o.selected = true;
+            fontSel.appendChild(o);
+        });
+        fontSel.addEventListener('change', (e) => {
+            item.fontStyle = e.target.value;
+            syncActiveTextItemsToEvent();
+            requestSmoothPreviewRender();
+        });
+
+        const colorSel = document.createElement('select');
+        colorSel.style.cssText = 'padding:3px 5px;font-size:11px;';
+        TEXT_COLOR_PRESETS.forEach(cp => {
+            const o = document.createElement('option');
+            o.value = cp.label;
+            o.textContent = cp.label;
+            if (item.fillColor === cp.fill && item.strokeColor === cp.stroke && (item.badgeColor || '') === (cp.badge || '')) {
+                o.selected = true;
+            }
+            colorSel.appendChild(o);
+        });
+        colorSel.addEventListener('change', (e) => {
+            const chosen = TEXT_COLOR_PRESETS.find(c => c.label === e.target.value);
+            if (chosen) {
+                item.fillColor = chosen.fill;
+                item.strokeColor = chosen.stroke;
+                item.badgeColor = chosen.badge;
+                syncActiveTextItemsToEvent();
+                requestSmoothPreviewRender();
+            }
+        });
+
+        midRow.append(fontSel, colorSel);
+
+        const animRow = document.createElement('div');
+        animRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px;';
+
+        const inSel = document.createElement('select');
+        inSel.style.cssText = 'padding:3px 5px;font-size:11px;';
+        TEXT_IN_ANIMS.forEach(a => {
+            const o = document.createElement('option');
+            o.value = a.id;
+            o.textContent = `IN: ${a.label}`;
+            if (item.inAnim === a.id) o.selected = true;
+            inSel.appendChild(o);
+        });
+        inSel.addEventListener('change', (e) => {
+            item.inAnim = e.target.value;
+            syncActiveTextItemsToEvent();
+            requestSmoothPreviewRender();
+        });
+
+        const outSel = document.createElement('select');
+        outSel.style.cssText = 'padding:3px 5px;font-size:11px;';
+        TEXT_OUT_ANIMS.forEach(a => {
+            const o = document.createElement('option');
+            o.value = a.id;
+            o.textContent = `OUT: ${a.label}`;
+            if (item.outAnim === a.id) o.selected = true;
+            outSel.appendChild(o);
+        });
+        outSel.addEventListener('change', (e) => {
+            item.outAnim = e.target.value;
+            syncActiveTextItemsToEvent();
+            requestSmoothPreviewRender();
+        });
+
+        animRow.append(inSel, outSel);
+
+        const scaleRow = document.createElement('div');
+        scaleRow.style.cssText = 'display:flex;gap:6px;align-items:center;font-size:11px;';
+        const scLbl = document.createElement('span');
+        scLbl.textContent = 'Scale:';
+        const scSlider = document.createElement('input');
+        scSlider.type = 'range';
+        scSlider.min = '0.3';
+        scSlider.max = '5';
+        scSlider.step = '0.05';
+        scSlider.value = String(item.scale || 1.0);
+        scSlider.style.cssText = 'flex:1;';
+        const scVal = document.createElement('span');
+        scVal.textContent = `${Number(item.scale || 1.0).toFixed(2)}x`;
+        scSlider.addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value) || 1.0;
+            item.scale = v;
+            scVal.textContent = `${v.toFixed(2)}x`;
+            syncActiveTextItemsToEvent();
+            requestSmoothPreviewRender();
+        });
+
+        scaleRow.append(scLbl, scSlider, scVal);
+        card.append(topRow, midRow, animRow, scaleRow);
+        listEl.appendChild(card);
+    });
+}
+
+function loadCustomTextItemsFromEvent(ev) {
+    if (ev && Array.isArray(ev.textItems)) {
+        CustomTextUIState.items = JSON.parse(JSON.stringify(ev.textItems));
+    } else {
+        CustomTextUIState.items = [];
+    }
+    renderCustomTextEditorList();
+}
+
+// Sinkronisasi otomatis saat membuka mode Edit Event atau menambah Event Mark baru
+if (typeof startEditEvent === 'function') {
+    const _origStartEdit = startEditEvent;
+    startEditEvent = function(idx) {
+        _origStartEdit(idx);
+        loadCustomTextItemsFromEvent(eventMap[idx]);
+    };
+}
+
+if (typeof saveEditedEvent === 'function') {
+    const _origSaveEdit = saveEditedEvent;
+    saveEditedEvent = function() {
+        if (editingEventIndex !== null && eventMap[editingEventIndex]) {
+            eventMap[editingEventIndex].textItems = syncActiveTextItemsToEvent();
+        }
+        _origSaveEdit();
+    };
+}
+
+if (btnMarkEvent) {
+    btnMarkEvent.addEventListener('click', () => {
+        const textList = syncActiveTextItemsToEvent();
+        if (Array.isArray(eventMap) && eventMap.length > 0) {
+            const curT = typeof getMasterTime === 'function' ? Number(getMasterTime().toFixed(3)) : 0;
+            const matched = eventMap.find(e => Math.abs(Number(e.t) - curT) < 0.05) || eventMap[eventMap.length - 1];
+            if (matched) {
+                matched.textItems = JSON.parse(JSON.stringify(textList));
+                if (typeof syncEditorsFromData === 'function') syncEditorsFromData();
+                requestSmoothPreviewRender();
+            }
+        }
+    }, true);
+}
+
+ensureCustomTextPanel();
+renderCustomTextEditorList();
+Menganalisis
