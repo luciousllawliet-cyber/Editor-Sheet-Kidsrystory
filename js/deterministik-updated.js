@@ -374,11 +374,9 @@ function stateAt(t) {
             applyMovementLayer(action2, true);
         }
 
-        // Terapkan offset posisi karakter dari drag / CharacterAndAspect
-        if (typeof CharacterAndAspect !== 'undefined') {
-            const customOffset = typeof CharacterAndAspect.getCharacterOffset === 'function'
-                ? CharacterAndAspect.getCharacterOffset(digit, idx)
-                : (CharacterAndAspect.charOffset || { x: 0, y: 0 });
+        // Terapkan offset posisi karakter dari hasil drag CharacterAndAspect
+        if (typeof CharacterAndAspect !== 'undefined' && typeof CharacterAndAspect.getCharacterOffset === 'function') {
+            const customOffset = CharacterAndAspect.getCharacterOffset();
             if (customOffset) {
                 x += Number(customOffset.x) || 0;
                 y += Number(customOffset.y) || 0;
