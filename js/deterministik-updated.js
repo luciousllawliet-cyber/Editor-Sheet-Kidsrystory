@@ -375,12 +375,11 @@ function stateAt(t) {
         }
 
         // Terapkan offset posisi khusus milik Event Mark aktif & masing-masing karakter (digit/huruf)
+        // Baca langsung dari activeEvent.charOffsets agar tidak memicu rekursi tak terbatas ke stateAt()
         const charKey = String(digit);
         let appliedOffset = null;
-        if (activeEvent && activeEvent.charOffsets && activeEvent.charOffsets[charKey]) {
+        if (activeEvent && activeEvent.charOffsets && typeof activeEvent.charOffsets === 'object' && activeEvent.charOffsets[charKey]) {
             appliedOffset = activeEvent.charOffsets[charKey];
-        } else if (typeof CharacterAndAspect !== 'undefined' && typeof CharacterAndAspect.getCharacterOffset === 'function') {
-            appliedOffset = CharacterAndAspect.getCharacterOffset(charKey);
         }
         if (appliedOffset) {
             x += Number(appliedOffset.x) || 0;
