@@ -104,7 +104,7 @@
         return buf;
     }
 
-    function playTone(ctx, dest, f0, f1, dur, type = 'sine', peak = 0.25, delay = 0) {
+    function playTone(ctx, dest, f0, f1, dur, type = 'sine', peak = 0.55, delay = 0) {
         const now = ctx.currentTime + delay;
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
@@ -122,7 +122,7 @@
         osc.stop(now + dur + 0.02);
     }
 
-    function playNoise(ctx, dest, dur, freq, filterType = 'bandpass', peak = 0.25, delay = 0, q = 1.5) {
+    function playNoise(ctx, dest, dur, freq, filterType = 'bandpass', peak = 0.55, delay = 0, q = 1.5) {
         const now = ctx.currentTime + delay;
         const src = ctx.createBufferSource();
         src.buffer = makeNoiseBuffer(ctx, dur + 0.02);
@@ -147,7 +147,7 @@
         const { ctx, dest } = getSfxContextAndDest();
         if (!ctx || !dest) return;
 
-        const vol = Math.max(0, Math.min(1.5, Number(volume ?? 0.85)));
+        const vol = Math.max(0, Math.min(4.0, Number(volume ?? 1.25)));
         if (vol <= 0.001) return;
 
         const gainNode = ctx.createGain();
@@ -342,7 +342,7 @@
 
             const info = document.createElement('span');
             info.style.cssText = 'font-size:11px;font-weight:700;color:#fbbf24;';
-            info.textContent = `SFX #${idx + 1} [${Number(ev.t).toFixed(2)}s] • ${meta ? meta.name : ev.sfxId} (Vol: ${Math.round((ev.volume ?? 0.85) * 100)}%)`;
+            info.textContent = `SFX #${idx + 1} [${Number(ev.t).toFixed(2)}s] • ${meta ? meta.name : ev.sfxId} (Vol: ${Math.round((ev.volume ?? 1.40) * 100)}%)`;
 
             const ctrls = document.createElement('div');
             ctrls.style.cssText = 'display:flex;align-items:center;gap:4px;';
@@ -391,8 +391,8 @@
                 const saveBtn = document.getElementById('btnSaveEm2Sfx');
                 const cancelBtn = document.getElementById('btnCancelEm2Sfx');
                 if (sel) sel.value = ev.sfxId;
-                if (volSl) volSl.value = String(ev.volume ?? 0.85);
-                if (volLb) volLb.textContent = `${Math.round((ev.volume ?? 0.85) * 100)}%`;
+                if (volSl) volSl.value = String(ev.volume ?? 1.40);
+                if (volLb) volLb.textContent = `${Math.round((ev.volume ?? 1.40) * 100)}%`;
                 if (saveBtn) saveBtn.style.display = 'inline-block';
                 if (cancelBtn) cancelBtn.style.display = 'inline-block';
                 renderEventMark2List();
@@ -445,7 +445,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#cbd5e1;margin-bottom:8px;">
                 <span>Volume SFX:</span>
-                <input type="range" id="em2SfxVolume" min="0" max="1.2" step="0.02" value="0.85" style="flex:1;">
+                <input type="range" id="em2SfxVolume" min="0" max="3.5" step="0.02" value="1.40" style="flex:1;">
                 <span id="em2SfxVolLabel" style="width:40px;text-align:right;">85%</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
@@ -480,13 +480,13 @@
         });
 
         document.getElementById('btnTestEm2Sfx')?.addEventListener('click', () => {
-            playSfxById(sel?.value || 'pop_up', parseFloat(volSl?.value || '0.85'));
+            playSfxById(sel?.value || 'pop_up', parseFloat(volSl?.value || '1.40'));
         });
 
         document.getElementById('btnAddEm2Sfx')?.addEventListener('click', () => {
             const curT = typeof getMasterTime === 'function' ? Number(getMasterTime().toFixed(3)) : 0;
             const sfxId = sel?.value || 'pop_up';
-            const volume = parseFloat(volSl?.value || '0.85');
+            const volume = parseFloat(volSl?.value || '1.40');
             sfxEventMap.push({
                 id: `sfxm_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
                 t: curT,
@@ -502,7 +502,7 @@
         document.getElementById('btnSaveEm2Sfx')?.addEventListener('click', () => {
             if (editingSfxIdx === null || !sfxEventMap[editingSfxIdx]) return;
             sfxEventMap[editingSfxIdx].sfxId = sel?.value || 'pop_up';
-            sfxEventMap[editingSfxIdx].volume = parseFloat(volSl?.value || '0.85');
+            sfxEventMap[editingSfxIdx].volume = parseFloat(volSl?.value || '1.40');
             editingSfxIdx = null;
             document.getElementById('btnSaveEm2Sfx').style.display = 'none';
             document.getElementById('btnCancelEm2Sfx').style.display = 'none';
@@ -597,3 +597,4 @@
         getCatalog: () => SFX_50_LIST
     };
 })();
+Menganalisis
