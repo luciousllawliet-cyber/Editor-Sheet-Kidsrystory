@@ -264,6 +264,12 @@ document.getElementById('btnUncheckAllCollage').addEventListener('click', () => 
 });
 
 function collectCollageItemsFromUI() {
+    const existingMap = new Map();
+    if (typeof editingEventIndex !== 'undefined' && editingEventIndex !== null && eventMap[editingEventIndex] && Array.isArray(eventMap[editingEventIndex].collageItems)) {
+        eventMap[editingEventIndex].collageItems.forEach(it => {
+            if (it && it.id) existingMap.set(String(it.id), it);
+        });
+    }
     const items = [];
     document.querySelectorAll('.collage-item-row').forEach((row) => {
         const chk = row.querySelector('.collage-item-chk');
@@ -272,7 +278,11 @@ function collectCollageItemsFromUI() {
             const scale = parseFloat(row.querySelector('.collage-item-scale').value) || 1.0;
             const motion = row.querySelector('.collage-item-motion').value || 'auto';
             const speed = parseFloat(row.querySelector('.collage-item-speed')?.value) || 0.2;
-            items.push({ id, scale: Number(scale.toFixed(2)), motion, speed: Number(speed.toFixed(2)) });
+            const prev = existingMap.get(String(id));
+            const entry = { id, scale: Number(scale.toFixed(2)), motion, speed: Number(speed.toFixed(2)) };
+            if (prev && typeof prev.x === 'number' && isFinite(prev.x)) entry.x = prev.x;
+            if (prev && typeof prev.y === 'number' && isFinite(prev.y)) entry.y = prev.y;
+            items.push(entry);
         }
     });
     return items;
@@ -304,7 +314,11 @@ function setCollageItemsUI(ev) {
             slider.value = String(sc);
             valSpan.textContent = `${sc.toFixed(2)}x`;
             motionSel.value = found.motion || 'auto';
-            if (speedSel) speedSel.value = String(found.speed ?? 0.2);
+            if (speedSel) {
+                const targetSp = String(Number(found.speed ?? 0.2));
+                const matchedOpt = Array.from(speedSel.options).find(o => String(Number(o.value)) === targetSp);
+                speedSel.value = matchedOpt ? matchedOpt.value : String(found.speed ?? 0.2);
+            }
         } else {
             chk.checked = false;
             const sc = def ? def.defaultScale : 1.0;
